@@ -1,5 +1,7 @@
 # HR practice for flight-risk insight: what HR actually does, what it costs, what to show
 
+> Reviewed 2026-12-07. Corrections are in [verification.md](verification.md) and take precedence over this report.
+
 Scope: desk research for an open-source "HR Insight" Claude Code plugin that reads a Korean HR workbook (~186 employees, 13 teams of 7-21, grades L1-L6, S/A/B/C/D ratings, pay bands, half-year reviews, monthly attendance/overtime, annual leave, training, on-call, two engagement surveys) and flags voluntary-turnover risk for HR.
 
 Conventions: every claim carries a URL or DOI. "Unverified" marks anything I could not confirm in a primary or near-primary source. "Inference" marks my own reasoning from cited facts. Retrieved 2026-12-07.

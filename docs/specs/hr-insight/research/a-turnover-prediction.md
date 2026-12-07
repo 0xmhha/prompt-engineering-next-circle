@@ -1,5 +1,7 @@
 # Research slice A: predicting voluntary turnover on a small HR workbook
 
+> Reviewed 2026-12-07. Corrections are in [verification.md](verification.md) and take precedence over this report.
+
 Scope: what the research says about predictors of voluntary turnover, and which methods hold up at n = 186 with 22 positive cases (voluntary exit within 90 days of `as_of` = 2026-04-30). Only material that changes a design decision is kept.
 
 Notation: rho = meta-analytic correlation with actual turnover, corrected for measurement error (point-biserial). k = number of samples, N = people. "Verified" means I read the number in the primary source in this session. "Unverified" means I saw it only in a secondary source or I cite it from memory.

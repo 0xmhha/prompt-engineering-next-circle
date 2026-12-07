@@ -1,5 +1,7 @@
 # C. Legal and ethical constraints for the HR Insight plugin
 
+> Reviewed 2026-12-07. Corrections are in [verification.md](verification.md) and take precedence over this report.
+
 Research date: 2026-12-07. Scope: design constraints for an open-source Claude Code plugin that reads an employee Excel workbook locally, scores individual and team voluntary-turnover risk, and renders an HTML dashboard (organization view + HR-only individual view).
 
 **This is not legal advice.** It is desk research to shape a design. Each claim is labelled:

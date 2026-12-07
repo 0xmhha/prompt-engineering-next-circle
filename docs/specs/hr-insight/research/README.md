@@ -9,8 +9,8 @@ capabilities the skills need. Three reports:
 | [b-hr-practice.md](b-hr-practice.md) | How HR acts on risk, cost of turnover, standard metrics and dashboard views |
 | [c-legal-ethics.md](c-legal-ethics.md) | Korean PIPA, EU AI Act / GDPR, fairness, small-group disclosure, survey confidentiality |
 
-Status: written by research agents; key claims are pending independent
-verification. Items marked "unverified" in the reports stay unverified. The legal
+Status: written by research agents and adversarially reviewed; see
+[verification.md](verification.md), which overrides the reports where they differ. Items marked "unverified" in the reports stay unverified. The legal
 report is desk research, not legal advice.
 
 ---
@@ -19,11 +19,14 @@ report is desk research, not legal advice.
 
 1. **The strongest predictors are not in the data.** Intent to leave (rho .56) and
    job search (.40) are unobservable here. Observable predictors are moderate
-   (|rho| about .15–.28): early tenure, pay and raise relative to performance,
+   (|rho| about .15–.28): tenure, pay and raise relative to performance,
    absence, manager and engagement survey items, held-back promotion, contract
-   end. Expected ranking power is near AUC 0.7. (report a, section 3)
-2. **The sample supports about two fitted parameters.** With 22 events in 186
-   people, the Riley et al. (2019) criterion allows about 1.7 parameters. Tree
+   end. Expected ranking power is near AUC 0.7. In this synthetic workbook tenure
+   is not monotone (3-5y and 8y+ leave most), so literature weights are a
+   starting point, not truth. (report a, section 3; verification.md)
+2. **The sample supports about two predictor parameters.** With 22 events in 186
+   people, the Riley et al. (2019) criterion allows about 1.7 (2.2 with the
+   180-day voluntary label). A one-slope calibration of a fixed score uses one. Tree
    ensembles and data-driven multi-feature models are not justified.
    (report a, section 4)
 3. **Validation intervals are wide.** An AUC of 0.75 has a 95% CI of roughly
@@ -48,7 +51,8 @@ report is desk research, not legal advice.
 9. **The LLM boundary is a legal boundary.** Anything the model reads is sent to the
    API, which is likely entrustment and a cross-border transfer under PIPA. Scoring,
    masking and suppression should run locally; the LLM should see schema and
-   suppressed aggregates. Using the LLM to score individuals would also bring the
+   suppressed aggregates. Pseudonymized IDs are still personal data and do not
+   go to the LLM either. Using the LLM to score individuals would also bring the
    system closer to the AI Act's "AI system" definition. (report c)
 10. **Decision support with real human review is likely outside PIPA Art. 37-2**,
     but explanation duties still shape the output: each flag needs plain reasons,
@@ -66,9 +70,9 @@ report is desk research, not legal advice.
 
 | Decision | What the research narrows |
 |---|---|
-| D2 Prediction target | 90-day voluntary label has 22 events; 180-day voluntary has 46, which doubles the parameter budget. Contract end and involuntary exit should be separate outcomes, not "risk". |
+| D2 Prediction target | 90-day voluntary label has 22 events; 180-day voluntary has 46, which raises the parameter budget from about 1.7 to 2.2. Contract end and involuntary exit should be separate outcomes, not "risk". |
 | D3 Privacy and ethics | Column handling table in report c, section 3: exclude, audit only, pseudonymize, aggregate only, ok. Survey confidentiality gate. k = 5 suppression. |
-| D4 Method | Literature-weighted points score (6–8 features fixed before seeing outcomes), optionally calibrated with 2 parameters; ridge model only as a sensitivity check. Rules-only mode when no outcome data exists. |
+| D4 Method | Literature-weighted points score (6–8 features fixed before seeing outcomes), optionally calibrated with one slope plus intercept; ridge model only as a sensitivity check. Rules-only mode when no outcome data exists. |
 | D5 Input contract | Real workbooks will rarely include a leaver label or leavers' history, so calibration and validation must be optional. A header-mapping step with an allow-list is needed regardless of schema. |
 | D6 Execution | Local deterministic scripts for every step that touches rows; the LLM reads only safe summaries. |
 | D7 Dashboard | Two separately generated files (org, HR-only); funnel plot; counts beside rates; suppression markers; standard filters from report b, section 4. |
@@ -88,7 +92,7 @@ Deterministic tools (code):
   start.
 - **Pseudonymize**: keyed hash; key file kept outside the output folder.
 - **Feature builder**: the 6–8 fixed features, with Korean legal baselines for leave
-  and overtime.
+  and overtime, and survey scales standardized (Q09 is 0-10, the rest 1-5).
 - **Scorer**: versioned points config; optional calibration and validation with
   intervals.
 - **Team aggregation**: expected exits, intervals, funnel limits, k-suppression with
@@ -97,7 +101,11 @@ Deterministic tools (code):
 - **Safe summary emitter**: the only output the LLM reads.
 - **HTML builder and auditor**: renders the views, then checks the org file for
   personal data, post-as-of data and external requests.
-- **Audit log**: append-only record of runs and exports.
+- **Audit log**: append-only record of CLI runs, exports and re-links (a static
+  HTML file cannot log views); retention at least 1 year.
+- **Input sanitizer**: treat workbook headers and text as data, never as
+  instructions; escape everything rendered into HTML; guard CSV exports against
+  formula injection; report hidden sheets.
 
 LLM judgment (skill prompts):
 
