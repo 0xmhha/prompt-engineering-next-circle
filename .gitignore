@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# Secrets and credentials — never commit these
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*_rsa
+*_rsa.pub
+*.p12
+*.pfx
+secrets/
+*.secret
+*.secrets.*
+credentials.json
+*-credentials.json
+service-account*.json
+
+# ---------------------------------------------------------------------------
+# Data — HR and other practice data may contain personal information.
+# Only synthetic fixtures are committed, and only from a fixtures/synthetic/
+# directory outside data/ (e.g. plugins/<name>/fixtures/synthetic/). Git cannot
+# re-include files below an ignored directory, so data/ stays fully ignored.
+# ---------------------------------------------------------------------------
+data/
+*.xlsx
+*.xls
+*.csv
+*.parquet
+!**/fixtures/synthetic/**
+
+# Generated reports and dashboards
+out/
+reports/
+*.report.html
+
+# ---------------------------------------------------------------------------
+# Agent tooling (local, per-user)
+# ---------------------------------------------------------------------------
+.claude/settings.local.json
+.claude/.cc-writes/
+.claude/worktrees/
+.codex/
+.gemini/settings.local.json
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# ---------------------------------------------------------------------------
+# Node
+# ---------------------------------------------------------------------------
+node_modules/
+.npm/
+.pnpm-store/
+
+# ---------------------------------------------------------------------------
+# OS and editors
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
