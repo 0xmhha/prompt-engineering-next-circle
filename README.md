@@ -24,6 +24,7 @@ The repository has two tracks that grow together:
 │   ├── learning/     # study notes on prompt engineering
 │   ├── references/   # summaries of official vendor guides, with source links
 │   └── specs/        # spec-driven development documents, one folder per project
+├── experiments/      # research and experiment code that is not shipped
 ├── plugins/          # installable plugins (Claude Code plugin format)
 ├── prompts/          # standalone system prompts, with English/Korean variants
 ├── tools/            # shared tools used across projects (e.g. PII masking)
