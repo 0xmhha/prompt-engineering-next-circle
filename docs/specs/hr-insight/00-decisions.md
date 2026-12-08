@@ -28,6 +28,7 @@ Later spec documents cite these IDs instead of restating them.
 | D21 | What the fallback organization view shows | Decided |
 | D22 | Use from other agent projects through an API | Decided |
 | D23 | Horizon used for the pass line | Decided |
+| D24 | Employees on leave | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -577,3 +578,19 @@ so the holdout size makes up the difference.
 **Options not chosen:** fixed 180 days (keeps D12's power but does not test the
 shipped horizon); measure both and judge on 180 days (pass and product accuracy
 diverge).
+
+---
+
+## D24. Employees on leave
+
+**Decided:** employees on leave on the as-of date get no score, band or
+probability, and are left out of aggregate denominators. The outputs show only
+how many are on leave without a score.
+
+**Why:** while on leave their attendance and overtime records are empty, which
+would read as a signal. The reason for leave can be health or family, and
+health-related leave is a protected attribute (D3), so using leave status in
+the score would bring it in indirectly. The fixture has 3 employees on leave.
+
+**Options not chosen:** score them with a flag and the leave-period signals left
+empty; score them like everyone else.
