@@ -16,6 +16,7 @@ Later spec documents cite these IDs instead of restating them.
 | D9 | HR domain research (scope and record) | Research done; see note |
 | D10 | Division of work between LLM and code tools | Decided |
 | D11 | Source of v1 scorecard values | Decided |
+| D12 | Pass line for the v1 holdout test | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -217,3 +218,29 @@ sizes (top 10% / next 20% / rest), and the compa-ratio cut-off (about 0.95).
 keep the exploratory values as a comparison arm.
 
 Working value table: `scorecard-v1-research-draft.md` (draft, reviewed twice).
+
+---
+
+## D12. Pass line for the v1 holdout test
+
+**Decided:** v1 is done when, on the unseen synthetic holdout:
+
+- the safety checks report zero violations (as-of leakage, personal data in the
+  organization file, small-cell suppression, security fixtures); and
+- for 180-day voluntary exit, the lower bound of the 95% confidence interval of
+  the AUC is above 0.5 (DeLong, tie-aware, since scores are integers).
+
+Naive single-variable baselines are reported as diagnostic alerts, not as a pass
+condition. If v1 fails, the failure is reported and v1.1 is built from research
+rationale, not by refitting to the holdout.
+
+**Why:** with 186 people and 46 events, a scorer whose true AUC is 0.70 passes
+this line about 99% of the time, while a fixed line of AUC ≥ 0.70 would fail it
+about half the time and push toward refitting, against D11. Two independent
+Hanley-McNeil calculations agreed; no outcome from the current workbook was used.
+
+**Holdout design note:** the holdout generator must let factors the scorecard
+cannot see affect exits, so the test is not tautological.
+
+**Options not chosen:** safety checks only (passes a useless scorer); AUC ≥ 0.70
+and beating every baseline (needs about 720 people to pass reliably).
