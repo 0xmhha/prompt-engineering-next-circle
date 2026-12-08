@@ -157,9 +157,10 @@ Rules:
   folds); selection happens only inside the inner loop.
 - Reported per attempt: out-of-fold AUC with interval, Brier score, calibration
   slope, and how often each weight changes sign across folds.
-- If the difference is not clear, the simpler model wins (M0 and M1, then M2,
-  then M3; between M0 and M1, the one with fewer values fitted to fixture labels,
-  M0). The winner and its D2 calibration slope are frozen before the holdout.
+- If the difference is not clear, the simpler model wins, in the order M1, M0,
+  M2, M3 (user, 2026-12-08). M1 and M0 both fit only one calibration slope to
+  labels, but M0 also estimates its weights from each company's data, which can
+  drift toward an unrelated factor; M0's weights are kept non-negative. The winner and its D2 calibration slope are frozen before the holdout.
 
 **Why:** the user wants the research to find the model (D13). At 46 events,
 data-driven weights are unstable and can flip sign (`research/a-turnover-prediction.md`,
