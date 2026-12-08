@@ -29,6 +29,7 @@ Later spec documents cite these IDs instead of restating them.
 | D22 | Use from other agent projects through an API | Decided |
 | D23 | Horizon used for the pass line | Decided |
 | D24 | Employees on leave | Decided |
+| D25 | Who may open the organization file | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -594,3 +595,21 @@ the score would bring it in indirectly. The fixture has 3 employees on leave.
 
 **Options not chosen:** score them with a flag and the leave-period signals left
 empty; score them like everyone else.
+
+---
+
+## D25. Who may open the organization file
+
+**Decided:** in v1, the HR department only. The organization file's header
+states that it is for internal HR use. Sharing with managers is deferred until
+the legal review items are settled.
+
+**Why:** a local HTML file cannot enforce access (D1), and a file once sent
+cannot be recalled. Teams of 7–21 people make team figures close to individual
+(`research/README.md` finding 5), and the legal basis items are still open
+(`research/c-legal-ethics.md` section 5). Products in the market show group
+risk to managers (finding 6), so a later version may widen access to each
+manager's own unit.
+
+**Options not chosen:** a per-unit file for each manager; the current file
+shared with all managers and executives.
