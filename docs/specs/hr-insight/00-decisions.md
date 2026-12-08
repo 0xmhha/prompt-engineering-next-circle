@@ -25,6 +25,7 @@ Later spec documents cite these IDs instead of restating them.
 | D18 | Individual survey answers in the research | Decided |
 | D19 | Column mapping when column names may not leave the machine | Decided |
 | D20 | Research first or real-company use first | Decided |
+| D21 | What the fallback organization view shows | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -515,3 +516,21 @@ organization-level view names no one and is useful whatever the research finds.
 **Options not chosen:** research only, with no tool until the model passes
 (nothing usable if the research runs long); tool first, model later
 (individuals named by an unvalidated score).
+
+---
+
+## D21. What the fallback organization view shows
+
+**Decided:** when the model fails the D12 line and only the organization-level
+view ships (D20), that view shows only values computed without the model, such
+as overtime, leave, the distribution of pay position, and team survey means.
+Groups below the D3 minimum size are hidden. No model-derived numbers appear,
+such as risk counts or expected exits per team.
+
+**Why:** a model that failed the pass line is not validated, and summing its
+scores by team does not validate them. Expected exits for a small team can
+also point to individuals. The gap was raised by the peer agent.
+
+**Options not chosen:** model numbers with an "unvalidated" label (still read
+as reliable); model numbers only when the HR user switches them on (adds a
+switch and its logging).
