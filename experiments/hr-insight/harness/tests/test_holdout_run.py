@@ -1379,6 +1379,22 @@ class TestHoldoutRunSemanticsAndModels(unittest.TestCase):
                 )
             self.assertFalse(paths_m["lock"].exists())
 
+    def test_extract_voluntary_outcomes_180d_handles_90d_only_left_flag_convention(self) -> None:
+        from harness.holdout_run import _extract_voluntary_outcomes
+
+        labels = [
+            {"employee_id": "E1", "left": 1, "left_any_90d": 1, "left_any_180d": 1, "left_type": "자발적"},
+            {"employee_id": "E2", "left": 0, "left_any_90d": 0, "left_any_180d": 1, "left_type": "자발적"},
+            {"employee_id": "E3", "left": 0, "left_any_90d": 1, "left_any_180d": 1, "left_type": "비자발적"},
+            {"employee_id": "E4", "left": 0, "left_any_90d": 0, "left_any_180d": 1, "left_type": "계약만료"},
+            {"employee_id": "E5", "left": 0, "left_any_90d": 0, "left_any_180d": 0, "left_type": None},
+        ]
+        y180, comp180 = _extract_voluntary_outcomes(["E1", "E2", "E3", "E4", "E5"], labels, 180)
+        self.assertEqual(y180, [1, 1, 0, 0, 0])
+        self.assertEqual(comp180["voluntary"], 2)
+        self.assertEqual(comp180["involuntary"], 1)
+        self.assertEqual(comp180["contract_end"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

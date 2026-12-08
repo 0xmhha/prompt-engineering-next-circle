@@ -1303,6 +1303,29 @@ class TestCLISubprocessAndStdlib(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                     self.assertIn(node.module.split(".")[0], allowed, f"{py_file}: {node.module}")
 
+    def test_extract_voluntary_labels_180d_does_not_drop_day91_to_180_when_left_is_90d_only(self) -> None:
+        from harness.run_attempt import extract_voluntary_labels
+
+        labels = [
+            # Fixture convention: `left` = 1 ONLY for 90d voluntary exits!
+            {"employee_id": "E1", "left": 1, "left_any_90d": 1, "left_any_180d": 1, "left_type": "자발적"},
+            {"employee_id": "E2", "left": 0, "left_any_90d": 0, "left_any_180d": 1, "left_type": "자발적"},
+            {"employee_id": "E3", "left": 0, "left_any_90d": 1, "left_any_180d": 1, "left_type": "비자발적"},
+            {"employee_id": "E4", "left": 0, "left_any_90d": 0, "left_any_180d": 1, "left_type": "계약만료"},
+            {"employee_id": "E5", "left": 0, "left_any_90d": 0, "left_any_180d": 0, "left_type": None},
+        ]
+        res180 = extract_voluntary_labels(["E1", "E2", "E3", "E4", "E5"], labels, 180)
+        self.assertEqual(res180["y"], [1, 1, 0, 0, 0])
+        self.assertEqual(res180["n_voluntary"], 2)
+        self.assertEqual(res180["n_involuntary_in_horizon"], 1)
+        self.assertEqual(res180["n_contract_end_in_horizon"], 1)
+
+        res90 = extract_voluntary_labels(["E1", "E2", "E3", "E4", "E5"], labels, 90)
+        self.assertEqual(res90["y"], [1, 0, 0, 0, 0])
+        self.assertEqual(res90["n_voluntary"], 1)
+        self.assertEqual(res90["n_involuntary_in_horizon"], 1)
+        self.assertEqual(res90["n_contract_end_in_horizon"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

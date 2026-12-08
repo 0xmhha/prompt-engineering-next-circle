@@ -291,9 +291,21 @@ def _audit_labels(
     reg_contract_end = 0
     for row in label_rows:
         emp_id = row.get("employee_id")
-        left_flag = row.get("left")
         left_type = _norm_token(row.get("left_type"))
-        if not left_type or left_flag == 0:
+        if not left_type:
+            continue
+        # Note: in the fixture convention `left` is 90d voluntary-only, while
+        # `left_any_90d` / `left_any_180d` track any exit type (including 계약만료).
+        has_exit = (
+            row.get("left_any_180d") == 1
+            or row.get("left_any_90d") == 1
+            or row.get("left") == 1
+            or row.get("left_date") is not None
+        )
+        has_flag_cols = any(
+            row.get(k) is not None for k in ("left_any_180d", "left_any_90d", "left", "left_date")
+        )
+        if has_flag_cols and not has_exit:
             continue
         emp_kind = emp_type_by_id.get(emp_id, "other")
         if emp_kind == "regular" and left_type in _CONTRACT_END_EXIT_TYPES:

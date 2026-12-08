@@ -410,9 +410,11 @@ def _extract_voluntary_outcomes(
         if lbl is None:
             raise HoldoutVerificationError(f"Missing exit_labels row for active employee {eid}")
 
-        left_flag = lbl.get("left")
-        in_horizon = _coerce_flag(lbl.get(horizon_col)) == 1
-        left_active = (left_flag is None or _coerce_flag(left_flag) == 1) and in_horizon
+        raw_horizon = lbl.get(horizon_col)
+        if raw_horizon is not None:
+            left_active = _coerce_flag(raw_horizon) == 1
+        else:
+            left_active = _coerce_flag(lbl.get("left")) == 1
 
         if not left_active:
             y_true.append(0)

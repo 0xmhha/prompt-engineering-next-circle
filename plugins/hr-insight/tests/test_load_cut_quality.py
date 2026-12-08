@@ -904,6 +904,40 @@ class TestLoadCutQuality(unittest.TestCase):
                 {f"HL_{i}" for i in range(1, len(health_variants) + 1)},
             )
 
+    def test_audit_labels_detects_contract_end_even_when_left_90d_voluntary_flag_is_zero(self) -> None:
+        from hr_insight.cut import apply_as_of_cut
+        from hr_insight.load import load_tables
+        from hr_insight.quality import run_quality_audit
+
+        sheets_spec: list[tuple[str, list[str], list[list[object]]]] = [
+            (
+                "v_employees_current",
+                ["employee_id", "as_of", "employment_type", "employment_status"],
+                [
+                    ["E001", datetime.date(2026, 4, 30), "정규직", "재직"],
+                    ["E002", datetime.date(2026, 4, 30), "기간제(계약직)", "재직"],
+                    ["E003", datetime.date(2026, 4, 30), "정규직", "재직"],
+                ],
+            ),
+            (
+                "퇴사라벨",
+                ["employee_id", "left", "left_any_90d", "left_any_180d", "left_date", "left_type"],
+                [
+                    # Fixture convention: `left` = 90d voluntary only, so 계약만료 has left=0, left_any_180d=1!
+                    ["E001", 0, 1, 1, datetime.date(2026, 6, 15), "계약만료"],
+                    ["E002", 0, 1, 1, datetime.date(2026, 6, 20), "계약만료"],
+                    ["E003", 0, 0, 1, datetime.date(2026, 9, 10), "자발적"],
+                ],
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            wb, mapping_res = _write_and_map_workbook(Path(tmp), sheets_spec)
+            loaded = load_tables(wb, mapping_res, include_labels=True)
+            cut = apply_as_of_cut(loaded, datetime.date(2026, 4, 30))
+            q = run_quality_audit(cut, include_labels_check=True, labels=loaded.labels)
+            self.assertEqual(q.report["label_check"]["regular_with_contract_end_count"], 1)
+            self.assertEqual(q.report["label_check"]["disagreement_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

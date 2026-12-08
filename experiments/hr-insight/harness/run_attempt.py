@@ -323,13 +323,16 @@ def extract_voluntary_labels(
         h_flag = _coerce_flag(lbl.get(horizon_col))
         if h_flag is None and as_of is not None:
             ldate = lbl.get("left_date")
-            if left_flag == 1 and isinstance(ldate, datetime.date):
+            if isinstance(ldate, datetime.date):
                 delta = (ldate - as_of).days
                 h_flag = 1 if (0 < delta <= horizon_days) else 0
             else:
                 h_flag = 0
 
-        left_active = (left_flag is None or left_flag == 1) and (h_flag == 1)
+        # Do NOT gate on `left == 1`: in the fixture schema `left` denotes
+        # 90d voluntary exits only, whereas `left_any_90d`/`left_any_180d`
+        # indicate any exit within that horizon.
+        left_active = (h_flag == 1) if h_flag is not None else (left_flag == 1)
         if not left_active:
             y.append(0)
             continue
@@ -559,19 +562,24 @@ def _select_m3_lambda_inner(
     y_train_all: Sequence[int],
     model_mod: Any,
 ) -> float:
+    # Precompute fold matrices and prior weights once across the lambda grid (identical math).
+    prepped_folds: list[tuple[list[list[float]], list[int], list[list[float]], list[float], list[int]]] = []
+    for in_tr_rows, in_y_tr, in_va_rows, _, in_va_idx in inner_train_data:
+        means, stds = model_mod.compute_feature_stats(in_tr_rows, feature_ids)
+        x_tr = _build_feature_matrix(in_tr_rows, feature_ids, na_strategy, means, stds)
+        x_va = _build_feature_matrix(in_va_rows, feature_ids, na_strategy, means, stds)
+        w_prior = _fit_m3_prior_weights(
+            in_tr_rows, in_y_tr, feature_ids, rw, na_strategy, means, stds, model_mod
+        )
+        prepped_folds.append((x_tr, in_y_tr, x_va, w_prior, in_va_idx))
+
     best_lam = float(lambda_grid[0])
     best_key: tuple[float, float, float] | None = None
 
     for raw_lam in lambda_grid:
         lam = float(raw_lam)
         oof_p = [0.0] * n_train_total
-        for in_tr_rows, in_y_tr, in_va_rows, _, in_va_idx in inner_train_data:
-            means, stds = model_mod.compute_feature_stats(in_tr_rows, feature_ids)
-            x_tr = _build_feature_matrix(in_tr_rows, feature_ids, na_strategy, means, stds)
-            x_va = _build_feature_matrix(in_va_rows, feature_ids, na_strategy, means, stds)
-            w_prior = _fit_m3_prior_weights(
-                in_tr_rows, in_y_tr, feature_ids, rw, na_strategy, means, stds, model_mod
-            )
+        for x_tr, in_y_tr, x_va, w_prior, in_va_idx in prepped_folds:
             fit = fit_logistic_newton(
                 x_tr,
                 in_y_tr,
