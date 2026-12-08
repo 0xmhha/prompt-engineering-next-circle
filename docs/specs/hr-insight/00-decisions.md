@@ -9,7 +9,7 @@ Later spec documents cite these IDs instead of restating them.
 | D2 | Prediction target (horizon, exit types) | Decided |
 | D3 | Privacy and ethics boundary (columns used, what is forbidden) | Decided |
 | D4 | Analysis method (rule scoring, statistical model, hybrid) | Decided |
-| D5 | Input data contract (fixed workbook schema vs. generic mapping) | Decided |
+| D5 | Input data contract (fixed workbook schema vs. generic mapping) | Revised by D19 |
 | D6 | Execution structure and packaging (where code lives, shared tools) | Decided |
 | D7 | Dashboard form and filters | Decided |
 | D8 | Verification and definition of done | Decided |
@@ -180,6 +180,10 @@ sensitivity check) is replaced.
 ---
 
 ## D5. Input data contract
+
+**Revised by D19:** for workbooks other than the fixture, code maps columns
+first with an alias dictionary; the LLM proposal is optional. The record below
+is the original decision.
 
 **Decided: canonical schema with a mapping file, plus an LLM mapping proposal
 from header names only.** The fixture workbook ships with a ready mapping. For
