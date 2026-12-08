@@ -19,6 +19,7 @@ Later spec documents cite these IDs instead of restating them.
 | D12 | Pass line for the v1 holdout test | Decided |
 | D13 | Research loop on the fixture's outcome labels | Decided |
 | D14 | Usage limits (what scores must not be used for) | Decided |
+| D15 | Runtime: minimum Python version | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -384,3 +385,19 @@ the purpose adds one field.
 traceable, not impossible.
 
 **Options not chosen:** state the limit in documents only; no limit.
+
+---
+
+## D15. Runtime
+
+**Decided:** Python 3.11 or later, standard library only (D6). Every tool checks
+the interpreter version first; if it is older, it stops and prints how to
+install a supported Python. Nothing is downloaded automatically.
+
+**Why:** macOS ships Python 3.9 as `/usr/bin/python3`, which reached end of
+life in October 2025 (PEP 596, not re-checked in this session). The author's
+Python guidelines target 3.11+. Downloading an interpreter at run time would add
+a supply-chain and network dependency to a tool that handles personal data.
+
+**Options not chosen:** Python 3.9+ so the macOS default works without
+installation; Python 3.11+ fetched automatically by uv.
