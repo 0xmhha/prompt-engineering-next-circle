@@ -76,7 +76,7 @@ plugins/hr-insight/                    the plugin (self-contained, AGENTS.md rul
   tests/
   README.md
 
-experiments/hr-insight/                Pending decision P1 (section 14)
+experiments/hr-insight/                research code, not shipped (D28)
   harness/                             research harness (section 9)
   preregistration.json                 frozen attempt menu, hashed before attempt 1
   experiments.jsonl                    append-only attempt log
@@ -507,7 +507,6 @@ Serves NFR-5 and acceptance 5.
 
 | ID | Question | Recommended | Section |
 |---|---|---|---|
-| P1 | Where the research harness and holdout code live | a new top-level `experiments/` folder | 2 |
 | P2 | How the horizon is chosen | 180 days if eligible, else 90, else fail | 9 |
 | P3 | Equal scores at a band boundary | lower band, with a notice | 8.1 |
 | P4 | Excluding employees who object to the processing | a `--exclude-ids` file read locally, counted in the audit log | 5 |

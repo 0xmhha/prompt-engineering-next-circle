@@ -31,6 +31,7 @@ Later spec documents cite these IDs instead of restating them.
 | D24 | Employees on leave | Decided |
 | D25 | Who may open the organization file | Decided |
 | D26 | Audit log retention | Decided |
+| D28 | Where research and holdout code live | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -631,3 +632,22 @@ floor avoids deciding the condition in code.
 
 **Options not chosen:** 1 year with an automatic 2-year extension on condition;
 no period, left entirely to the company.
+
+---
+
+## D28. Where research and holdout code live
+
+**Decided:** a new top-level folder, `experiments/hr-insight/`, holds the
+research harness, the pre-registration, the attempt log and, after the single
+holdout run, the holdout generator code.
+
+**Why:** an installed plugin is copied whole into Claude Code's cache (AGENTS.md
+rule 7), so research code inside the plugin would be installed for every user;
+`docs/` holds documents, not code; `tools/` is for tools shared by more than
+one project.
+
+**Options not chosen:** `plugins/hr-insight/research/`;
+`docs/specs/hr-insight/harness/`.
+
+D27 (what to do with earlier agent drafts) was a housekeeping decision and is
+recorded only in the decision session.
