@@ -33,6 +33,7 @@ Later spec documents cite these IDs instead of restating them.
 | D26 | Audit log retention | Decided |
 | D28 | Where research and holdout code live | Decided |
 | D29 | Rule for choosing the horizon | Decided |
+| D30 | Equal scores at a band boundary | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -670,3 +671,23 @@ choice from depending on its results.
 
 **Options not chosen:** 90 days first; let the user choose after seeing the
 results.
+
+---
+
+## D30. Equal scores at a band boundary
+
+**Decided:** a group of equal scores that straddles a band boundary goes to the
+lower band, so High never exceeds 10% (and High plus Medium never exceeds 30%).
+The page states how many people were placed lower because of the tie. If the
+highest score alone covers more than 10% of scored employees, that group is High
+and a banner says so.
+
+**Why:** scores are small integers, so ties are common. The research advises a
+short, ranked list: "in a 186-person firm, a list of 30 'high risk' names will
+mostly be people who stay" (`research/b-hr-practice.md` line 207). Splitting a
+tie by an arbitrary order would give equal scores different bands, which the
+per-score driver explanation (`research/c-legal-ethics.md` line 331) could not
+account for.
+
+**Options not chosen:** ties go to the higher band; split ties by a fixed order
+such as employee ID.

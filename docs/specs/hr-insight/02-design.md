@@ -312,7 +312,7 @@ directions fixed and negative loadings set to zero
 Bands are assigned over scored employees: High is the top 10%, Medium the next
 20%, Low the rest.
 
-**Pending decision P3, equal scores at a boundary.** Recommended: a group of
+**Equal scores at a boundary (D30).** A group of
 equal scores that straddles a boundary goes to the lower band, so High never
 exceeds 10%; the page states how many people were placed lower because of the
 tie. If the highest score alone covers more than 10%, that group is High and a
@@ -507,7 +507,6 @@ Serves NFR-5 and acceptance 5.
 
 | ID | Question | Recommended | Section |
 |---|---|---|---|
-| P3 | Equal scores at a band boundary | lower band, with a notice | 8.1 |
 | P4 | Excluding employees who object to the processing | a `--exclude-ids` file read locally, counted in the audit log | 5 |
 | P5 | Replacement-cost estimate in the organization file | not in v1 | 11 |
 
