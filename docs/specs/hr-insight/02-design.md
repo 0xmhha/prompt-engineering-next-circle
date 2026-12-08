@@ -4,7 +4,7 @@ How v1 meets the requirements in `01-requirements.md`. Precedence: the decision
 log (`00-decisions.md`) wins over the requirements, and the requirements win over
 this file. Each section cites the requirements it serves.
 
-Status: draft, started 2026-12-08. Items marked **Pending decision** are
+Status: draft, started 2026-12-08; audit fixes from the first review applied. Items marked **Pending decision** are
 proposals that the user has not decided yet; the text shows the recommended
 choice so the rest of the design can refer to it. They are listed together in
 section 14.
@@ -86,6 +86,16 @@ experiments/hr-insight/                research code, not shipped (D28)
 Real or fixture workbooks are never stored in the repository; they are passed by
 path. `.gitignore` already ignores `*.xlsx` outside `fixtures/synthetic/`.
 
+Skill files (`SKILL.md`) are written in English because they instruct the model;
+everything the HR user reads (phrase table, notice template, HTML text) is
+Korean. These are not translations of one prompt, so AGENTS.md rule 4 on
+bilingual prompts does not apply.
+
+`pii-masker` holds the reusable parts (D6): column-class rules, `hard_drop`
+detectors, generalizers such as birth date to age band, and the small-cell
+suppression routine. HR Insight v1 writes no pseudonym lookup table (section
+8.3), so the tool's keyed-hash helper is not used by v1.
+
 The research harness imports the engine from `plugins/hr-insight/engine/` by
 path. This is allowed because the harness is not shipped; the plugin itself
 never refers outside its directory.
@@ -120,15 +130,21 @@ never cell values.
 | `verify-vendor` | Compare the copied masking tool with its hashes | NFR-4 |
 
 `build` arguments: `--input`, `--as-of`, `--annual-rate`, `--mapping`,
-`--survey-identified yes|no`, `--out`, and for the HR-only file `--hr-file
---purpose "<text>"`. The skill asks the user for the as-of date, the annual
+`--survey-identified yes|no`, `--out`, `--state-dir` (where the audit log is
+kept; tests point it at a temporary folder, since `-I` ignores environment
+variables), and for the HR-only file `--hr-file --purpose "<text>"`. The skill asks the user for the as-of date, the annual
 voluntary turnover rate, what the survey promised and, for the HR-only file, the
 purpose (FR-46, FR-49).
 
-Exit codes: 0 success, 2 input or mapping error, 3 runtime too old, 4 a safety
+Exit codes: 0 success, 1 unexpected error, 2 input or mapping error, 3 runtime too old, 4 a safety
 check failed (as-of assertion, HTML auditor, narrative check). On code 4 no
 output file is left in place: files are written to a temporary name and renamed
 only after every check passes.
+
+`build` leaves the organization file without a summary. `render-org` then runs,
+in one step on a temporary copy: the narrative checks, insertion, the HTML
+auditor, rename into place, and the audit-log line with the final hash. A file
+that skipped the auditor can therefore never sit under the final name.
 
 ---
 
@@ -175,8 +191,10 @@ the audit log and the HTML header.
   the workbook's 1900 or 1904 date system.
 - Record hidden and very-hidden sheets and the number of cell comments; exclude
   them from processing and list them in the inspect report.
-- Sheet names, column names and cell text are data. The skill shows the LLM
-  header names only inside a fenced block labelled as untrusted data.
+- Sheet names, column names and cell text are data. Before a header is shown
+  to the LLM, control characters are removed and it is cut to 64 characters
+  (judgment value); the skill shows header names only inside a fenced block
+  labelled as untrusted data.
 
 ### Column classes (FR-2, FR-4, FR-12, FR-13)
 
@@ -186,15 +204,19 @@ Every mapped column gets one class. Unmapped columns are dropped.
 |---|---|---|
 | `hard_drop` | Removed at load, never held | resident registration, passport, driver's licence, alien registration numbers; phone, email, address |
 | `identifier` | Kept in memory for joins and the HR-only file only | `employee_id`, `name` |
-| `audit_only` | Used only by the fairness audit | `sex`, `birth_date`, `age`, `nationality`, `marital_status`, `residence_district` |
+| `audit_only` | Used only by the fairness audit | `sex`, `birth_date`, `age`, `nationality`, `marital_status`, `residence_district`, `sick_days` |
 | `aggregate_only` | Used only in suppressed aggregates | survey answers (unless the survey is identified, FR-12) |
 | `feature` | May enter features | pay, ratings, promotion results, attendance, leave, training |
 | `label` | Research harness only | the exit-label sheet |
 
 `pii-masker` supplies the `hard_drop` detectors: column-name aliases plus value
-patterns (for example the resident registration number shape) checked on a
-sample of cells in memory. A column whose values match a `hard_drop` pattern is
-dropped even if its name maps to another class.
+patterns checked on the text cells of each column in memory. The resident
+registration pattern requires six digits that form a valid date, an optional
+hyphen, a seventh digit from 1 to 8 and six more digits. A column is dropped
+when at least half of its non-empty text cells match a `hard_drop` pattern
+(judgment value), even if its name maps to another class. Date and numeric
+cells are not tested, so date columns and numeric employee IDs are not dropped
+by accident.
 
 Health-related leave types (sick, maternity, parental, family care) are marked
 `audit_only` at the row level: those rows never enter a feature
@@ -238,14 +260,17 @@ Each canonical table declares which column dates its rows:
 | attendance (monthly) | `pay_month` | keep months on or before the as-of month |
 | performance reviews | `finalized_at`, `status` | keep only final reviews finalized on or before as-of |
 | personnel actions | `effective_date` | keep on or before as-of |
-| promotion reviews | `decided_at` | keep on or before as-of |
-| compensation | `effective_from`, `recorded_at` | keep rows effective and recorded on or before as-of |
-| leave requests | `requested_at`, `start_date` | keep rows requested on or before as-of |
+| promotion reviews | `decided_at`, `effective_date` | keep rows decided on or before as-of; a later effective date is kept as a known future fact |
+| compensation | `effective_from`, `recorded_at`, `effective_to` | keep rows effective and recorded on or before as-of; `effective_to` after as-of is treated as open |
+| on-call shifts | `week_start` | keep weeks starting on or before as-of |
+| leave requests | `requested_at`, `start_date`, `status` | keep rows requested and starting on or before as-of; only approved rows count as leave used |
 | training | `completed_at` | keep on or before as-of |
 | survey responses | survey `closed_at` | keep surveys closed on or before as-of |
 | employee snapshot | `contract_end_date` | future dates kept (known on the as-of date) |
 
-After the cut, `cut.py` asserts that no kept row is dated after as-of, except
+Before the cut, `cut.py` checks that the snapshot's own `as_of` column, if
+present, equals the as-of date the user entered; a mismatch stops the run with
+exit code 2. After the cut, `cut.py` asserts that no kept row is dated after as-of, except
 the declared future-known columns. A failed assertion stops the run with exit
 code 4. No feature may test for the existence of a record cycle after as-of;
 the feature registry has no access to dropped rows.
@@ -283,7 +308,6 @@ The research writes `config/model/scorecard-v1-frozen.json` once. Fields:
 | Field | Content |
 |---|---|
 | `version` | for example `scorecard-v1` |
-| `status` | `untested`, `passed` or `failed` (set by the holdout run) |
 | `family` | `M0`, `M1`, `M2` or `M3` |
 | `horizon_days` | 90 or 180 |
 | `features` | IDs, directions, points or weights |
@@ -293,15 +317,38 @@ The research writes `config/model/scorecard-v1-frozen.json` once. Fields:
 | `research_attempt` | attempt ID and the hash of the attempt log line |
 | `sha256` | hash of the canonical content above |
 
-`model.py` refuses a file whose hash does not match. With `status: failed`,
-`build` runs in fallback mode (section 8.4). With `status: untested`, `build`
-runs only with `--dev`, and every page carries a "not validated" banner; a
-release requires `passed` or `failed`.
+The model file never changes after it is written. The holdout verdict lives in
+a separate file, `config/model/holdout-result.json`, which names the model hash
+it judged and holds `passed` or `failed` for the default model and, separately,
+the result of the survey variant. `model.py` refuses a model file whose hash
+does not match, and a result file that names another hash.
+
+- No result file: `build` runs only with `--dev`, and every page carries a "not
+  validated" banner. A release requires a result file.
+- Default model `failed`: `build` runs in fallback mode (section 8.4).
+- Survey variant: used only when `--survey-identified yes` is given, the variant
+  exists and its own holdout result is reported. Otherwise the default model is
+  used and the run says so. The variant never decides pass or fail (D18).
 
 M0 is the one family that learns from the company's own data: its weights come
 from the first principal component of the company's features at run time, with
 directions fixed and negative loadings set to zero
-(`d13-preregistration-template.md` section 2).
+(`d13-preregistration-template.md` section 2). Rules that keep it deterministic
+and stable:
+
+- features with zero variance in the company's data are left out of the
+  component and listed in the run report;
+- power iteration starts from the normalized research weights, stops at a
+  change below 1e-10 or after 500 steps, and fixes the sign so that the
+  loadings agree with the research weights;
+- if fewer than three loadings stay positive after clamping, the run falls back
+  to the research weights and says so;
+- the M0 score is standardized to mean 0 and standard deviation 1 over the
+  company's scored employees before the frozen slope is applied, so the slope
+  carries across companies.
+
+The iteration limits and the three-loading floor are judgment values from the
+pre-registration template.
 
 ---
 
@@ -323,9 +370,11 @@ banner says so. Source: `scorecard-v1-research-draft.md` section 3.
 - The intercept is solved by bisection to 1e-9 so that the mean probability
   over scored employees equals `1 - (1 - r_annual)^(horizon_days / 365)`; the
   slope is the frozen one.
-- Shown as 5-percentage-point intervals (for example "10–15%") next to the band,
-  labelled "modelled from the entered turnover rate". No bare decimal appears
-  anywhere in the outputs.
+- Shown as a 5-percentage-point bucket (for example "10–15%") next to the band,
+  labelled "modelled from the entered turnover rate". The bucket is a rounding
+  of the point estimate, not a confidence interval, and the page says so. The
+  bucket width is a judgment value. No bare decimal appears anywhere in the
+  outputs.
 
 ### 8.3 HR-only payload (FR-30, FR-37)
 
@@ -336,6 +385,12 @@ size and team band shares, suppressed by the same rules). Text comes from
 `phrases.ko.json` by driver ID; code fills in the values. The product writes no
 per-person file other than the HR-only HTML, so no pseudonym lookup table is
 ever created (FR-51); the audit log therefore never records a re-link in v1.
+
+Contract ends (FR-9): the number of fixed-term contracts whose end date falls
+within the horizon after as-of is counted separately, never added to risk, and
+shown in the key counts of the organization file and the safe summary with the
+same suppression. Involuntary exits exist only as labels and appear only in
+the research reports.
 
 ### 8.4 Fallback mode (FR-31, FR-38)
 
@@ -352,23 +407,39 @@ that no model is used.
 - Primary suppression: a cell with fewer than 5 people (10 for free-text
   themes) is hidden.
 - Complementary suppression: in any row or column that shows a total, if exactly
-  one cell is hidden, the next-smallest cell is hidden too, repeated until no
-  hidden cell can be derived from the totals.
+  one cell is hidden, the next-smallest cell is hidden too. The same holds up
+  the hierarchy: a team, its division and the organization total form one
+  table, so a hidden team cannot be recovered by subtracting the shown teams
+  from the division total. Rows, columns and levels are checked repeatedly
+  until a full pass hides nothing new.
 - Band counts: a band count `c` in a group of `n` is also hidden when
   `n - c < 5`, because a band that holds almost the whole group tells the
   reader each member's band. This is stricter than D3 and can only be tightened
   later, never loosened.
-- Team rates on the funnel plot carry the count, the group size and a Wilson
-  95% interval; control limits are drawn around the overall rate.
+- Funnel plot (FR-36): each team with at least 5 scored employees is a point
+  at its size and its expected exit rate (the mean probability, so the sum of
+  probabilities divided by the team size). Each point carries the expected
+  count with a Poisson-binomial interval
+  (`research/a-turnover-prediction.md` line 243). Control limits are binomial
+  limits at 95% and 99.8% around the organization's mean probability, following
+  Spiegelhalter (2005), cited at line 159 of the same file. The plot is not drawn
+  in fallback mode.
 
 ### 8.6 Fairness audit (FR-40)
 
-The High-band rate is computed per protected group (sex, age band from
-`birth_date` or `age`, nationality) and divided by the rate of the largest
-group. A ratio is reported with counts and a 95% interval only when every cell
-of the comparison has at least 5 people; otherwise it is reported as
-suppressed. The result goes into the safe summary and the HR-only file, not
-into the organization file.
+The High-band rate is computed per protected group for every FR-13 attribute
+present: sex, age band (from `birth_date` or `age`), nationality, marital
+status, residence (region level) and health-related leave in the past 12 months
+(yes or no). Each group's rate is divided by the rate of the largest group.
+
+- An attribute is reported, with counts, ratios and 95% intervals, only when
+  every group has at least 5 scored employees. Otherwise the whole attribute is
+  reported as suppressed, with no counts, so a group of one cannot be recovered
+  from the others.
+- Each ratio states its direction: above 1 means the group is flagged more
+  often (risk of stigma), below 1 means less often (risk of missed support).
+- The result goes into the safe summary and the HR-only file, not into the
+  organization file.
 
 ---
 
@@ -389,8 +460,13 @@ Serves FR-14–FR-22. Runs only on the fixture, by the plugin author.
   regression, ridge logistic regression toward the research weights, the first
   principal component by power iteration. Each routine is tested against values
   computed by hand on small examples.
-- **Nesting (FR-17).** Everything fitted or chosen runs inside the inner folds;
-  the outer folds score the whole procedure.
+- **Nesting (FR-17).** Every attempt uses the same outer folds, drawn once from
+  the pre-registered seed. Each attempt stores its inner-fold results per outer
+  fold. `select.py` then applies the pre-registered selection rule (eligibility
+  gate, then the tie order M1, M0, M2, M3) inside each outer fold, and scores
+  the chosen model on that fold's held-out part. The outer score therefore
+  measures the whole procedure, selection included. `select.py` reads the log
+  and is not an attempt.
 
 **Choosing the horizon (FR-19, D29).** Choose 180
 days if its winning model passes the eligibility gate of the pre-registration;
@@ -412,14 +488,20 @@ Serves FR-23–FR-27, acceptance 2 and 3.
   holdout run, then are published under `experiments/hr-insight/holdout/`.
 - **Headcount.** The holdout is generated before the research, so the frozen
   horizon is not yet known. The realistic workbook is therefore sized for the
-  shorter horizon: at least 45 voluntary exits within 90 days, which also gives
-  at least 45 within 180 days. At the fixture's 90-day rate (22 of 186) that is
-  about 380 employees. With 45 events, the chance of passing at a true AUC of
-  0.70 is about 99% (Hanley-McNeil, computed 2026-12-08).
+  shorter horizon: at least 45 voluntary exits within 90 days among active
+  employees, which also gives at least 45 within 180 days. The generator checks
+  this count itself; the headcount follows from its own exit rate,
+  `N >= ceil(45 / p_90)`. At the fixture's 90-day rate (22 of 186) that is about
+  380 employees; at an annual voluntary rate of 15–18% it is roughly 950–1,200.
+  With 45 events, the chance of passing at a true AUC of 0.70 is about 99%
+  (Hanley-McNeil, computed 2026-12-08). The realistic workbook still contains
+  small teams (under 5, and 7–9 people) so that suppression is exercised. The
+  two control workbooks use the same size.
 - **Single run.** `holdout_run.py` checks the three hashes and the frozen model
   hash, runs the frozen model once on each workbook, writes the result, and
-  creates a lock file; a second run is refused. It then sets `status` in the
-  frozen model file to `passed` or `failed` according to acceptance 2.
+  creates a lock file; a second run is refused. It writes
+  `holdout-result.json` (section 7) with the default model's verdict under
+  acceptance 2 and, separately, the survey variant's result.
 
 ---
 
@@ -428,38 +510,77 @@ Serves FR-23–FR-27, acceptance 2 and 3.
 ### HTML files (FR-32–FR-39, NFR-6)
 
 - One self-contained file each: inline CSS, inline SVG charts, a small inline
-  script for filters. Data sits in `<script type="application/json">` with `<`,
-  `>` and `&` escaped as `<`, `>` and `&`; every text node is
-  HTML-escaped.
+  script for filters. Data sits in `<script type="application/json">`; inside
+  JSON strings `<`, `>`, `&`, U+2028 and U+2029 are written as `\u003c`,
+  `\u003e`, `\u0026`, `\u2028` and `\u2029`, so `</script>` can never appear in
+  the data. Every text node is HTML-escaped.
 - A Content-Security-Policy meta tag allows no network source:
   `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';
-  img-src data:`.
+  img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'`.
 - Header of both files: usage limit, data as-of date, model version and status;
   the organization file adds "for internal HR use" (D25); the fallback view adds
   "no model is used".
 - Organization file blocks: header and limits; key counts (scored employees,
-  on-leave count, band shares); the funnel plot with the team table; driver
+  on-leave count, band shares, contract ends); the funnel plot with the team table; driver
   themes across the organization; the fallback values when in fallback mode;
   the organization summary written by the LLM.
 - No replacement-cost estimate in v1 (Pending decision P5): any money figure
   would rest on rates the research did not verify for Korean firms.
+- No tabular export in v1. If one is added, every cell starting with `=`, `+`,
+  `-`, `@`, tab or carriage return is prefixed with an apostrophe (NFR-6).
 
 ### HTML auditor (FR-42)
 
-Runs inside `build` and on its own. It fails the file if any of these holds:
-an external URL in `src`, `href` or CSS `url()`; `fetch`, `XMLHttpRequest` or
-`WebSocket` in a script; any employee ID or name from the loaded workbook
-appears in the file; an embedded cell has fewer than 5 people or can be derived
-from totals; any date after as-of appears.
+Runs inside `build`, inside `render-org`, and on its own. It fails the file if
+any of these holds:
+
+- an external URL in `src`, `href` or CSS `url()`; `fetch`, `XMLHttpRequest`,
+  `WebSocket` or `import(` in a script;
+- any employee ID or name from the loaded workbook appears in the file;
+- any value from a `hard_drop` or `audit_only` column appears in the file;
+- an embedded aggregate covers fewer than 5 people or can be derived from shown
+  totals (re-checked independently of `aggregate.py`);
+- a date after as-of appears in the embedded data. The header's build date and
+  the declared future-known fields (contract ends) are outside this check.
 
 ### Narrative checks (FR-43)
 
-`narrative.py` extracts every number from the LLM's summary (after normalizing
-commas, percent signs and Korean units) and requires each to appear in the safe
-summary. It then searches the text for entries of `forbidden-phrases.json`
-(Korean and English: discipline, rating, pay cut, dismissal, promotion
-exclusion and their variants). Either failure returns exit code 4 and the skill
-asks the LLM to rewrite once; a second failure ships the file without a summary.
+`narrative.py` checks two kinds of LLM text.
+
+- **Organization summary.** Every number is extracted after normalizing commas,
+  percent signs and Korean units, and must equal, as a whole value, a number in
+  the safe summary or in a short list of fixed constants (the band cut points
+  10% and 30%, k = 5, 95%, the horizon, the as-of date). Substring matches do
+  not count. Then the text is searched for entries of `forbidden-phrases.json`
+  (Korean and English: discipline, rating, pay cut, dismissal, promotion
+  exclusion and their variants).
+- **Phrase table.** `phrases.ko.json` is written by the LLM while the plugin is
+  built, from the driver definitions only, never from data. Before it is
+  committed it must pass the forbidden-phrase check, contain no number that is
+  not a placeholder, and have exactly one entry per driver and action ID. A test
+  re-runs the check, so an edited table cannot ship unchecked.
+
+A failed summary returns exit code 4 and the skill asks the LLM to rewrite once;
+a second failure ships the file without a summary (judgment rule). A run that
+shipped without a summary does not count as passing the model-swap test
+(acceptance 4).
+
+### Engine checks and test fixtures (FR-41, acceptance 1)
+
+- **Band ordering.** On labeled data (research and holdout), the observed exit
+  rate of each band, with its interval, must not rise from a higher band to a
+  lower one beyond the interval. The check runs in the research harness and in
+  `holdout_run.py`; the product has no labels and does not run it.
+- **Invariant tests** (stdlib `unittest`): the as-of assertion catches a planted
+  late row; suppression hides planted small cells, their complements and
+  hierarchy totals; two runs on the same input give the same canonical hashes;
+  changing a protected attribute changes no score.
+- **Security fixtures** in `plugins/hr-insight/fixtures/synthetic/`, generated
+  by a script with no real data: a header that contains an instruction to the
+  model (the test asserts that the skill's tool calls are only the expected
+  `run.py` subcommands); a cell with `<script>` text (asserted escaped); a cell
+  starting with `=` (asserted neutralized if an export exists); a hidden sheet
+  and a cell comment (asserted reported and excluded).
 
 ### Canonical outputs (NFR-2, acceptance 4)
 
@@ -498,6 +619,9 @@ Serves NFR-5 and acceptance 5.
 - **Spike S1.** Whether an interactive run can read its own token usage
   reliably is not confirmed. Until it is, interactive runs check the time limit
   only, and the README says so.
+- Acceptance 5 is checked through the headless script, which reads token counts
+  from its own result, and a unit test of `limits.py` that forces a run over a
+  limit and asserts the warning and the audit-log line.
 
 ---
 
