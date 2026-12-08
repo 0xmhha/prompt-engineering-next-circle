@@ -24,6 +24,7 @@ Later spec documents cite these IDs instead of restating them.
 | D17 | How the holdout workbook is generated | Decided |
 | D18 | Individual survey answers in the research | Decided |
 | D19 | Column mapping when column names may not leave the machine | Decided |
+| D20 | Research first or real-company use first | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -496,3 +497,21 @@ model runs, which matches D8.
 **Options not chosen:** not supporting such organizations (they could not use
 the plugin); a fully manual mapping file (accurate but slow when there are many
 columns).
+
+---
+
+## D20. Research first or real-company use first
+
+**Decided:** in stages. The research loop (D13) fixes the model first, and the
+real-company tool is built on that frozen model. If the model does not pass the
+D12 line, the tool does not show individual scores; it shows only the
+organization-level view.
+
+**Why:** the user named two purposes, getting meaningful results from the
+sample and finding individuals early to help them. Naming individuals with a
+model that failed the pass line would flag the wrong people, while the
+organization-level view names no one and is useful whatever the research finds.
+
+**Options not chosen:** research only, with no tool until the model passes
+(nothing usable if the research runs long); tool first, model later
+(individuals named by an unvalidated score).
