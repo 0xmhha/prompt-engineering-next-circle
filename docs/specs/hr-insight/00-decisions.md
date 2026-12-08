@@ -32,6 +32,7 @@ Later spec documents cite these IDs instead of restating them.
 | D25 | Who may open the organization file | Decided |
 | D26 | Audit log retention | Decided |
 | D28 | Where research and holdout code live | Decided |
+| D29 | Rule for choosing the horizon | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -651,3 +652,21 @@ one project.
 
 D27 (what to do with earlier agent drafts) was a housekeeping decision and is
 recorded only in the decision session.
+
+---
+
+## D29. Rule for choosing the horizon
+
+**Decided:** 180 days first. If the 180-day winner passes the eligibility gate
+written in the pre-registration, the horizon is 180 days; if it does not and the
+90-day winner does, 90 days; if neither does, the research has failed and v1
+ships the fallback organization view (D20). Raw AUCs of the two horizons are
+never compared, because they measure different outcomes.
+
+**Why:** the fixture has 46 voluntary exits within 180 days and 22 within 90,
+giving parameter budgets of 2.21 and 1.67 (`research/verification.md` row 18),
+so the 180-day estimate is steadier. A rule fixed before the research keeps the
+choice from depending on its results.
+
+**Options not chosen:** 90 days first; let the user choose after seeing the
+results.

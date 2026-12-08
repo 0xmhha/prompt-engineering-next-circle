@@ -392,7 +392,7 @@ Serves FR-14–FR-22. Runs only on the fixture, by the plugin author.
 - **Nesting (FR-17).** Everything fitted or chosen runs inside the inner folds;
   the outer folds score the whole procedure.
 
-**Pending decision P2, choosing the horizon (FR-19).** Recommended: choose 180
+**Choosing the horizon (FR-19, D29).** Choose 180
 days if its winning model passes the eligibility gate of the pre-registration;
 otherwise choose 90 days if its winner passes; otherwise the research has failed
 and v1 ships in fallback mode. Raw AUCs of the two horizons are never compared,
@@ -507,7 +507,6 @@ Serves NFR-5 and acceptance 5.
 
 | ID | Question | Recommended | Section |
 |---|---|---|---|
-| P2 | How the horizon is chosen | 180 days if eligible, else 90, else fail | 9 |
 | P3 | Equal scores at a band boundary | lower band, with a notice | 8.1 |
 | P4 | Excluding employees who object to the processing | a `--exclude-ids` file read locally, counted in the audit log | 5 |
 | P5 | Replacement-cost estimate in the organization file | not in v1 | 11 |
