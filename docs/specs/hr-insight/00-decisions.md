@@ -6,7 +6,7 @@ Later spec documents cite these IDs instead of restating them.
 | ID | Topic | Status |
 |---|---|---|
 | D1 | Audience and unit of output (individual vs. organization) | Decided |
-| D2 | Prediction target (horizon, exit types) | Decided |
+| D2 | Prediction target (horizon, exit types) | Reopened |
 | D3 | Privacy and ethics boundary (columns used, what is forbidden) | Decided |
 | D4 | Analysis method (rule scoring, statistical model, hybrid) | Decided |
 | D5 | Input data contract (fixed workbook schema vs. generic mapping) | Decided |
@@ -15,8 +15,9 @@ Later spec documents cite these IDs instead of restating them.
 | D8 | Verification and definition of done | Decided |
 | D9 | HR domain research (scope and record) | Research done; see note |
 | D10 | Division of work between LLM and code tools | Decided |
-| D11 | Source of v1 scorecard values | Decided |
+| D11 | Source of v1 scorecard values | Revised by D13 |
 | D12 | Pass line for the v1 holdout test | Decided |
+| D13 | Research loop on the fixture's outcome labels | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -57,6 +58,12 @@ of the two layers must come from how files are generated and handled.
 ---
 
 ## D2. Prediction target
+
+**Reopened (user, 2026-12-08):** "to find an accurate reference point, the
+validation stage attaches exit labels, and both the ranking and the probability
+must be included." The user also stated that leavers' records are usually
+removed at exit, and that the 180-day window is not certain. The decision below
+is the earlier one, kept until D2 closes again.
 
 **Decided: a horizon-free relative ranking score.** When an outcome label
 exists, the score is calibrated and evaluated against voluntary exit within
@@ -211,6 +218,10 @@ Implications for later topics:
 
 ## D11. Source of v1 scorecard values
 
+**Revised by D13:** research values are the starting point, not fixed values.
+They may be adjusted by cross-validated research inside the fixture, and are
+frozen before the holdout test. The record below is the original decision.
+
 **Decided: values come from the research, fixed before the holdout test.** Where
 the research gives no number, the value is marked as a judgment. Values chosen
 by looking at the fixture's outcome labels are not used.
@@ -250,3 +261,21 @@ cannot see affect exits, so the test is not tautological.
 
 **Options not chosen:** safety checks only (passes a useless scorer); AUC ≥ 0.70
 and beating every baseline (needs about 720 people to pass reliably).
+
+---
+
+## D13. Research loop on the fixture's outcome labels
+
+**Decided:** model building may iterate on the fixture's outcome labels, using
+cross-validation inside the fixture (for example five folds), with every attempt
+logged. Features are cut at as-of 2026-04-30; labels run to 2026-10-27. The
+final accuracy is measured once, on the unseen second synthetic workbook (D12).
+
+**Why:** the user's stated purpose is research that finds which factors and
+which mathematical model give a meaningful turnover-risk result. Testing on the
+same labels used for tuning overstates accuracy, and 46 events support only
+about two parameters (`research/verification.md`, rows 18 and 40). Keeping the
+final test on unseen data keeps the reported number honest.
+
+**Options not chosen:** iterate on the fixture alone and report that score;
+no iteration (research values fixed, the original D11).
