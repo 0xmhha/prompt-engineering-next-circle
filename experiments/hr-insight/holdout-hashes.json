@@ -1,0 +1,18 @@
+{
+  "recorded_at_utc": "2026-12-08T10:56:00Z",
+  "preregistration_sha256": "6205c8d5f440833bb25270986a48111dcf6a12a04a04b56d1278b2602167f2ea",
+  "holdouts": {
+    "H_realistic": "c920083d7c2e3c2b6b63eb018b4efd92ab714239b62dbe7fdc30f5ddef7c0c39",
+    "H_null": "e9ece4fe8965b2821f836ac3a29019ed6ccd1cf2c93f6ac974816d833e4288f0",
+    "H_shift": "6245dc18ca89bdde76dac23bc20651272aa1c5b5f34b2127cbba36f0b061ae85"
+  },
+  "checks": {
+    "CHECK_SCHEMA_VALID": "PASS",
+    "CHECK_H_REALISTIC_EXITS_90D_GE_45": "PASS",
+    "CHECK_H_REALISTIC_ORACLE_AUC_072_078": "PASS",
+    "CHECK_H_REALISTIC_FR24_STRUCTURE": "PASS",
+    "CHECK_H_NULL_RANDOMIZED": "PASS",
+    "CHECK_H_SHIFT_REVERSED": "PASS",
+    "CHECK_NO_REAL_PII": "PASS"
+  }
+}
