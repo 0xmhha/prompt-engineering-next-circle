@@ -938,6 +938,34 @@ class TestLoadCutQuality(unittest.TestCase):
             self.assertEqual(q.report["label_check"]["regular_with_contract_end_count"], 1)
             self.assertEqual(q.report["label_check"]["disagreement_count"], 1)
 
+    def test_alphanumeric_grade_level_codes_load_cleanly(self) -> None:
+        from hr_insight.load import load_tables
+
+        sheets_spec: list[tuple[str, list[str], list[list[object]]]] = [
+            (
+                "v_employees_current",
+                ["employee_id", "as_of", "grade_level", "employment_status"],
+                [
+                    ["E001", datetime.date(2026, 4, 30), "G1", "재직"],
+                    ["E002", datetime.date(2026, 4, 30), 3, "재직"],
+                ],
+            ),
+            (
+                "hr_promotion_reviews",
+                ["promotion_review_id", "employee_id", "from_level", "to_level", "result", "decided_at"],
+                [
+                    ["PR1", "E001", "G1", "G2", "보류", datetime.date(2026, 3, 1)],
+                ],
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            wb, mapping_res = _write_and_map_workbook(Path(tmp), sheets_spec)
+            loaded = load_tables(wb, mapping_res)
+            self.assertEqual(loaded.tables["employees_current"][0]["grade_level"], "G1")
+            self.assertEqual(loaded.tables["employees_current"][1]["grade_level"], "3")
+            self.assertEqual(loaded.tables["promotion_reviews"][0]["from_level"], "G1")
+            self.assertEqual(loaded.tables["promotion_reviews"][0]["to_level"], "G2")
+
 
 if __name__ == "__main__":
     unittest.main()
