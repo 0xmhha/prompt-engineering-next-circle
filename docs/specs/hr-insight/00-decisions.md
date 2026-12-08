@@ -22,6 +22,7 @@ Later spec documents cite these IDs instead of restating them.
 | D15 | Runtime: minimum Python version | Decided |
 | D16 | Token and time limits per run | Decided |
 | D17 | How the holdout workbook is generated | Decided |
+| D18 | Individual survey answers in the research | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -455,3 +456,24 @@ must be confirmed that the test actually works."
 
 **Options not chosen:** the v1 author perturbs the fixture's generator; the
 blinded realistic workbook alone, without controls.
+
+---
+
+## D18. Individual survey answers in the research
+
+**Decided:** the default model uses no individual survey answers. M0–M3 are
+compared without them and the winner is frozen as the default. One extra
+attempt, inside the 12-attempt cap, adds the fixture's individual survey
+answers to the winner; that variant is frozen as an optional model, switched on
+only for a company that passes the D3 check (survey explicitly identified, with
+the analytics purpose disclosed). Both models get their own D2 calibration and
+D12 holdout result.
+
+**Why:** most real surveys are collected under an anonymity promise, so a model
+that needs survey answers would be unusable in most companies. An external
+analysis report claims survey answers were the strongest signal in the fixture
+(computed with labels, not verified); one attempt measures how much they add.
+
+**Options not chosen:** aggregate-only in the fixture too (no measurement of the
+survey's value); survey answers in every candidate (the frozen model would need
+them).
