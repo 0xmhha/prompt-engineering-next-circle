@@ -233,6 +233,17 @@ fixtures, post-build HTML audit.
 A second synthetic workbook, generated without looking at the current one's
 outcomes, is required as the holdout test.
 
+**Model-swap consistency test (re-asked 2026-12-08 with three options; the user
+chose C):** the same fixture is run with different Claude models. Numbers,
+bands and probabilities produced by code must be identical; the LLM's narrative
+must pass the number-match and forbidden-phrase rules on every model. The user's
+reason: "results must stay consistent even when the model changes." This is
+safe to run on several models because the LLM reads only schema and suppressed
+aggregates (D3).
+
+Options not chosen: two automated layers without the model-swap test; automated
+code layer with a human checklist for the LLM layer.
+
 Thresholds proposed in the working draft (for example the leakage alert level
 and permutation counts) are proposals, not decisions, until reviewed.
 
