@@ -4,10 +4,8 @@ How v1 meets the requirements in `01-requirements.md`. Precedence: the decision
 log (`00-decisions.md`) wins over the requirements, and the requirements win over
 this file. Each section cites the requirements it serves.
 
-Status: draft, started 2026-12-08; audit fixes from the first review applied. Items marked **Pending decision** are
-proposals that the user has not decided yet; the text shows the recommended
-choice so the rest of the design can refer to it. They are listed together in
-section 14.
+Status: draft, started 2026-12-08. Passed the first audit, with its fixes
+applied. The five design choices that needed the user (D28–D32) are decided.
 
 ---
 
@@ -523,11 +521,17 @@ Serves FR-23–FR-27, acceptance 2 and 3.
   the organization file adds "for internal HR use" (D25); the fallback view adds
   "no model is used".
 - Organization file blocks: header and limits; key counts (scored employees,
-  on-leave count, band shares, contract ends); the funnel plot with the team table; driver
+  on-leave count, band shares, contract ends); the funnel plot with the team table; replacement-cost scenarios; driver
   themes across the organization; the fallback values when in fallback mode;
   the organization summary written by the LLM.
-- No replacement-cost estimate in v1 (Pending decision P5): any money figure
-  would rest on rates the research did not verify for Korean firms.
+- Replacement cost (FR-36a, D32): for each shown slice, Python precomputes the
+  sum over scored employees of probability times annual salary. The page
+  multiplies it by 20%, 33% and 100%, each labelled with its source (CAP 2012
+  median 21%, Work Institute 33%, Gallup up to 2 times), and by a percentage HR
+  can type in. The text says the amounts are scenarios, not a forecast. Cost is
+  shown only for the organization and divisions, not for teams, because a team
+  amount together with its expected exits would reveal the team's average pay.
+  The fallback view shows no cost.
 - No tabular export in v1. If one is added, every cell starting with `=`, `+`,
   `-`, `@`, tab or carriage return is prefixed with an apostrophe (NFR-6).
 
@@ -630,15 +634,7 @@ Serves NFR-5 and acceptance 5.
 
 ---
 
-## 14. Pending decisions and items left out of v1
-
-### Pending decisions
-
-| ID | Question | Recommended | Section |
-|---|---|---|---|
-| P5 | Replacement-cost estimate in the organization file | not in v1 | 11 |
-
-### Left out of v1
+## 14. Items left out of v1
 
 These came from earlier drafts. They are not part of v1 because the research
 menu is pre-registered (D13) and adding signals or views would need new

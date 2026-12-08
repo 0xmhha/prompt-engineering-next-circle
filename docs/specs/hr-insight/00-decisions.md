@@ -35,6 +35,7 @@ Later spec documents cite these IDs instead of restating them.
 | D29 | Rule for choosing the horizon | Decided |
 | D30 | Equal scores at a band boundary | Decided |
 | D31 | Employees who object to the processing | Decided |
+| D32 | Replacement-cost estimate in the organization file | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -712,3 +713,27 @@ the processing. Deleting rows by hand in the workbook leaves no record.
 
 **Options not chosen:** exclude from the HR-only file only, keeping
 organization counts; no exclusion in v1.
+
+---
+
+## D32. Replacement-cost estimate in the organization file
+
+**Decided:** the organization file shows replacement cost as a range, not one
+number. Three scenarios, 20%, 33% and 100% of annual salary, are shown by
+default, each with its source, and HR can change the percentage. The amount is
+computed from expected exits and the salaries of the people concerned, and is
+labelled as not a forecast. Groups under 5 people are hidden. With a failed
+model (fallback view) no cost is shown.
+
+**Why:** published estimates disagree by up to ten times (CAP median 21%, Work
+Institute 33%, Gallup 0.5–2 times salary), all from US studies; the only Korean
+figure is an anecdote on hiring cost alone. The research advises letting HR
+enter its own multiplier and showing low, middle and high scenarios with their
+sources, and not presenting the number as a forecast
+(`research/b-hr-practice.md` lines 13 and 61–69).
+
+**Options not chosen:** no cost estimate in v1; a single fixed 33%.
+
+**Recommendation history:** the design draft first proposed leaving cost out.
+The recommendation changed to this option after re-reading the research text
+while preparing the question.
