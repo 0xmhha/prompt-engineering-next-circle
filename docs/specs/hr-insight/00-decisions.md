@@ -18,6 +18,7 @@ Later spec documents cite these IDs instead of restating them.
 | D11 | Source of v1 scorecard values | Revised by D13 |
 | D12 | Pass line for the v1 holdout test | Decided |
 | D13 | Research loop on the fixture's outcome labels | Decided |
+| D14 | Usage limits (what scores must not be used for) | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -356,3 +357,30 @@ final test on unseen data keeps the reported number honest.
 
 **Options not chosen:** iterate on the fixture alone and report that score;
 no iteration (research values fixed, the original D11).
+
+---
+
+## D14. Usage limits
+
+**Decided:** scores, bands and probabilities are for supportive conversations
+and help only. They must not be used for discipline, performance ratings, pay
+decisions, dismissal, or exclusion from promotion. The user's reason: "there
+must be a record that it was used only for support."
+
+- The limit is stated in the README, in the header of both HTML files, and in an
+  employee notice template shipped with the plugin.
+- Building the HR-only file asks for the purpose, and the audit log records the
+  purpose, who ran it and when.
+- The final decision on any action is made by a person; the plugin documents this
+  review step and never triggers an HR action itself.
+
+**Why:** decision support with meaningful human review is not an automated
+decision, and the plugin must require a documented human review step and ship a
+notice template (`research/c-legal-ethics.md`, lines 20–21). The audit log is
+already in the capability list (`research/README.md`, section 3), so recording
+the purpose adds one field.
+
+**Limit:** a person can still state a false purpose; the log makes misuse
+traceable, not impossible.
+
+**Options not chosen:** state the limit in documents only; no limit.
