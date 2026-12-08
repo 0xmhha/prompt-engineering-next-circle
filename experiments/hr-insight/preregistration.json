@@ -1,0 +1,239 @@
+{
+  "version": "d13-preregistration-v1",
+  "spec_baseline_commit": "b4e1da4",
+  "spec_branch": "docs/hr-insight-spec",
+  "runtime": "python3.11+-stdlib-only",
+  "as_of_date": "2026-04-30",
+  "label_end_date": "2026-10-27",
+  "seed": 20260430,
+  "cv": {
+    "outer_folds": 5,
+    "outer_repeats": 20,
+    "inner_folds": 5
+  },
+  "max_attempts": 12,
+  "attempts": [
+    {
+      "attempt_id": "EXP-01",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M1",
+      "na_strategy": "unscaled",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M1 fixed research scorecard + 1 calibration slope, unscaled integer sum"
+    },
+    {
+      "attempt_id": "EXP-02",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M1",
+      "na_strategy": "applicable_normalized",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M1 fixed research scorecard + 1 calibration slope, applicable-points normalized"
+    },
+    {
+      "attempt_id": "EXP-03",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M1",
+      "na_strategy": "neutral_imputation",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M1 fixed research scorecard + 1 calibration slope, neutral imputation"
+    },
+    {
+      "attempt_id": "EXP-04",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M0",
+      "na_strategy": "standardized_neutral",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M0 label-free non-negative PC1 + 1 calibration slope, standardized with neutral imputation"
+    },
+    {
+      "attempt_id": "EXP-05",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M2",
+      "na_strategy": "unscaled",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M2 two-group non-negative (pay_career, behaviour_context), unscaled"
+    },
+    {
+      "attempt_id": "EXP-06",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M2",
+      "na_strategy": "applicable_normalized",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M2 two-group non-negative (pay_career, behaviour_context), applicable-points normalized"
+    },
+    {
+      "attempt_id": "EXP-07",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M2",
+      "na_strategy": "neutral_imputation",
+      "lambda_grid": null,
+      "riley_budget": 2.21,
+      "description": "180d M2 two-group non-negative (pay_career, behaviour_context), neutral imputation"
+    },
+    {
+      "attempt_id": "EXP-08",
+      "horizon_days": 180,
+      "survey_scope": "aggregate_only",
+      "model_family": "M3",
+      "na_strategy": "standardized_neutral",
+      "lambda_grid": [0.5, 1, 2, 4, 8, 16, 32, 64],
+      "riley_budget": 2.21,
+      "description": "180d M3 prior-centered Ridge toward research weights, standardized with neutral imputation and inner 5-fold lambda selection"
+    },
+    {
+      "attempt_id": "EXP-09",
+      "horizon_days": 90,
+      "survey_scope": "aggregate_only",
+      "model_family": "M1",
+      "na_strategy": "preselected_from_180d_m1",
+      "lambda_grid": null,
+      "riley_budget": 1.67,
+      "description": "90d M1 fixed research scorecard + 1 calibration slope using best 180d M1 NA strategy"
+    },
+    {
+      "attempt_id": "EXP-10",
+      "horizon_days": 90,
+      "survey_scope": "aggregate_only",
+      "model_family": "M0",
+      "na_strategy": "standardized_neutral",
+      "lambda_grid": null,
+      "riley_budget": 1.67,
+      "description": "90d M0 label-free non-negative PC1 + 1 calibration slope, standardized with neutral imputation"
+    },
+    {
+      "attempt_id": "EXP-11",
+      "horizon_days": 90,
+      "survey_scope": "aggregate_only",
+      "model_family": "M3",
+      "na_strategy": "standardized_neutral",
+      "lambda_grid": [0.5, 1, 2, 4, 8, 16, 32, 64],
+      "riley_budget": 1.67,
+      "description": "90d M3 prior-centered Ridge toward research weights, standardized with neutral imputation and inner 5-fold lambda selection"
+    },
+    {
+      "attempt_id": "EXP-12",
+      "horizon_days": "frozen_horizon",
+      "survey_scope": "identified_opt_in",
+      "model_family": "default_winner_plus_survey",
+      "on_default_winner": true,
+      "na_strategy": "inherit_default_winner",
+      "lambda_grid": [0.5, 1, 2, 4, 8, 16, 32, 64],
+      "riley_budget": "inherit_frozen_horizon",
+      "description": "D18 opt-in identified-survey variant on frozen default winner + S8a-S8c at frozen horizon"
+    }
+  ],
+  "riley_budget": {
+    "180": 2.21,
+    "90": 1.67
+  },
+  "eligibility_gate": {
+    "oof_auc_ci95_low_min": 0.50,
+    "sign_stability_min_pct": 95.0,
+    "m0_max_feature_energy_share": 0.70,
+    "m0_min_active_loadings_gt_0_10": 3,
+    "m0_min_active_fold_pct": 95.0
+  },
+  "tie_rule": {
+    "priority": ["M1", "M0", "M2", "M3"],
+    "delta_auc_min": 0.02,
+    "delta_brier_max": -0.005,
+    "repeat_win_rate_min": 0.70
+  },
+  "horizon_rule": {
+    "order": [180, 90],
+    "mode": "180_first_if_eligible_else_90_else_fail",
+    "compare_raw_aucs": false
+  },
+  "research_weights": {
+    "S1": 2,
+    "S2a": 3,
+    "S2b": 1,
+    "S3": 1,
+    "S4_base": 1,
+    "S4_sa_bonus": 1,
+    "S5": 2,
+    "S6": 1,
+    "S7a": 2,
+    "S7b": 2,
+    "S8a": 2,
+    "S8b": 2,
+    "S8c": 1
+  },
+  "m0_config": {
+    "power_iter_tol": 1e-10,
+    "power_iter_max_steps": 500,
+    "min_positive_loadings": 3,
+    "loading_threshold": 0.10,
+    "standardize_score": true
+  },
+  "m2_groups": {
+    "pay_career": ["S2a", "S2b", "S3", "S4"],
+    "behaviour_context": ["S1", "S5", "S6", "S7a", "S7b"]
+  },
+  "judgment_items": [
+    {
+      "parameter": "seed",
+      "value": 20260430,
+      "rationale": "[judgment] Single pre-declared integer PRNG seed (aligned with as_of 2026-04-30) shared across all attempts for paired outer-fold comparisons."
+    },
+    {
+      "parameter": "cv_outer_folds_repeats_inner_folds",
+      "value": {"outer_folds": 5, "outer_repeats": 20, "inner_folds": 5},
+      "rationale": "[judgment] Harmonized shared outer folds per 02-design.md section 9 so nested CV selection and paired comparisons run consistently in pure Python stdlib."
+    },
+    {
+      "parameter": "max_attempts",
+      "value": 12,
+      "rationale": "[judgment] Hard cap of 12 pre-registered attempts (EXP-01..EXP-12) bounding outer-menu selection optimism under D4/D13/D18."
+    },
+    {
+      "parameter": "m0_power_iter_and_collapse_guard",
+      "value": {
+        "power_iter_tol": 1e-10,
+        "power_iter_max_steps": 500,
+        "m0_max_feature_energy_share": 0.70,
+        "m0_min_active_loadings_gt_0_10": 3,
+        "m0_min_active_fold_pct": 95.0
+      },
+      "rationale": "[judgment] Deterministic power iteration limits and collapse/axis-hijack floor preventing M0 PC1 from collapsing onto a single noisy signal."
+    },
+    {
+      "parameter": "m3_lambda_grid",
+      "value": [0.5, 1, 2, 4, 8, 16, 32, 64],
+      "rationale": "[judgment] Fixed 8-point grid for inner-CV prior-centered Ridge shrinkage covering strong-prior to light-shrinkage regimes."
+    },
+    {
+      "parameter": "sign_stability_min_pct",
+      "value": 95.0,
+      "rationale": "[judgment] Requires fitted weights to preserve pre-fixed research sign in >= 95% of outer folds, blocking sign-flipping instability."
+    },
+    {
+      "parameter": "tie_rule_margins",
+      "value": {"delta_auc_min": 0.02, "delta_brier_max": -0.005, "repeat_win_rate_min": 0.70},
+      "rationale": "[judgment] Superiority margin required for a more complex model to displace a simpler model in order M1 > M0 > M2 > M3."
+    },
+    {
+      "parameter": "d17_d23_holdout_oracle_auc_and_sizing",
+      "value": {"oracle_auc_range": [0.72, 0.78], "min_90d_voluntary_exits": 45},
+      "rationale": "[judgment] H_realistic headcount N >= ceil(45 / p_90) preserves ~99% D12 power regardless of frozen horizon while unobservable noise keeps oracle AUC in [0.72, 0.78]."
+    },
+    {
+      "parameter": "scorecard_cutoffs_and_na_menu",
+      "value": "scorecard-v1-research-draft.md S1-S8c cutoffs and 3-way NA menu",
+      "rationale": "[judgment] Exact binary thresholds, windows (3m/6m/12m/24m), S2a AND/fallback rules, S4 S/A bonus, S6 +25% rise, S8 -1.0/-0.5 SD cutoffs, and NA strategies."
+    }
+  ]
+}
