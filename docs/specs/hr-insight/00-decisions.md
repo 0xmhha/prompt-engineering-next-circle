@@ -124,15 +124,41 @@ sections 2.4–2.6 and 3.
 
 ## D4. Analysis method
 
-**Decided: a points scorecard fixed before outcomes are seen,** with optional
-one-slope calibration (P = 1) when labels exist, reported as diagnostic with
-intervals. A ridge model may run only as an offline sensitivity check.
+**Decided (reopened after D13, 2026-12-08): compare a fixed short list of models
+by nested cross-validation inside the fixture, then freeze one before the
+holdout.** The user's reason: "the purpose is to find the model through
+research."
 
-**Options not chosen:** scorecard without calibration; data-driven models
-trained on the snapshot (beyond the sample-size budget, `research/README.md`
-finding 2).
+The list, all within about 2.2 parameters at 46 events:
 
-Concrete values: see D11.
+- **M1:** the research scorecard (D11 starting values) with one calibration
+  slope.
+- **M2:** signals grouped into two sub-scores (pay and career; behaviour and
+  context), two non-negative weights fitted by cross-validation.
+- **M3:** logistic regression over the 6–8 allowed features, with ridge
+  shrinkage toward the research weights; the penalty is chosen in the inner
+  loop.
+
+Rules:
+
+- At most 12 attempts in total, each logged with its settings and results.
+- Nested cross-validation (for example outer 5 folds × 20 repeats, inner 5
+  folds); selection happens only inside the inner loop.
+- Reported per attempt: out-of-fold AUC with interval, Brier score, calibration
+  slope, and how often each weight changes sign across folds.
+- If the difference is not clear, the simpler model wins (M1, then M2, then
+  M3). The winner and its D2 calibration slope are frozen before the holdout.
+
+**Why:** the user wants the research to find the model (D13). At 46 events,
+data-driven weights are unstable and can flip sign (`research/a-turnover-prediction.md`,
+lines 118 and 250), so the menu is short and fixed in advance, and the choice is
+made inside the validation loop so the reported number stays honest.
+
+**Options not chosen:** M1 only (safest, but blocks the research); M2 only;
+M3 only (most detail, least stable).
+
+The original decision (research scorecard fixed before outcomes, ridge only as a
+sensitivity check) is replaced.
 
 ---
 
