@@ -23,6 +23,7 @@ Later spec documents cite these IDs instead of restating them.
 | D16 | Token and time limits per run | Decided |
 | D17 | How the holdout workbook is generated | Decided |
 | D18 | Individual survey answers in the research | Decided |
+| D19 | Column mapping when column names may not leave the machine | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -478,3 +479,20 @@ analysis report claims survey answers were the strongest signal in the fixture
 **Options not chosen:** aggregate-only in the fixture too (no measurement of the
 survey's value); survey answers in every candidate (the frozen model would need
 them).
+
+---
+
+## D19. Column mapping when column names may not leave the machine
+
+**Decided:** code maps columns first, using the standard column names and a
+dictionary of common aliases. Only the columns it cannot map are written to a
+mapping file for the HR user to fill in. Sending column names to the LLM is an
+option, used only where the organization allows it.
+
+**Why:** some organizations forbid sending even column names outside. A
+dictionary in code needs no external call and gives the same result whichever
+model runs, which matches D8.
+
+**Options not chosen:** not supporting such organizations (they could not use
+the plugin); a fully manual mapping file (accurate but slow when there are many
+columns).
