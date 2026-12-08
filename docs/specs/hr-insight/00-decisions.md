@@ -30,6 +30,7 @@ Later spec documents cite these IDs instead of restating them.
 | D23 | Horizon used for the pass line | Decided |
 | D24 | Employees on leave | Decided |
 | D25 | Who may open the organization file | Decided |
+| D26 | Audit log retention | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -613,3 +614,20 @@ manager's own unit.
 
 **Options not chosen:** a per-unit file for each manager; the current file
 shared with all managers and executives.
+
+---
+
+## D26. Audit log retention
+
+**Decided:** the audit log is kept at least 2 years. The plugin never deletes
+entries; deletion after 2 years is the company's decision. The README marks the
+retention period as an item for legal review.
+
+**Why:** a reviewer stated that access records must be kept 1 year, or 2 years
+when sensitive or unique-identifier data is processed (`research/verification.md`
+row 31, not yet verified). The fairness audit uses health-related leave, which
+can be sensitive data, so most runs would fall under the 2-year rule; a 2-year
+floor avoids deciding the condition in code.
+
+**Options not chosen:** 1 year with an automatic 2-year extension on condition;
+no period, left entirely to the company.
