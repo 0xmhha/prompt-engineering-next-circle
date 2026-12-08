@@ -21,6 +21,7 @@ Later spec documents cite these IDs instead of restating them.
 | D14 | Usage limits (what scores must not be used for) | Decided |
 | D15 | Runtime: minimum Python version | Decided |
 | D16 | Token and time limits per run | Decided |
+| D17 | How the holdout workbook is generated | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -419,3 +420,31 @@ follows the baseline rule: build, then tune through testing.
 
 **Options not chosen:** measure and report with no limit; fixed limits chosen
 now (20,000 input tokens, 5 minutes) without a basis.
+
+---
+
+## D17. How the holdout workbook is generated
+
+**Decided:** a blinded generator plus control workbooks. The user's reason: "it
+must be confirmed that the test actually works."
+
+- **Who:** a separate agent that has not seen the v1 scorecard, its drafts or
+  the D13 attempt log. It reads only the input schema (D5) and the research.
+- **Realistic workbook (the D12 test):** smooth risk curves rather than v1's
+  step cut-offs, a different tenure pattern, real promotion contrast, small
+  teams, distractor columns, competing exit types, and rows dated after the
+  as-of date (to exercise the leakage gate). Unobservable factors are added so
+  that the best possible model on observable data reaches an AUC of about
+  0.72–0.78 (a judgment range anchored on `research/README.md` finding 1). The
+  generator checks this itself, prints only pass/fail and the file hash, and
+  seals the details until the single D12 run is done.
+- **Controls:** a workbook with random exits (true AUC 0.5; v1 must fail it) and
+  one with a single research effect reversed (v1 must report the failure
+  honestly).
+- All three are generated and hashed before the D13 research starts.
+
+**Residual risk:** the generator and v1's starting values both draw on
+`research/a-turnover-prediction.md`, so mirroring is reduced, not removed.
+
+**Options not chosen:** the v1 author perturbs the fixture's generator; the
+blinded realistic workbook alone, without controls.
