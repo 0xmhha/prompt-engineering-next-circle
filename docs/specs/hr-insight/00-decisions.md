@@ -20,6 +20,7 @@ Later spec documents cite these IDs instead of restating them.
 | D13 | Research loop on the fixture's outcome labels | Decided |
 | D14 | Usage limits (what scores must not be used for) | Decided |
 | D15 | Runtime: minimum Python version | Decided |
+| D16 | Token and time limits per run | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -401,3 +402,20 @@ a supply-chain and network dependency to a tool that handles personal data.
 
 **Options not chosen:** Python 3.9+ so the macOS default works without
 installation; Python 3.11+ fetched automatically by uv.
+
+---
+
+## D16. Token and time limits per run
+
+**Decided:** measure first, then freeze. While building v1, LLM input tokens,
+output tokens and wall-clock time are measured on the fixture. The limit is set
+at 1.5 times the measured value (a judgment multiplier) and frozen before v1 is
+done. A run over the limit prints a warning and is recorded in the audit log.
+The cost of the D8 model-swap test is recorded the same way.
+
+**Why:** the goal is token efficiency (D10), and the LLM reads only schema and
+suppressed aggregates (D3), so real usage is unknown until measured. This
+follows the baseline rule: build, then tune through testing.
+
+**Options not chosen:** measure and report with no limit; fixed limits chosen
+now (20,000 input tokens, 5 minutes) without a basis.
