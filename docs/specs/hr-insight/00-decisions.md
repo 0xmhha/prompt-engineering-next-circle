@@ -135,6 +135,12 @@ research."
 
 The list, all within about 2.2 parameters at 46 events:
 
+- **M0 (added 2026-12-08, user chose B):** a label-free score. Which direction
+  of each signal means higher risk is fixed in advance from the research; the
+  weights come from the first principal component of the signals in each
+  company's own data, without exit labels. Idea taken from an external analysis
+  report the user supplied; its reported accuracy was not reused because it
+  was tuned on the same fixture labels.
 - **M1:** the research scorecard (D11 starting values) with one calibration
   slope.
 - **M2:** signals grouped into two sub-scores (pay and career; behaviour and
@@ -150,8 +156,9 @@ Rules:
   folds); selection happens only inside the inner loop.
 - Reported per attempt: out-of-fold AUC with interval, Brier score, calibration
   slope, and how often each weight changes sign across folds.
-- If the difference is not clear, the simpler model wins (M1, then M2, then
-  M3). The winner and its D2 calibration slope are frozen before the holdout.
+- If the difference is not clear, the simpler model wins (M0 and M1, then M2,
+  then M3; between M0 and M1, the one with fewer values fitted to fixture labels,
+  M0). The winner and its D2 calibration slope are frozen before the holdout.
 
 **Why:** the user wants the research to find the model (D13). At 46 events,
 data-driven weights are unstable and can flip sign (`research/a-turnover-prediction.md`,
