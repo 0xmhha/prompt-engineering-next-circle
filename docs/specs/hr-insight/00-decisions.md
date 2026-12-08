@@ -13,7 +13,7 @@ Later spec documents cite these IDs instead of restating them.
 | D6 | Execution structure and packaging (where code lives, shared tools) | Decided |
 | D7 | Dashboard form and filters | Decided |
 | D8 | Verification and definition of done | Decided |
-| D9 | HR domain research (scope and record) | Research done; see note |
+| D9 | HR domain research (scope and record) | Closed |
 | D10 | Division of work between LLM and code tools | Decided |
 | D11 | Source of v1 scorecard values | Revised by D13 |
 | D12 | Pass line for the v1 holdout test | Decided |
@@ -250,6 +250,10 @@ and permutation counts) are proposals, not decisions, until reviewed.
 ---
 
 ## D9. HR domain research
+
+**Closed (user, 2026-12-08):** the research ends with the three reports, the
+synthesis and the verification notes. Further evidence comes from the D13
+research loop, recorded in its attempt log, not from new literature review.
 
 **Purpose (user):** the research exists to make D1–D5 decidable, and to find the
 capabilities the skills need.
