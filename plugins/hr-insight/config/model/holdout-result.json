@@ -1,0 +1,859 @@
+{
+  "schema_version": "1",
+  "model_version": "scorecard-v1",
+  "model_family": "M0",
+  "model_sha256": "75ab4a1e3104b26b76c67f956839cab8d991f410186fa6e0c93ac638edb0d2de",
+  "horizon_days": 180,
+  "as_of_date": "2026-04-30",
+  "status": "passed",
+  "halt_release": false,
+  "h_null_control_failed": false,
+  "evaluated_at": "2026-12-08T11:31:18Z",
+  "holdout_hashes": {
+    "H_realistic": "c920083d7c2e3c2b6b63eb018b4efd92ab714239b62dbe7fdc30f5ddef7c0c39",
+    "H_null": "e9ece4fe8965b2821f836ac3a29019ed6ccd1cf2c93f6ac974816d833e4288f0",
+    "H_shift": "6245dc18ca89bdde76dac23bc20651272aa1c5b5f34b2127cbba36f0b061ae85"
+  },
+  "realistic": {
+    "workbook": "H_realistic",
+    "model_family": "M0",
+    "na_strategy": "standardized_neutral",
+    "calibration_slope": 0.4628316717961006,
+    "calibration_intercept": -1.7546141793205443,
+    "intercept_source": "observed_rate_bisection",
+    "fixture_intercept_diagnostics": {
+      "intercept": -1.1973830885765295,
+      "brier_score": 0.1447995781080713,
+      "brier_skill_score": -0.09451865069811327
+    },
+    "auc": 0.5875942162744192,
+    "se": 0.026939167996880935,
+    "ci_low": 0.5347944172270586,
+    "ci_high": 0.6403940153217799,
+    "brier_score": 0.13564599095048482,
+    "brier_skill_score": -0.02532803567234576,
+    "n_total": 715,
+    "n_scored": 701,
+    "n_on_leave": 14,
+    "n_pos": 110,
+    "n_neg": 591,
+    "observed_voluntary_rate": 0.15691868758915833,
+    "competing_exits": {
+      "voluntary": 110,
+      "involuntary": 22,
+      "contract_end": 19,
+      "other": 0
+    },
+    "quality_summary": {
+      "total_employees": 715,
+      "active_employees": 701,
+      "on_leave_count": 14,
+      "employment_type_counts": {
+        "regular": 629,
+        "fixed_term": 86,
+        "other": 0
+      },
+      "dropped_rows": {
+        "employees_current": 0,
+        "employees_master": 0,
+        "attendance_monthly": 2042,
+        "performance_reviews": 701,
+        "personnel_actions": 106,
+        "promotion_reviews": 11,
+        "compensation": 120,
+        "oncall_shifts": 380,
+        "leave_requests": 901,
+        "training_enrollments": 469,
+        "surveys": 1,
+        "survey_questions": 9,
+        "survey_responses": 657,
+        "survey_answers": 4509,
+        "exit_labels": 0
+      },
+      "dropped_rows_total": 9906,
+      "compensation": {
+        "total_pay_rows": 2319,
+        "pay_rows_before_hire_date": 0,
+        "hire_on_or_after_regular_raise_employees": 0,
+        "hire_after_regular_raise_employees": 0,
+        "hire_same_day_as_regular_raise_employees": 0
+      },
+      "leave_requests": {
+        "all_total": 4350,
+        "all_late_count": 140,
+        "approved_total": 3909,
+        "approved_late_count": 124
+      },
+      "promotion_reviews": {
+        "total": 190,
+        "held_back": 124,
+        "promoted": 66,
+        "has_contrast": true
+      },
+      "empty_history": {
+        "pre_as_of_exits_count": 0,
+        "pre_as_of_team_lead_changes_count": 163,
+        "has_pre_as_of_exits": false,
+        "has_pre_as_of_team_lead_changes": true
+      },
+      "label_check": {
+        "total_labels": 715,
+        "regular_with_contract_end_count": 0,
+        "disagreement_count": 0
+      },
+      "mapping_strategy": "alias",
+      "unmapped_column_count": 3,
+      "hard_drop_column_count": 1,
+      "excluded_objector_count": 0,
+      "hidden_sheet_count": 0,
+      "total_comments": 0,
+      "dataset_skipped_signals": [
+        "S7a",
+        "S8a",
+        "S8b",
+        "S8c"
+      ],
+      "feature_warnings": []
+    },
+    "m0_diagnostics": {
+      "weights": {
+        "S1": 0.0,
+        "S2a": 0.11605624758950919,
+        "S2b": 0.17937827998906491,
+        "S3": 0.0,
+        "S4": 0.8002280409822968,
+        "S5": 0.0,
+        "S6": 0.2507506379861584,
+        "S7a": 0.0,
+        "S7b": 0.5011123427324228
+      },
+      "var_explained_pct": 15.815116571602134,
+      "fallback_used": false,
+      "zero_variance_features": [
+        "S7a"
+      ],
+      "clamped_features": [
+        "S1",
+        "S3",
+        "S5"
+      ],
+      "max_feature_energy_share": 0.6403649175743645,
+      "active_loadings_gt_0_10": 5
+    },
+    "band_assignment": {
+      "counts": {
+        "High": 55,
+        "Medium": 149,
+        "Low": 497
+      },
+      "high_threshold": 1.5942457673956016,
+      "medium_threshold": 0.36938662602167965,
+      "ties_placed_lower_high": 32,
+      "ties_placed_lower_medium": 59,
+      "top_tie_banner": false
+    }
+  },
+  "naive_baselines": {
+    "S1": {
+      "auc": 0.6150669127826488,
+      "se": 0.025420469466535596,
+      "ci_low": 0.565243708158139,
+      "ci_high": 0.6648901174071586,
+      "n_pos": 110,
+      "n_neg": 591,
+      "n_valid": 701,
+      "n_missing": 0,
+      "status": "ok"
+    },
+    "S2a": {
+      "auc": 0.5201892016612828,
+      "se": 0.01008239735914513,
+      "ci_low": 0.5004280659595366,
+      "ci_high": 0.539950337363029,
+      "n_pos": 110,
+      "n_neg": 591,
+      "n_valid": 701,
+      "n_missing": 0,
+      "status": "ok"
+    },
+    "S2b": {
+      "auc": 0.5362328872481157,
+      "se": 0.019962863793344564,
+      "ci_low": 0.4971063931848817,
+      "ci_high": 0.5753593813113497,
+      "n_pos": 110,
+      "n_neg": 591,
+      "n_valid": 701,
+      "n_missing": 0,
+      "status": "ok"
+    },
+    "S3": {
+      "auc": 0.5897090517241379,
+      "se": 0.03412119846455061,
+      "ci_low": 0.5228327316242753,
+      "ci_high": 0.6565853718240005,
+      "n_pos": 58,
+      "n_neg": 448,
+      "n_valid": 506,
+      "n_missing": 195,
+      "status": "ok"
+    },
+    "S4": {
+      "auc": 0.5120750653745577,
+      "se": 0.017461565093202583,
+      "ci_low": 0.47785102667817886,
+      "ci_high": 0.5462991040709365,
+      "n_pos": 110,
+      "n_neg": 591,
+      "n_valid": 701,
+      "n_missing": 0,
+      "status": "ok"
+    },
+    "S5": {
+      "auc": 0.49751388350768433,
+      "se": 0.023069196435780318,
+      "ci_low": 0.45229908934127516,
+      "ci_high": 0.5427286776740935,
+      "n_pos": 87,
+      "n_neg": 534,
+      "n_valid": 621,
+      "n_missing": 80,
+      "status": "ok"
+    },
+    "S6": {
+      "auc": 0.5171768048559989,
+      "se": 0.02281247345694268,
+      "ci_low": 0.47246517848211533,
+      "ci_high": 0.5618884312298825,
+      "n_pos": 87,
+      "n_neg": 534,
+      "n_valid": 621,
+      "n_missing": 80,
+      "status": "ok"
+    },
+    "S7a": {
+      "auc": null,
+      "se": null,
+      "ci_low": null,
+      "ci_high": null,
+      "n_pos": 0,
+      "n_neg": 0,
+      "n_valid": 0,
+      "n_missing": 701,
+      "status": "insufficient_variation"
+    },
+    "S7b": {
+      "auc": 0.5168743270266113,
+      "se": 0.02133005812320984,
+      "ci_low": 0.475068181316974,
+      "ci_high": 0.5586804727362485,
+      "n_pos": 110,
+      "n_neg": 591,
+      "n_valid": 701,
+      "n_missing": 0,
+      "status": "ok"
+    }
+  },
+  "band_ordering": {
+    "bands": {
+      "High": {
+        "n": 55,
+        "events": 14,
+        "rate": 0.2545454545454545,
+        "ci_low": 0.1581197275732498,
+        "ci_high": 0.3830212339233784
+      },
+      "Medium": {
+        "n": 149,
+        "events": 24,
+        "rate": 0.1610738255033557,
+        "ci_low": 0.11069458715061514,
+        "ci_high": 0.22849055616115338
+      },
+      "Low": {
+        "n": 497,
+        "events": 72,
+        "rate": 0.1448692152917505,
+        "ci_low": 0.11664754647852713,
+        "ci_high": 0.17853879587003182
+      }
+    },
+    "band_order": [
+      "High",
+      "Medium",
+      "Low"
+    ],
+    "violations": [],
+    "passed": true
+  },
+  "controls": {
+    "h_null": {
+      "workbook": "H_null",
+      "model_family": "M0",
+      "na_strategy": "standardized_neutral",
+      "calibration_slope": 0.4628316717961006,
+      "calibration_intercept": -1.710094602110253,
+      "intercept_source": "observed_rate_bisection",
+      "fixture_intercept_diagnostics": {
+        "intercept": -1.1973830885765295,
+        "brier_score": 0.15128807821491047,
+        "brier_skill_score": -0.11095838074785891
+      },
+      "auc": 0.4859155981948056,
+      "se": 0.028216351904949023,
+      "ci_low": 0.4306125646859974,
+      "ci_high": 0.5412186317036138,
+      "brier_score": 0.14212902624457183,
+      "brier_skill_score": -0.043700433748899314,
+      "n_total": 715,
+      "n_scored": 701,
+      "n_on_leave": 14,
+      "n_pos": 114,
+      "n_neg": 587,
+      "observed_voluntary_rate": 0.16262482168330955,
+      "competing_exits": {
+        "voluntary": 114,
+        "involuntary": 19,
+        "contract_end": 20,
+        "other": 0
+      },
+      "quality_summary": {
+        "total_employees": 715,
+        "active_employees": 701,
+        "on_leave_count": 14,
+        "employment_type_counts": {
+          "regular": 629,
+          "fixed_term": 86,
+          "other": 0
+        },
+        "dropped_rows": {
+          "employees_current": 0,
+          "employees_master": 0,
+          "attendance_monthly": 2040,
+          "performance_reviews": 701,
+          "personnel_actions": 109,
+          "promotion_reviews": 19,
+          "compensation": 109,
+          "oncall_shifts": 334,
+          "leave_requests": 887,
+          "training_enrollments": 464,
+          "surveys": 1,
+          "survey_questions": 9,
+          "survey_responses": 657,
+          "survey_answers": 4716,
+          "exit_labels": 0
+        },
+        "dropped_rows_total": 10046,
+        "compensation": {
+          "total_pay_rows": 2319,
+          "pay_rows_before_hire_date": 0,
+          "hire_on_or_after_regular_raise_employees": 0,
+          "hire_after_regular_raise_employees": 0,
+          "hire_same_day_as_regular_raise_employees": 0
+        },
+        "leave_requests": {
+          "all_total": 4350,
+          "all_late_count": 140,
+          "approved_total": 3909,
+          "approved_late_count": 124
+        },
+        "promotion_reviews": {
+          "total": 190,
+          "held_back": 124,
+          "promoted": 66,
+          "has_contrast": true
+        },
+        "empty_history": {
+          "pre_as_of_exits_count": 0,
+          "pre_as_of_team_lead_changes_count": 163,
+          "has_pre_as_of_exits": false,
+          "has_pre_as_of_team_lead_changes": true
+        },
+        "label_check": {
+          "total_labels": 715,
+          "regular_with_contract_end_count": 0,
+          "disagreement_count": 0
+        },
+        "mapping_strategy": "alias",
+        "unmapped_column_count": 3,
+        "hard_drop_column_count": 1,
+        "excluded_objector_count": 0,
+        "hidden_sheet_count": 0,
+        "total_comments": 0,
+        "dataset_skipped_signals": [
+          "S7a",
+          "S8a",
+          "S8b",
+          "S8c"
+        ],
+        "feature_warnings": []
+      },
+      "m0_diagnostics": {
+        "weights": {
+          "S1": 0.0,
+          "S2a": 0.11605624758950919,
+          "S2b": 0.17937827998906491,
+          "S3": 0.0,
+          "S4": 0.8002280409822968,
+          "S5": 0.0,
+          "S6": 0.2507506379861584,
+          "S7a": 0.0,
+          "S7b": 0.5011123427324228
+        },
+        "var_explained_pct": 15.815116571602134,
+        "fallback_used": false,
+        "zero_variance_features": [
+          "S7a"
+        ],
+        "clamped_features": [
+          "S1",
+          "S3",
+          "S5"
+        ],
+        "max_feature_energy_share": 0.6403649175743645,
+        "active_loadings_gt_0_10": 5
+      },
+      "passed": true,
+      "control_failed": false,
+      "h_null_control_failed": false
+    },
+    "h_shift": {
+      "workbook": "H_shift",
+      "model_family": "M0",
+      "na_strategy": "standardized_neutral",
+      "calibration_slope": 0.4628316717961006,
+      "calibration_intercept": -1.7433654531595,
+      "intercept_source": "observed_rate_bisection",
+      "fixture_intercept_diagnostics": {
+        "intercept": -1.1973830885765295,
+        "brier_score": 0.14464779355665205,
+        "brier_skill_score": -0.0853576179803388
+      },
+      "auc": 0.5618567720262636,
+      "se": 0.028277594807913448,
+      "ci_low": 0.5064337046333365,
+      "ci_high": 0.6172798394191907,
+      "brier_score": 0.1355351839296139,
+      "brier_skill_score": -0.016981598995208458,
+      "n_total": 715,
+      "n_scored": 701,
+      "n_on_leave": 14,
+      "n_pos": 111,
+      "n_neg": 590,
+      "observed_voluntary_rate": 0.15834522111269614,
+      "competing_exits": {
+        "voluntary": 111,
+        "involuntary": 20,
+        "contract_end": 21,
+        "other": 0
+      },
+      "quality_summary": {
+        "total_employees": 715,
+        "active_employees": 701,
+        "on_leave_count": 14,
+        "employment_type_counts": {
+          "regular": 629,
+          "fixed_term": 86,
+          "other": 0
+        },
+        "dropped_rows": {
+          "employees_current": 0,
+          "employees_master": 0,
+          "attendance_monthly": 2047,
+          "performance_reviews": 701,
+          "personnel_actions": 109,
+          "promotion_reviews": 14,
+          "compensation": 109,
+          "oncall_shifts": 353,
+          "leave_requests": 840,
+          "training_enrollments": 483,
+          "surveys": 1,
+          "survey_questions": 9,
+          "survey_responses": 659,
+          "survey_answers": 4590,
+          "exit_labels": 0
+        },
+        "dropped_rows_total": 9915,
+        "compensation": {
+          "total_pay_rows": 2319,
+          "pay_rows_before_hire_date": 0,
+          "hire_on_or_after_regular_raise_employees": 0,
+          "hire_after_regular_raise_employees": 0,
+          "hire_same_day_as_regular_raise_employees": 0
+        },
+        "leave_requests": {
+          "all_total": 4350,
+          "all_late_count": 140,
+          "approved_total": 3909,
+          "approved_late_count": 124
+        },
+        "promotion_reviews": {
+          "total": 190,
+          "held_back": 124,
+          "promoted": 66,
+          "has_contrast": true
+        },
+        "empty_history": {
+          "pre_as_of_exits_count": 0,
+          "pre_as_of_team_lead_changes_count": 163,
+          "has_pre_as_of_exits": false,
+          "has_pre_as_of_team_lead_changes": true
+        },
+        "label_check": {
+          "total_labels": 715,
+          "regular_with_contract_end_count": 0,
+          "disagreement_count": 0
+        },
+        "mapping_strategy": "alias",
+        "unmapped_column_count": 3,
+        "hard_drop_column_count": 1,
+        "excluded_objector_count": 0,
+        "hidden_sheet_count": 0,
+        "total_comments": 0,
+        "dataset_skipped_signals": [
+          "S7a",
+          "S8a",
+          "S8b",
+          "S8c"
+        ],
+        "feature_warnings": []
+      },
+      "m0_diagnostics": {
+        "weights": {
+          "S1": 0.0,
+          "S2a": 0.11605624758950919,
+          "S2b": 0.17937827998906491,
+          "S3": 0.0,
+          "S4": 0.8002280409822968,
+          "S5": 0.0,
+          "S6": 0.2507506379861584,
+          "S7a": 0.0,
+          "S7b": 0.5011123427324228
+        },
+        "var_explained_pct": 15.815116571602134,
+        "fallback_used": false,
+        "zero_variance_features": [
+          "S7a"
+        ],
+        "clamped_features": [
+          "S1",
+          "S3",
+          "S5"
+        ],
+        "max_feature_energy_share": 0.6403649175743645,
+        "active_loadings_gt_0_10": 5
+      },
+      "delta_auc_vs_realistic": -0.025737444248155605,
+      "passed": true,
+      "control_failed": false
+    }
+  },
+  "survey_variant": {
+    "variant_status": "passed",
+    "family": "M0",
+    "horizon_days": 180,
+    "na_strategy": "standardized_neutral",
+    "calibration_slope": 0.549560991227263,
+    "calibration_intercept": -1.783221465833396,
+    "intercept_source": "observed_rate_bisection",
+    "fixture_intercept_diagnostics": {
+      "intercept": -1.2144786227074604,
+      "brier_score": 0.14401639754354884,
+      "brier_skill_score": -0.0885987043423695
+    },
+    "auc": 0.6368481772035072,
+    "se": 0.02780644794081701,
+    "ci_low": 0.5823485407015179,
+    "ci_high": 0.6913478137054965,
+    "brier_score": 0.13490112500569862,
+    "brier_skill_score": -0.019697703875177774,
+    "n_total": 715,
+    "n_scored": 701,
+    "n_on_leave": 14,
+    "n_pos": 110,
+    "n_neg": 591,
+    "observed_voluntary_rate": 0.15691868758915833,
+    "competing_exits": {
+      "voluntary": 110,
+      "involuntary": 22,
+      "contract_end": 19,
+      "other": 0
+    },
+    "band_assignment": {
+      "counts": {
+        "High": 70,
+        "Medium": 124,
+        "Low": 507
+      },
+      "high_threshold": 1.2363605354030915,
+      "medium_threshold": 0.15715579367547283,
+      "ties_placed_lower_high": 0,
+      "ties_placed_lower_medium": 18,
+      "top_tie_banner": false
+    },
+    "band_ordering": {
+      "bands": {
+        "High": {
+          "n": 70,
+          "events": 15,
+          "rate": 0.21428571428571427,
+          "ci_low": 0.13438585667978442,
+          "ci_high": 0.32391407181580606
+        },
+        "Medium": {
+          "n": 124,
+          "events": 34,
+          "rate": 0.27419354838709675,
+          "ci_low": 0.2033498857097495,
+          "ci_high": 0.35860803721987583
+        },
+        "Low": {
+          "n": 507,
+          "events": 61,
+          "rate": 0.1203155818540434,
+          "ci_low": 0.09481451780705151,
+          "ci_high": 0.15152720534157227
+        }
+      },
+      "band_order": [
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "violations": [],
+      "passed": true
+    },
+    "naive_baselines": {
+      "S1": {
+        "auc": 0.6150669127826488,
+        "se": 0.025420469466535596,
+        "ci_low": 0.565243708158139,
+        "ci_high": 0.6648901174071586,
+        "n_pos": 110,
+        "n_neg": 591,
+        "n_valid": 701,
+        "n_missing": 0,
+        "status": "ok"
+      },
+      "S2a": {
+        "auc": 0.5201892016612828,
+        "se": 0.01008239735914513,
+        "ci_low": 0.5004280659595366,
+        "ci_high": 0.539950337363029,
+        "n_pos": 110,
+        "n_neg": 591,
+        "n_valid": 701,
+        "n_missing": 0,
+        "status": "ok"
+      },
+      "S2b": {
+        "auc": 0.5362328872481157,
+        "se": 0.019962863793344564,
+        "ci_low": 0.4971063931848817,
+        "ci_high": 0.5753593813113497,
+        "n_pos": 110,
+        "n_neg": 591,
+        "n_valid": 701,
+        "n_missing": 0,
+        "status": "ok"
+      },
+      "S3": {
+        "auc": 0.5897090517241379,
+        "se": 0.03412119846455061,
+        "ci_low": 0.5228327316242753,
+        "ci_high": 0.6565853718240005,
+        "n_pos": 58,
+        "n_neg": 448,
+        "n_valid": 506,
+        "n_missing": 195,
+        "status": "ok"
+      },
+      "S4": {
+        "auc": 0.5120750653745577,
+        "se": 0.017461565093202583,
+        "ci_low": 0.47785102667817886,
+        "ci_high": 0.5462991040709365,
+        "n_pos": 110,
+        "n_neg": 591,
+        "n_valid": 701,
+        "n_missing": 0,
+        "status": "ok"
+      },
+      "S5": {
+        "auc": 0.49751388350768433,
+        "se": 0.023069196435780318,
+        "ci_low": 0.45229908934127516,
+        "ci_high": 0.5427286776740935,
+        "n_pos": 87,
+        "n_neg": 534,
+        "n_valid": 621,
+        "n_missing": 80,
+        "status": "ok"
+      },
+      "S6": {
+        "auc": 0.5171768048559989,
+        "se": 0.02281247345694268,
+        "ci_low": 0.47246517848211533,
+        "ci_high": 0.5618884312298825,
+        "n_pos": 87,
+        "n_neg": 534,
+        "n_valid": 621,
+        "n_missing": 80,
+        "status": "ok"
+      },
+      "S7a": {
+        "auc": null,
+        "se": null,
+        "ci_low": null,
+        "ci_high": null,
+        "n_pos": 0,
+        "n_neg": 0,
+        "n_valid": 0,
+        "n_missing": 701,
+        "status": "insufficient_variation"
+      },
+      "S7b": {
+        "auc": 0.5168743270266113,
+        "se": 0.02133005812320984,
+        "ci_low": 0.475068181316974,
+        "ci_high": 0.5586804727362485,
+        "n_pos": 110,
+        "n_neg": 591,
+        "n_valid": 701,
+        "n_missing": 0,
+        "status": "ok"
+      },
+      "S8a": {
+        "auc": 0.5585707824513795,
+        "se": 0.028624045404834136,
+        "ci_low": 0.5024686843660654,
+        "ci_high": 0.6146728805366936,
+        "n_pos": 67,
+        "n_neg": 429,
+        "n_valid": 496,
+        "n_missing": 205,
+        "status": "ok"
+      },
+      "S8b": {
+        "auc": 0.5450370524997391,
+        "se": 0.026216300786533343,
+        "ci_low": 0.4936540471502647,
+        "ci_high": 0.5964200578492135,
+        "n_pos": 67,
+        "n_neg": 429,
+        "n_valid": 496,
+        "n_missing": 205,
+        "status": "ok"
+      },
+      "S8c": {
+        "auc": 0.5566595059076263,
+        "se": 0.041645488249886425,
+        "ci_low": 0.47503584881926286,
+        "ci_high": 0.6382831629959896,
+        "n_pos": 38,
+        "n_neg": 294,
+        "n_valid": 332,
+        "n_missing": 369,
+        "status": "ok"
+      }
+    },
+    "quality_summary": {
+      "total_employees": 715,
+      "active_employees": 701,
+      "on_leave_count": 14,
+      "employment_type_counts": {
+        "regular": 629,
+        "fixed_term": 86,
+        "other": 0
+      },
+      "dropped_rows": {
+        "employees_current": 0,
+        "employees_master": 0,
+        "attendance_monthly": 2042,
+        "performance_reviews": 701,
+        "personnel_actions": 106,
+        "promotion_reviews": 11,
+        "compensation": 120,
+        "oncall_shifts": 380,
+        "leave_requests": 901,
+        "training_enrollments": 469,
+        "surveys": 1,
+        "survey_questions": 9,
+        "survey_responses": 657,
+        "survey_answers": 4509,
+        "exit_labels": 0
+      },
+      "dropped_rows_total": 9906,
+      "compensation": {
+        "total_pay_rows": 2319,
+        "pay_rows_before_hire_date": 0,
+        "hire_on_or_after_regular_raise_employees": 0,
+        "hire_after_regular_raise_employees": 0,
+        "hire_same_day_as_regular_raise_employees": 0
+      },
+      "leave_requests": {
+        "all_total": 4350,
+        "all_late_count": 140,
+        "approved_total": 3909,
+        "approved_late_count": 124
+      },
+      "promotion_reviews": {
+        "total": 190,
+        "held_back": 124,
+        "promoted": 66,
+        "has_contrast": true
+      },
+      "empty_history": {
+        "pre_as_of_exits_count": 0,
+        "pre_as_of_team_lead_changes_count": 163,
+        "has_pre_as_of_exits": false,
+        "has_pre_as_of_team_lead_changes": true
+      },
+      "label_check": {
+        "total_labels": 715,
+        "regular_with_contract_end_count": 0,
+        "disagreement_count": 0
+      },
+      "mapping_strategy": "alias",
+      "unmapped_column_count": 3,
+      "hard_drop_column_count": 1,
+      "excluded_objector_count": 0,
+      "hidden_sheet_count": 0,
+      "total_comments": 0,
+      "dataset_skipped_signals": [
+        "S7a"
+      ],
+      "feature_warnings": []
+    },
+    "m0_diagnostics": {
+      "weights": {
+        "S1": 0.10155314706272817,
+        "S2a": 0.0,
+        "S2b": 0.0,
+        "S3": 0.04618485217217663,
+        "S4": 0.0,
+        "S5": 0.02087158869011499,
+        "S6": 0.0481380053448856,
+        "S7a": 0.0,
+        "S7b": 0.0,
+        "S8a": 0.6675153849947305,
+        "S8b": 0.6535862632665086,
+        "S8c": 0.33473756025148305
+      },
+      "var_explained_pct": 15.072469827665861,
+      "fallback_used": false,
+      "zero_variance_features": [
+        "S7a"
+      ],
+      "clamped_features": [
+        "S2a",
+        "S2b",
+        "S4",
+        "S7b"
+      ],
+      "max_feature_energy_share": 0.4455767892046633,
+      "active_loadings_gt_0_10": 4
+    }
+  },
+  "safety_violations": []
+}
