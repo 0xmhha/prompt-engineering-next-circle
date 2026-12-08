@@ -342,7 +342,8 @@ and stable:
   change below 1e-10 or after 500 steps, and fixes the sign so that the
   loadings agree with the research weights;
 - if fewer than three loadings stay positive after clamping, the run falls back
-  to the research weights and says so;
+  to the research weights and says so; the fallback score is standardized the
+  same way;
 - the M0 score is standardized to mean 0 and standard deviation 1 over the
   company's scored employees before the frozen slope is applied, so the slope
   carries across companies.
@@ -537,7 +538,10 @@ any of these holds:
 - an external URL in `src`, `href` or CSS `url()`; `fetch`, `XMLHttpRequest`,
   `WebSocket` or `import(` in a script;
 - any employee ID or name from the loaded workbook appears in the file;
-- any value from a `hard_drop` or `audit_only` column appears in the file;
+- a `hard_drop` value (registration number, phone, email or address) appears
+  anywhere in the file, or the embedded data holds any `audit_only` field or
+  per-person value. Short `audit_only` values such as a sex code are not
+  searched for in the page text, because they also occur in ordinary words;
 - an embedded aggregate covers fewer than 5 people or can be derived from shown
   totals (re-checked independently of `aggregate.py`);
 - a date after as-of appears in the embedded data. The header's build date and
