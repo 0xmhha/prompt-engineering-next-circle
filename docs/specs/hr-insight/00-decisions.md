@@ -275,6 +275,18 @@ Implications for later topics:
   candidates.
 - Personal data should reach the LLM only after masking or aggregation (see D3).
 
+**Re-asked 2026-12-08 with three options; the user chose A (code first, LLM for
+judgment only).** The LLM proposes header mappings from names (D5), writes the
+per-driver phrase table without personal data (D3), and writes the organization
+summary from suppressed aggregates. Numbers, bands, probabilities, and which
+drivers and actions each person sees are chosen by code, so the D8 model-swap
+test can check them.
+
+Options not chosen: let the LLM also pick which teams to highlight and how to
+order actions (varies by model, against D8); templates for everything including
+the organization summary (removes the judgment the principle assigns to the
+LLM).
+
 ---
 
 ## D11. Source of v1 scorecard values
