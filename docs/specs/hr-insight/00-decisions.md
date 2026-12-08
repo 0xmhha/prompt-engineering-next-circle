@@ -6,17 +6,26 @@ Later spec documents cite these IDs instead of restating them.
 | ID | Topic | Status |
 |---|---|---|
 | D1 | Audience and unit of output (individual vs. organization) | Decided |
-| D2 | Prediction target (horizon, exit types) | Open |
-| D3 | Privacy and ethics boundary (columns used, what is forbidden) | Open |
-| D4 | Analysis method (rule scoring, statistical model, hybrid) | Open |
-| D5 | Input data contract (fixed workbook schema vs. generic mapping) | Open |
-| D6 | Execution structure and packaging (where computation runs, shared tools, other agents) | Open |
-| D7 | Dashboard form and filters | Open |
-| D8 | Verification and definition of done | Open |
-| D9 | HR domain research (scope and record) | In progress |
+| D2 | Prediction target (horizon, exit types) | Decided |
+| D3 | Privacy and ethics boundary (columns used, what is forbidden) | Decided |
+| D4 | Analysis method (rule scoring, statistical model, hybrid) | Decided |
+| D5 | Input data contract (fixed workbook schema vs. generic mapping) | Decided |
+| D6 | Execution structure and packaging (where code lives, shared tools) | Decided |
+| D7 | Dashboard form and filters | Decided |
+| D8 | Verification and definition of done | Decided |
+| D9 | HR domain research (scope and record) | Research done; see note |
 | D10 | Division of work between LLM and code tools | Decided |
+| D11 | Source of v1 scorecard values | Decided |
 
-Order: D9 runs first, because its findings ground D2–D5.
+Order: D9 ran first, because its findings ground D2–D5.
+
+**Baseline rule (user, 2026-12-07):** build against the recommended baseline,
+then tune through testing. Tuning happens in versioned config changes
+(v1 → v1.1); the privacy invariants in D3 are never loosened.
+
+**Provenance rule (user, 2026-12-07):** verification, analysis and decisions
+rest only on the research in `research/`, the synthetic workbook, and this log.
+Prototype code written elsewhere in the repository is not a source.
 
 ---
 
@@ -40,6 +49,142 @@ of the two layers must come from how files are generated and handled.
 
 ---
 
+## D2. Prediction target
+
+**Decided: a horizon-free relative ranking score.** When an outcome label
+exists, the score is calibrated and evaluated against voluntary exit within
+180 days (90 days as a secondary report). Contract end and involuntary exit are
+shown separately and never counted as risk.
+
+**Why:** real workbooks rarely carry exit labels, and at 22 events the
+calibration slope is too uncertain to present probabilities as primary output
+(`research/verification.md`, rows 19–20). The 180-day label has 46 events
+against 22 for 90 days.
+
+**Options not chosen:** fixed 90-day voluntary exit; fixed 180-day voluntary
+exit (both need a label to mean anything).
+
+---
+
+## D3. Privacy and ethics boundary
+
+**Decided:**
+
+- Survey answers feed only aggregates (k ≥ 5) unless the user confirms the
+  survey was explicitly identified with the analytics purpose disclosed.
+- No identifier reaches the LLM, pseudonymized or not. The LLM reads schema and
+  suppressed aggregates only.
+- Every displayed aggregate needs at least 5 people (10 for free-text themes),
+  with complementary suppression.
+- Protected attributes stay out of the score and are used only in a separate
+  fairness audit.
+
+Grounding: `research/README.md` findings 6, 9, 11, 12; `research/c-legal-ethics.md`
+sections 2.4–2.6 and 3.
+
+---
+
+## D4. Analysis method
+
+**Decided: a points scorecard fixed before outcomes are seen,** with optional
+one-slope calibration (P = 1) when labels exist, reported as diagnostic with
+intervals. A ridge model may run only as an offline sensitivity check.
+
+**Options not chosen:** scorecard without calibration; data-driven models
+trained on the snapshot (beyond the sample-size budget, `research/README.md`
+finding 2).
+
+Concrete values: see D11.
+
+---
+
+## D5. Input data contract
+
+**Decided: canonical schema with a mapping file, plus an LLM mapping proposal
+from header names only.** The fixture workbook ships with a ready mapping. For
+other workbooks, the skill shows the LLM the sheet and column names (never cell
+values). The LLM proposes a mapping to the allow-list classes, the user
+confirms it, and a deterministic tool applies it. Unknown columns are dropped;
+unique identifiers are hard-dropped at load.
+
+**Consequence:** header names are untrusted input. They are sanitized and
+treated as data, never as instructions (`research/README.md`, input sanitizer).
+
+**Options not chosen:** fixed fixture schema only; mapping file written by hand
+with no LLM proposal (better for organizations that forbid sending even header
+names to an external API).
+
+---
+
+## D6. Execution structure and packaging
+
+**Decided:**
+
+- The personal-data masking tool lives in `tools/pii-masker/` as a shared tool,
+  and a documented packaging step copies it into the plugin (AGENTS.md rule 7).
+- The HR scoring engine lives inside `plugins/hr-insight/`, because it has one
+  consumer.
+- Code uses Python 3 and the standard library only, with no third-party
+  packages.
+
+**Options not chosen:** all code inside the plugin; both the masking tool and
+the scoring engine in `tools/`.
+
+**Note:** the repository has no CI yet, so a check that the copied files match
+their source needs either a new workflow or a local script.
+
+---
+
+## D7. Dashboard form and filters
+
+**Decided:** two separately generated self-contained HTML files, an organization
+file (default) and an HR-only file. In the organization file:
+
+- one-dimension filters (org unit, job family, grade, tenure band), each
+  precomputed with k = 5 and complementary suppression;
+- two-condition filters only at division level (for example division × tenure
+  band), with suppression checked across rows and columns by the post-build
+  auditor;
+- no two-condition filters inside teams. Team-level questions such as
+  "marketing team, tenure under 1 year" are answered in the HR-only file.
+
+**Why:** in the fixture, 45 of 65 team × tenure-band cells hold 1–4 people, and
+the marketing team has one person under 1 year; division × tenure band has 13 of
+20 cells at 5 or more. Cross-tabs inside small units are allowed only when every
+cell meets k (`research/c-legal-ethics.md`, section 2.4).
+
+**Options not chosen:** fixed views without filters; one-dimension filters
+only; free multi-dimension filters down to team level.
+
+---
+
+## D8. Verification and definition of done
+
+**Decided: two layers.** Layer 1 checks the deterministic engine: as-of leakage,
+metrics with confidence intervals, naive baselines, band ordering, fairness
+audit, invariant tests. Layer 2 checks the LLM skill and outputs: numbers in the
+narrative match the safe summary, supportive-only actions, adversarial input
+fixtures, post-build HTML audit.
+
+A second synthetic workbook, generated without looking at the current one's
+outcomes, is required as the holdout test.
+
+Thresholds proposed in the working draft (for example the leakage alert level
+and permutation counts) are proposals, not decisions, until reviewed.
+
+---
+
+## D9. HR domain research
+
+**Purpose (user):** the research exists to make D1–D5 decidable, and to find the
+capabilities the skills need.
+
+Findings: [`research/README.md`](research/README.md) (synthesis), three reports
+in `research/`, and [`research/verification.md`](research/verification.md),
+which overrides the reports where they differ.
+
+---
+
 ## D10. Division of work between LLM and code tools
 
 **Decided (user principle):** decisions that need judgment are made by the LLM
@@ -57,17 +202,18 @@ Implications for later topics:
 
 ---
 
-## D9. HR domain research
+## D11. Source of v1 scorecard values
 
-**Purpose (user):** the research exists to make D1–D5 decidable, and to find the
-capabilities the skills need.
+**Decided: values come from the research, fixed before the holdout test.** Where
+the research gives no number, the value is marked as a judgment. Values chosen
+by looking at the fixture's outcome labels are not used.
 
-**Scope in progress:**
+**Why:** an earlier exploratory scorecard set its cut-offs after looking at the
+fixture labels, and three of them contradict the research: lateness
+(`research/a-turnover-prediction.md` rates it weak, "low weight or omit"), band
+sizes (top 10% / next 20% / rest), and the compa-ratio cut-off (about 0.95).
 
-1. Turnover prediction research — predictors, methods for small samples, validation.
-2. HR practice — how teams act on risk, cost of turnover, standard metrics and views.
-3. Legal and ethics — Korean PIPA (incl. automated decisions), EU AI Act, fairness,
-   small-group disclosure, survey confidentiality.
+**Options not chosen:** use the exploratory values; use research values and
+keep the exploratory values as a comparison arm.
 
-Findings: [`research/README.md`](research/README.md) (synthesis) and three
-reports in `research/`. Key claims are pending independent verification.
+Working value table: `scorecard-v1-research-draft.md` (draft, reviewed twice).
