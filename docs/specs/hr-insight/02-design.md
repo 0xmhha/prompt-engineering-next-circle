@@ -403,7 +403,8 @@ that no model is used.
 
 - Slices are precomputed in Python: one dimension (org unit, job family, grade,
   tenure band) and, at division level only, two dimensions. The HTML filters
-  switch between precomputed slices; nothing is computed in the browser.
+  switch between precomputed slices. The browser computes nothing except one
+  multiplication for the replacement-cost scenarios (section 11).
 - Primary suppression: a cell with fewer than 5 people (10 for free-text
   themes) is hidden.
 - Complementary suppression: in any row or column that shows a total, if exactly
@@ -524,14 +525,29 @@ Serves FR-23–FR-27, acceptance 2 and 3.
   on-leave count, band shares, contract ends); the funnel plot with the team table; replacement-cost scenarios; driver
   themes across the organization; the fallback values when in fallback mode;
   the organization summary written by the LLM.
-- Replacement cost (FR-36a, D32): for each shown slice, Python precomputes the
-  sum over scored employees of probability times annual salary. The page
-  multiplies it by 20%, 33% and 100%, each labelled with its source (CAP 2012
-  median 21%, Work Institute 33%, Gallup up to 2 times), and by a percentage HR
-  can type in. The text says the amounts are scenarios, not a forecast. Cost is
-  shown only for the organization and divisions, not for teams, because a team
-  amount together with its expected exits would reveal the team's average pay.
-  The fallback view shows no cost.
+- Replacement cost (FR-36a, D32):
+  - Scope: the organization total and each division in the one-dimension
+    division slice only. Never teams, other one-dimension slices or
+    two-dimension slices, because a small group's amount together with its
+    expected exits reveals its average pay. This is stricter than k = 5.
+  - Base: Python computes, per shown unit, the sum over scored employees of
+    probability times annual salary. A division with fewer than 5 scored
+    employees with a salary is hidden, and so is the next-smallest division,
+    so the hidden one cannot be recovered from the organization total. The
+    HTML auditor checks this again.
+  - Missing pay: with no salary column the block is left out with a notice;
+    with some salaries missing it shows "M of N employees with salary".
+  - Display: the page multiplies the base by 20%, 33% and 100%, each with its
+    source (CAP 2012: median 21%, 20% under USD 50k; Work Institute 33%;
+    Gallup 0.5–2 times salary), and by a percentage HR types in, clamped to
+    0–300%; empty, negative or non-numeric input is ignored. Amounts are
+    rounded to KRW 1 million (judgment value).
+  - Label: "scenarios over the next N days, modelled from the entered annual
+    turnover rate; not a forecast", with N the frozen horizon, so the amount
+    is not read as annual.
+  - The safe summary does not carry cost, so the LLM's summary has no cost
+    figure to quote and the number check stays simple.
+  - The fallback view shows no cost.
 - No tabular export in v1. If one is added, every cell starting with `=`, `+`,
   `-`, `@`, tab or carriage return is prefixed with an apostrophe (NFR-6).
 
