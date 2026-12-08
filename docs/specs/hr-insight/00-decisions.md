@@ -6,7 +6,7 @@ Later spec documents cite these IDs instead of restating them.
 | ID | Topic | Status |
 |---|---|---|
 | D1 | Audience and unit of output (individual vs. organization) | Decided |
-| D2 | Prediction target (horizon, exit types) | Reopened |
+| D2 | Prediction target (horizon, exit types) | Decided |
 | D3 | Privacy and ethics boundary (columns used, what is forbidden) | Decided |
 | D4 | Analysis method (rule scoring, statistical model, hybrid) | Decided |
 | D5 | Input data contract (fixed workbook schema vs. generic mapping) | Decided |
@@ -59,24 +59,36 @@ of the two layers must come from how files are generated and handled.
 
 ## D2. Prediction target
 
-**Reopened (user, 2026-12-08):** "to find an accurate reference point, the
+**Decided (reopened and closed 2026-12-08): output carries both a ranking and a
+probability.** The user's reason: "to find an accurate reference point, the
 validation stage attaches exit labels, and both the ranking and the probability
-must be included." The user also stated that leavers' records are usually
-removed at exit, and that the 180-day window is not certain. The decision below
-is the earlier one, kept until D2 closes again.
+must be included."
 
-**Decided: a horizon-free relative ranking score.** When an outcome label
-exists, the score is calibrated and evaluated against voluntary exit within
-180 days (90 days as a secondary report). Contract end and involuntary exit are
-shown separately and never counted as risk.
+- **Ranking:** a points score and bands (top 10% / next 20% / rest), available
+  for any workbook.
+- **Probability on labeled data (validation):** calibrated against voluntary
+  exit within the chosen horizon.
+- **Probability on real, unlabeled data:** the slope linking score to
+  probability comes from the fixture. The user enters the company's annual
+  voluntary turnover rate, and the intercept is solved so that the mean
+  probability equals that rate (exact solve; a plain odds shift overstates total
+  exits by about 17–21%). Probabilities are shown as rounded intervals next to
+  the band, labelled as modelled from the entered rate, never as a bare decimal.
+- **Horizon:** 90 and 180 days are compared inside the D13 research and one is
+  frozen before the holdout test. The user stated the 180-day window is not
+  certain.
+- Contract end and involuntary exit are shown separately and never counted as
+  risk.
 
-**Why:** real workbooks rarely carry exit labels, and at 22 events the
-calibration slope is too uncertain to present probabilities as primary output
-(`research/verification.md`, rows 19–20). The 180-day label has 46 events
-against 22 for 90 days.
+**Why:** real workbooks lack leaver records (user: leavers' records are usually
+removed at exit), and turnover rates differ by company. Reusing the fixture's
+formula as is would overstate a high-band person's probability about fourfold at
+a 10% annual rate. With 46 events the slope's standard error is about 0.20, so
+intervals for the top band span roughly ±5 to ±12 points, before any error from
+moving to a real company.
 
-**Options not chosen:** fixed 90-day voluntary exit; fixed 180-day voluntary
-exit (both need a label to mean anything).
+**Options not chosen:** ranking only on real data; the fixture's formula applied
+unchanged.
 
 ---
 
