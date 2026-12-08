@@ -71,7 +71,9 @@ must be included."
 - **Probability on real, unlabeled data:** the slope linking score to
   probability comes from the fixture. The user enters the company's annual
   voluntary turnover rate, and the intercept is solved so that the mean
-  probability equals that rate (exact solve; a plain odds shift overstates total
+  probability equals that rate converted to the horizon,
+  1 - (1 - r_annual)^(horizon_days / 365), assuming a constant monthly exit rate
+  (exact solve; a plain odds shift overstates total
   exits by about 17–21%). Probabilities are shown as rounded intervals next to
   the band, labelled as modelled from the entered rate, never as a bare decimal.
 - **Horizon:** 90 and 180 days are compared inside the D13 research and one is
