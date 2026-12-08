@@ -34,6 +34,7 @@ Later spec documents cite these IDs instead of restating them.
 | D28 | Where research and holdout code live | Decided |
 | D29 | Rule for choosing the horizon | Decided |
 | D30 | Equal scores at a band boundary | Decided |
+| D31 | Employees who object to the processing | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -691,3 +692,23 @@ account for.
 
 **Options not chosen:** ties go to the higher band; split ties by a fixed order
 such as employee ID.
+
+---
+
+## D31. Employees who object to the processing
+
+**Decided:** `build --exclude-ids <file>` reads a local list of employee IDs
+whose data must not be processed. They are removed at load, before any feature,
+score or aggregate is computed, so they appear neither in the HR-only file nor
+in organization counts. The audit log records only how many were excluded.
+Whether an objection is valid is the company's judgment; the plugin processes
+the list it is given.
+
+**Why:** PIPA Art. 37-2 gives rights to refuse automated decisions and to ask
+for explanation and review, and the refusal right reaches further when the
+employer relies on legitimate interest (`research/c-legal-ethics.md` section
+2.1.1 and line 71). Using an objector's data even in aggregates would continue
+the processing. Deleting rows by hand in the workbook leaves no record.
+
+**Options not chosen:** exclude from the HR-only file only, keeping
+organization counts; no exclusion in v1.

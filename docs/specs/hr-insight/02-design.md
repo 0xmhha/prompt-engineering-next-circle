@@ -241,11 +241,12 @@ Health-related leave types (sick, maternity, parental, family care) are marked
 Rows whose `employment_status` is on leave on the as-of date are removed from
 scoring and from every denominator after the quality audit has counted them.
 
-### Employees who object (Pending decision P4)
+### Employees who object (D31)
 
-Recommended: `build --exclude-ids <file>` reads a local list of employee IDs
-whose data must not be processed. They are removed at load, before any feature
-is computed; the audit log records only how many were excluded.
+`build --exclude-ids <file>` reads a local list of employee IDs whose data must
+not be processed. They are removed at load, before any feature, score or
+aggregate is computed, so they appear in neither output file. The audit log
+records only how many were excluded.
 
 ---
 
@@ -635,7 +636,6 @@ Serves NFR-5 and acceptance 5.
 
 | ID | Question | Recommended | Section |
 |---|---|---|---|
-| P4 | Excluding employees who object to the processing | a `--exclude-ids` file read locally, counted in the audit log | 5 |
 | P5 | Replacement-cost estimate in the organization file | not in v1 | 11 |
 
 ### Left out of v1
