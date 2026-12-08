@@ -36,6 +36,12 @@ Prototype code written elsewhere in the repository is not a source.
 view is for HR users only, and shows each person's risk drivers together with
 suggested supportive actions.
 
+**Priority (user):** "Finding individuals and helping them early is the purpose
+of this plugin." So the HR-only file carries, for each person, one to three
+drivers with their actual values and dates, suggested supportive actions, and the
+team context. Leak risk is handled by D3 and D7 (separate files, no individuals
+in the organization file), not by thinning the HR file.
+
 **Realization (user direction):** a local generator tool composes feature blocks
 into a single self-contained HTML file. Better alternatives may be proposed.
 
