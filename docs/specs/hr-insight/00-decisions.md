@@ -16,7 +16,7 @@ Later spec documents cite these IDs instead of restating them.
 | D9 | HR domain research (scope and record) | Closed |
 | D10 | Division of work between LLM and code tools | Decided |
 | D11 | Source of v1 scorecard values | Revised by D13 |
-| D12 | Pass line for the v1 holdout test | Decided |
+| D12 | Pass line for the v1 holdout test | Revised by D23 |
 | D13 | Research loop on the fixture's outcome labels | Decided |
 | D14 | Usage limits (what scores must not be used for) | Decided |
 | D15 | Runtime: minimum Python version | Decided |
@@ -27,6 +27,7 @@ Later spec documents cite these IDs instead of restating them.
 | D20 | Research first or real-company use first | Decided |
 | D21 | What the fallback organization view shows | Decided |
 | D22 | Use from other agent projects through an API | Decided |
+| D23 | Horizon used for the pass line | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -338,6 +339,9 @@ Working value table: `scorecard-v1-research-draft.md` (draft, reviewed twice).
 
 ## D12. Pass line for the v1 holdout test
 
+**Revised by D23:** the pass line uses the horizon frozen in the research (D2),
+not a fixed 180 days. The record below is the original decision.
+
 **Decided:** v1 is done when, on the unseen synthetic holdout:
 
 - the safety checks report zero violations (as-of leakage, personal data in the
@@ -554,3 +558,22 @@ answers.
 **Options not chosen:** folder structure prepared for API use; plugin and API
 examples both finished in v1; the calculation split out as a standalone command
 that other agents call.
+
+---
+
+## D23. Horizon used for the pass line
+
+**Decided:** the holdout pass line (D12) is judged on voluntary exit within the
+horizon frozen in the research (D2), the same horizon the product shows. The
+holdout workbook's headcount is set so that this horizon yields enough
+voluntary exits to keep the power D12 was sized for; the number is set in the
+design.
+
+**Why:** if the product showed 90-day probabilities while the test used 180
+days, passing would say nothing about the product's accuracy. D12's power
+figure was computed for 180 days with 46 exits; 90 days has 22 in the fixture,
+so the holdout size makes up the difference.
+
+**Options not chosen:** fixed 180 days (keeps D12's power but does not test the
+shipped horizon); measure both and judge on 180 days (pass and product accuracy
+diverge).
