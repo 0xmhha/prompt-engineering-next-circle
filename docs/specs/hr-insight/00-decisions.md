@@ -26,6 +26,7 @@ Later spec documents cite these IDs instead of restating them.
 | D19 | Column mapping when column names may not leave the machine | Decided |
 | D20 | Research first or real-company use first | Decided |
 | D21 | What the fallback organization view shows | Decided |
+| D22 | Use from other agent projects through an API | Decided |
 
 Order: D9 ran first, because its findings ground D2–D5.
 
@@ -534,3 +535,18 @@ also point to individuals. The gap was raised by the peer agent.
 **Options not chosen:** model numbers with an "unvalidated" label (still read
 as reliable); model numbers only when the HR user switches them on (adds a
 switch and its logging).
+
+---
+
+## D22. Use from other agent projects through an API
+
+**Decided:** not supported. v1 targets the Claude Code plugin only; no API
+integration is built, tested or designed for.
+
+**Why:** the user said API support is not needed. The earlier requirement came
+from a role-setup text pasted at the start of the work, not from the user's own
+answers.
+
+**Options not chosen:** folder structure prepared for API use; plugin and API
+examples both finished in v1; the calculation split out as a standalone command
+that other agents call.
