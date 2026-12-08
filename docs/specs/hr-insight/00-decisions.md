@@ -107,6 +107,16 @@ unchanged.
 - Protected attributes stay out of the score and are used only in a separate
   fairness audit.
 
+- Per-person explanations in the HR-only file are assembled by code from a
+  phrase table, one entry per driver and suggested action. The LLM writes that
+  table in advance from driver definitions, without any personal data.
+
+**Re-asked 2026-12-08 with three options; the user chose A (strict).** Options
+not chosen: send de-named per-person driver values to the LLM so it writes each
+explanation (in teams of 7–21 people, tenure band, team and grade can still
+identify a person); additionally use individual survey answers and lower the
+threshold to 3.
+
 Grounding: `research/README.md` findings 6, 9, 11, 12; `research/c-legal-ethics.md`
 sections 2.4–2.6 and 3.
 
