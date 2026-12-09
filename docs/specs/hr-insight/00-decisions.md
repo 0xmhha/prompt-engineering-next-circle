@@ -737,3 +737,50 @@ sources, and not presenting the number as a forecast
 **Recommendation history:** the design draft first proposed leaving cost out.
 The recommendation changed to this option after re-reading the research text
 while preparing the question.
+
+---
+
+## D33. Removing aggregate suppression for HR-internal dashboards
+
+**Decided:** because v1 is strictly for internal HR department use (D25),
+aggregate dashboards (`org-dashboard.html`, `hr-local-dashboard.html`, fallback
+view, and `safe_summary.json` aggregate tables) display full group counts,
+band counts (`High`/`Medium`/`Low`), expected exit rates, 2D division slices,
+team funnel points, replacement-cost division rows, driver themes, and fairness
+audit rows without `k = 5` or complementary suppression by default
+(`suppress_aggregates = False`). In fairness and statistical tables, subgroups
+with `n < 5` are shown with an explicit small-sample caution tag (`소표본 n<5 ·
+해석 주의`) rather than hiding the entire attribute. The strict `k = 5` and
+complementary suppression engine remains available behind an opt-in
+`--strict-suppress` flag if external or manager-level sharing is enabled later.
+
+**Why:** HR already holds authorized access to the underlying workforce roster,
+so preventing subtraction/differencing attacks against HR hid most team,
+division, grade, and tenure breakdowns (`억제됨`) and made the dashboard
+unusable for routine HR review. Individual row-level records, employee IDs, and
+names remain strictly excluded from `org-dashboard.html` and
+`safe_summary.json` (LLM boundary).
+
+**Options not chosen:** keeping mandatory `k = 5` complementary suppression on
+HR-internal views; lowering `k` to 3 (still triggers cascading suppression on
+small teams and High-band splits).
+
+---
+
+## D34. Employee name masking in HR-local outputs
+
+**Decided:** every employee name written to the HR-only local dashboard
+(`hr-local-dashboard.html`) and its canonical JSON payload is masked by
+replacing middle character(s) with `*` (`홍길동` → `홍*동`, `남궁민수` →
+`남**수`, `이산` → `이*`, single-character name → `*`; multi-word names apply
+the same rule per whitespace-delimited token). Raw unmasked names never appear
+in visible text, search attributes, embedded JSON, or CSV exports; HR
+identifies exact records via `employee_id` alongside the masked name. An
+independent post-build check verifies zero unmasked names (length ≥ 2) leak into
+`hr-local-dashboard.html`.
+
+**Why:** reduces shoulder-surfing and screenshot exposure of full names on HR
+workstations while preserving practical operational lookup.
+
+**Options not chosen:** showing full raw names; replacing names completely with
+employee IDs alone (harder to scan during HR review meetings).

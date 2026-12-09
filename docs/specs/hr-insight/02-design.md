@@ -378,13 +378,16 @@ banner says so. Source: `scorecard-v1-research-draft.md` section 3.
 
 ### 8.3 HR-only payload (FR-30, FR-37)
 
-Per person: employee ID and name, band, probability interval, the one to three
-drivers with the largest contribution (ties broken by registry order), each
-driver's actual value and date, suggested actions, and team context (team
-size and team band shares, suppressed by the same rules). Text comes from
-`phrases.ko.json` by driver ID; code fills in the values. The product writes no
-per-person file other than the HR-only HTML, so no pseudonym lookup table is
-ever created (FR-51); the audit log therefore never records a re-link in v1.
+Per person: employee ID and masked name (`mask_name()` from `pii_masker`,
+D34: `홍길동` → `홍*동`, never storing raw unmasked names in HTML or payload),
+band, probability interval, the one to three drivers with the largest
+contribution (ties broken by registry order), each driver's actual value and
+date, suggested actions, and team context (team size and team band counts and
+shares; unsuppressed in default HR-internal mode per D33, or suppressed under
+`--strict-suppress`). Text comes from `phrases.ko.json` by driver ID; code
+fills in the values. The product writes no per-person file other than the
+HR-only HTML (and canonical payload JSON), so no pseudonym lookup table is ever
+created (FR-51); the audit log therefore never records a re-link in v1.
 
 Contract ends (FR-9): the number of fixed-term contracts whose end date falls
 within the horizon after as-of is counted separately, never added to risk, and
@@ -399,44 +402,43 @@ only model-free values: overtime change, leave use against entitlement,
 position in the pay band, team survey means, each suppressed. The header says
 that no model is used.
 
-### 8.5 Aggregates and suppression (FR-33–FR-36)
+### 8.5 Aggregates, operational infographics and optional suppression (FR-33–FR-36, D33)
 
 - Slices are precomputed in Python: one dimension (org unit, job family, grade,
-  tenure band) and, at division level only, two dimensions. The HTML filters
-  switch between precomputed slices. The browser computes nothing except one
-  multiplication for the replacement-cost scenarios (section 11).
-- Primary suppression: a cell with fewer than 5 people (10 for free-text
-  themes) is hidden.
-- Complementary suppression: in any row or column that shows a total, if exactly
-  one cell is hidden, the next-smallest cell is hidden too. The same holds up
-  the hierarchy: a team, its division and the organization total form one
-  table, so a hidden team cannot be recovered by subtracting the shown teams
-  from the division total. Rows, columns and levels are checked repeatedly
-  until a full pass hides nothing new.
-- Band counts: a band count `c` in a group of `n` is also hidden when
-  `n - c < 5`, because a band that holds almost the whole group tells the
-  reader each member's band. This is stricter than D3 and can only be tightened
-  later, never loosened.
-- Funnel plot (FR-36): each team with at least 5 scored employees is a point
-  at its size and its expected exit rate (the mean probability, so the sum of
-  probabilities divided by the team size). Each point carries the expected
-  count with a Poisson-binomial interval
-  (`research/a-turnover-prediction.md` line 243). Control limits are binomial
-  limits at 95% and 99.8% around the organization's mean probability, following
-  Spiegelhalter (2005), cited at line 159 of the same file. The plot is not drawn
-  in fallback mode.
+  tenure band) and, at division level only, two dimensions, plus operational HR
+  infographic blocks (team HR indicator percentile heatmap, 12-month overtime
+  trend, latest closed non-health survey dimensions, and band × recent rating
+  cross-matrix when ratings are present). The HTML filters switch between
+  precomputed slices.
+- Default HR-internal visibility (D33): `suppress_aggregates = False`. All
+  group counts, band counts (`High`/`Medium`/`Low`), expected exit rates,
+  funnel plot teams, driver themes, replacement-cost division rows, and 2D
+  cells are shown directly without `k = 5` or complementary suppression. In the
+  2D division explorer, a built-in display toggle lets HR switch between
+  compact structural-zero display (`–` with 1:1 degenerate tab note) and full
+  explicit `0명` matrix display.
+- Optional strict sharing mode (`--strict-suppress`, `suppress_aggregates =
+  True`): enforces primary suppression (`< 5` people, `10` for free-text
+  themes), complementary suppression across 1D/2D rows, columns and hierarchy
+  levels (`org -> division -> org_unit`), and `n - c < 5` band protection.
+- Funnel plot (FR-36): each scored team (or each team with `n >= 5` under
+  `--strict-suppress`) is plotted at its size and expected exit rate with exact
+  Poisson-binomial 95% intervals and Spiegelhalter (2005) 95% / 99.8% binomial
+  control limits around the organization mean probability.
 
-### 8.6 Fairness audit (FR-40)
+### 8.6 Fairness audit (FR-40, D33)
 
 The High-band rate is computed per protected group for every FR-13 attribute
 present: sex, age band (from `birth_date` or `age`), nationality, marital
 status, residence (region level) and health-related leave in the past 12 months
 (yes or no). Each group's rate is divided by the rate of the largest group.
 
-- An attribute is reported, with counts, ratios and 95% intervals, only when
-  every group has at least 5 scored employees. Otherwise the whole attribute is
-  reported as suppressed, with no counts, so a group of one cannot be recovered
-  from the others.
+- Under default HR-internal mode (`suppress_small_groups = False`), every
+  attribute with at least 2 observed groups is reported with counts, ratios,
+  and 95% intervals, and any subgroup with `n < 5` carries
+  `small_sample_caution = True` (`소표본 n<5 · 해석 주의`). Under
+  `--strict-suppress` (`suppress_small_groups = True`), if any subgroup has
+  fewer than 5 scored employees the whole attribute is reported as suppressed.
 - Each ratio states its direction: above 1 means the group is flagged more
   often (risk of stigma), below 1 means less often (risk of missed support).
 - The result goes into the safe summary and the HR-only file, not into the
@@ -551,10 +553,10 @@ Serves FR-23–FR-27, acceptance 2 and 3.
 - No tabular export in v1. If one is added, every cell starting with `=`, `+`,
   `-`, `@`, tab or carriage return is prefixed with an apostrophe (NFR-6).
 
-### HTML auditor (FR-42)
+### HTML auditor (FR-42, D33, D34)
 
-Runs inside `build`, inside `render-org`, and on its own. It fails the file if
-any of these holds:
+Runs inside `build`, inside `render-org`, and on its own. For the organization
+file it fails if any of these holds:
 
 - an external URL in `src`, `href` or CSS `url()`; `fetch`, `XMLHttpRequest`,
   `WebSocket` or `import(` in a script;
@@ -563,10 +565,18 @@ any of these holds:
   anywhere in the file, or the embedded data holds any `audit_only` field or
   per-person value. Short `audit_only` values such as a sex code are not
   searched for in the page text, because they also occur in ordinary words;
-- an embedded aggregate covers fewer than 5 people or can be derived from shown
-  totals (re-checked independently of `aggregate.py`);
+- when `suppression_enabled` is `True` (`--strict-suppress`), an embedded
+  aggregate covers fewer than 5 people or can be derived from shown totals
+  (re-checked independently of `aggregate.py`);
 - a date after as-of appears in the embedded data. The header's build date and
   the declared future-known fields (contract ends) are outside this check.
+
+For the HR-only local file (`audit_hr_html`), it fails if any of these holds:
+
+- an external URL, disallowed tag, inline event handler, or weakened CSP;
+- any `hard_drop` PII value (registration number, phone, email, address);
+- any raw unmasked employee name (length ≥ 2) from the loaded workbook appears
+  anywhere in visible text, attributes, scripts, or embedded JSON (D34).
 
 ### Narrative checks (FR-43)
 
