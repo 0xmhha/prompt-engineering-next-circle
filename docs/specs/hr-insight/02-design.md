@@ -414,9 +414,10 @@ that no model is used.
   group counts, band counts (`High`/`Medium`/`Low`), expected exit rates,
   funnel plot teams, driver themes, replacement-cost division rows, and 2D
   cells are shown directly without `k = 5` or complementary suppression. In the
-  2D division explorer, a built-in display toggle lets HR switch between
-  compact structural-zero display (`–` with 1:1 degenerate tab note) and full
-  explicit `0명` matrix display.
+  2D division explorer, structural `0`-employee cells render cleanly as `–`,
+  and 1-to-1 degenerate cross-tabs (for example `division × job_family` when
+  divisions and job families map 1:1) show a concise notice pointing to the 1D
+  division tab instead of a redundant diagonal grid.
 - Optional strict sharing mode (`--strict-suppress`, `suppress_aggregates =
   True`): enforces primary suppression (`< 5` people, `10` for free-text
   themes), complementary suppression across 1D/2D rows, columns and hierarchy

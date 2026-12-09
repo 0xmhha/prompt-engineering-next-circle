@@ -664,7 +664,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex="0"]:
   text-decoration: underline;
 }
 
-/* Tabs & segmented controls */
+/* Tabs */
 .toolbar-row {
   display: flex;
   flex-wrap: wrap;
@@ -698,29 +698,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex="0"]:
   background: var(--line-strong);
   align-self: center;
   margin: 0 4px;
-}
-.seg-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-}
-.seg-btn {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  min-height: 26px;
-  padding: 3px 9px;
-  border-radius: 4px;
-}
-.seg-btn.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
 }
 
 /* Filter bar */
@@ -1282,7 +1259,7 @@ dialog.detail-drawer::backdrop {
     --muted: #475569;
     --svg-bg: #ffffff;
   }
-  .topbar-actions, .tabs, .seg-group, .filters, .btn-quiet, #hr-tooltip { display: none !important; }
+  .topbar-actions, .tabs, .filters, .btn-quiet, #hr-tooltip { display: none !important; }
   .table-scroll { max-height: none; overflow: visible; }
 }
 """.strip()

@@ -715,9 +715,6 @@ _ORG_INLINE_JS: str = r"""
   if (!dataEl) return;
   var DATA = JSON.parse(dataEl.textContent || "{}");
   var SUP_TEXT = "억제됨 (<5명 또는 보완억제)";
-  var currentSlice = "division";
-  var last2dSlice = "division_x_job_family";
-  var zeroViewMode = "compact"; // "compact" (구조적 공백 정리) | "explicit" (전체 0명 셀 노출)
 
   function makeEl(tag, cls, txt) {
     var el = document.createElement(tag);
@@ -812,22 +809,10 @@ _ORG_INLINE_JS: str = r"""
     }
   }
 
-  function syncZeroToggleActive() {
-    var segBtns = document.querySelectorAll("[data-zero-mode]");
-    for (var j = 0; j < segBtns.length; j++) {
-      var isCur = segBtns[j].getAttribute("data-zero-mode") === zeroViewMode;
-      segBtns[j].classList.toggle("active", isCur);
-      segBtns[j].setAttribute("aria-pressed", isCur ? "true" : "false");
-    }
-  }
-
   function renderSlice(sliceKey) {
-    currentSlice = sliceKey;
     var s1d = DATA.slices_1d || {};
     var s2d = DATA.slices_2d_division || {};
-    if (s2d[sliceKey]) last2dSlice = sliceKey;
     syncTabActive(sliceKey);
-    syncZeroToggleActive();
 
     var container = document.getElementById("slice-display");
     if (!container) return;
@@ -910,19 +895,24 @@ _ORG_INLINE_JS: str = r"""
         byRc[cells[c].row + "||" + cells[c].col] = cells[c];
       }
 
-      if (zeroViewMode === "compact" && isOneToOneMatrix(tbl)) {
+      if (isOneToOneMatrix(tbl)) {
+        var dimNames = {
+          division_x_job_family: "직군",
+          division_x_grade: "직급",
+          division_x_tenure_band: "근속구간"
+        };
+        var dimLabel = dimNames[sliceKey] || "하위 구분";
         var note = makeEl("div", "notice-strip");
         note.appendChild(makeEl("div", "",
-          "보기 A (구조적 공백 정리): 현재 데이터에서는 본부와 직군이 1:1로 일치하므로 별도 교차 격자가 '본부' 탭과 동일합니다."
+          "현재 데이터에서는 본부와 " + dimLabel + "이 1:1로 대응되므로 별도 교차 집계 결과가 '본부' 탭과 동일합니다."
         ));
-        var switchBtn = makeEl("button", "btn-quiet", "보기 B로 4×4 전체 격자(0명 셀 포함) 비교하기");
-        switchBtn.type = "button";
-        switchBtn.style.marginTop = "10px";
-        switchBtn.addEventListener("click", function() {
-          zeroViewMode = "explicit";
-          renderSlice(sliceKey);
+        var goDivBtn = makeEl("button", "btn-quiet", "본부 탭으로 이동");
+        goDivBtn.type = "button";
+        goDivBtn.style.marginTop = "10px";
+        goDivBtn.addEventListener("click", function() {
+          renderSlice("division");
         });
-        note.appendChild(switchBtn);
+        note.appendChild(goDivBtn);
         container.appendChild(note);
         return;
       }
@@ -950,8 +940,7 @@ _ORG_INLINE_JS: str = r"""
           if (!cell || cell.suppressed) {
             td2.appendChild(makeEl("span", "chip chip-sup", SUP_TEXT));
           } else if (Number(cell.count || 0) === 0) {
-            var emptyBox = makeEl("div", zeroViewMode === "compact" ? "cross-cell cross-cell-empty" : "cross-cell zero-muted", zeroViewMode === "compact" ? "–" : "0명");
-            td2.appendChild(emptyBox);
+            td2.appendChild(makeEl("div", "cross-cell cross-cell-empty", "–"));
           } else {
             var cbc = cell.band_counts || {};
             var rateVal = Number(cell.expected_exit_rate || 0);
@@ -981,16 +970,6 @@ _ORG_INLINE_JS: str = r"""
   for (var b = 0; b < tabBtns.length; b++) {
     tabBtns[b].addEventListener("click", function(ev) {
       renderSlice(ev.currentTarget.getAttribute("data-slice"));
-    });
-  }
-
-  var segBtns = document.querySelectorAll("[data-zero-mode]");
-  for (var s = 0; s < segBtns.length; s++) {
-    segBtns[s].addEventListener("click", function(ev) {
-      zeroViewMode = ev.currentTarget.getAttribute("data-zero-mode") || "compact";
-      var s2d = DATA.slices_2d_division || {};
-      var targetSlice = s2d[currentSlice] ? currentSlice : last2dSlice;
-      renderSlice(targetSlice);
     });
   }
 
@@ -1198,19 +1177,20 @@ def render_org_dashboard(
     tab_buttons: list[str] = []
     for idx, (skey, slabel) in enumerate(_1D_TABS):
         active_cls = " active" if idx == 0 else ""
+        sel_attr = "true" if idx == 0 else "false"
         tab_buttons.append(
-            f'<button type="button" class="tab-btn{active_cls}" data-slice="{esc(skey)}">{esc(slabel)}</button>'
+            f'<button type="button" class="tab-btn{active_cls}" data-slice="{esc(skey)}" aria-selected="{sel_attr}">{esc(slabel)}</button>'
         )
     tab_buttons.append('<span class="tab-divider" aria-hidden="true"></span>')
     for skey, slabel in _2D_TABS:
         tab_buttons.append(
-            f'<button type="button" class="tab-btn" data-slice="{esc(skey)}">{esc(slabel)}</button>'
+            f'<button type="button" class="tab-btn" data-slice="{esc(skey)}" aria-selected="false">{esc(slabel)}</button>'
         )
 
     visibility_note = (
         "엄격 억제 모드: 5명 미만 및 보완 억제 셀이 숨김 처리됩니다."
         if suppression_enabled
-        else "HR 내부 전체 노출 모드: 모든 조직·속성 집계가 억제 없이 표시됩니다. 2차원 탭에서는 0명 셀 표시 방식(보기 A/B)을 전환해 비교할 수 있습니다."
+        else "HR 내부 전체 노출 모드: 모든 조직·속성 집계가 억제 없이 표시되며, 2차원 교차표의 인원 0명 칸은 '–'로 간결하게 정리됩니다."
     )
 
     slice_explorer_html = (
@@ -1222,10 +1202,6 @@ def render_org_dashboard(
         f'<p class="section-desc">{esc(visibility_note)}</p>'
         '<div class="toolbar-row">'
         f'<div class="tabs">{"".join(tab_buttons)}</div>'
-        '<div id="zero-view-toggle" class="seg-group" aria-label="2차원 0명 셀 표시 방식 비교">'
-        '<button type="button" class="seg-btn active" data-zero-mode="compact" aria-pressed="true">보기 A · 구조적 공백 정리 (–)</button>'
-        '<button type="button" class="seg-btn" data-zero-mode="explicit" aria-pressed="false">보기 B · 전체 0명 셀 노출</button>'
-        "</div>"
         "</div>"
         f'{_render_initial_division_table(list(slices_1d.get("division") or []), org_rate)}'
         "</section>"

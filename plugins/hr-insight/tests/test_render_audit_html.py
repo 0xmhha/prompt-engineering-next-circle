@@ -777,6 +777,9 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
             band_tie_info=fx["tie_info"],
             operational_metrics=fx["agg_full"]["operational_metrics"],
         )
+        self.assertNotIn("zero-view-toggle", org_html)
+        self.assertNotIn("보기 B", org_html)
+        self.assertIn("cross-cell-empty", org_html)
         hr_payload = build_hr_payload(
             score_result=fx["sr"],
             aggregates=fx["agg_full"],
