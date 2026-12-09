@@ -35,6 +35,9 @@ out/
 reports/
 *.report.html
 
+# Local one-shot holdout execution lockfile
+experiments/hr-insight/.holdout.lock
+
 # ---------------------------------------------------------------------------
 # Agent tooling (local, per-user)
 # ---------------------------------------------------------------------------
