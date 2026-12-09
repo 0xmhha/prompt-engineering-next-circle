@@ -305,6 +305,7 @@ class TestAggregate(unittest.TestCase):
             annual_rate=0.15,
             score_result=score_res,
             fallback_mode=False,
+            suppress_aggregates=True,
         )
 
         # FR-34: NEVER 2D slices inside teams (org_unit)
@@ -390,7 +391,7 @@ class TestAggregate(unittest.TestCase):
 
         at, fr, qr, sr = _build_full_pipeline_inputs(small_div_size=3)
         agg = compute_aggregates(
-            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr
+            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr, suppress_aggregates=True
         )
         fp = agg["funnel_plot"]
         self.assertIsNotNone(fp)
@@ -416,7 +417,7 @@ class TestAggregate(unittest.TestCase):
         # 1. All salaries present, DivSmall=3 triggers complementary suppression on DivMed
         at, fr, qr, sr = _build_full_pipeline_inputs(include_salaries="all", small_div_size=3)
         agg = compute_aggregates(
-            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr
+            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr, suppress_aggregates=True
         )
         rc = agg["replacement_cost"]
         self.assertTrue(rc["available"])
@@ -493,6 +494,7 @@ class TestAggregate(unittest.TestCase):
             annual_rate=None,
             score_result=None,
             fallback_mode=True,
+            suppress_aggregates=True,
         )
         self.assertTrue(agg_fb["fallback_mode"])
         self.assertIsNone(agg_fb["replacement_cost"])
@@ -548,7 +550,7 @@ class TestAggregate(unittest.TestCase):
         at["compensation"] = [r for r in at["compensation"] if r["employee_id"] not in strip_ids]
 
         agg = compute_aggregates(
-            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr
+            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr, suppress_aggregates=True
         )
         # Main 1D slice still shows DivSmall (n=6 >= 5)
         div_1d = {d["key"]: d for d in agg["slices_1d"]["division"]}
@@ -573,6 +575,30 @@ class TestAggregate(unittest.TestCase):
             at_no_surv, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, score_result=None, fallback_mode=True
         )
         self.assertFalse(agg_fb["fallback_metrics"]["survey_means"]["available"])
+
+    def test_d33_default_hr_internal_unsuppressed_aggregates_and_operational_metrics(self) -> None:
+        from hr_insight.aggregate import compute_aggregates
+
+        at, fr, qr, sr = _build_full_pipeline_inputs(include_salaries="all", contract_end_count=2, small_div_size=3)
+        agg = compute_aggregates(
+            at, fr, qr, as_of=datetime.date(2026, 4, 30), horizon_days=180, annual_rate=0.15, score_result=sr
+        )
+        self.assertFalse(agg["suppression_enabled"])
+        self.assertFalse(agg["contract_ends_within_horizon"]["suppressed"])
+        self.assertEqual(agg["contract_ends_within_horizon"]["count"], 2)
+        div_map = {d["key"]: d for d in agg["slices_1d"]["division"]}
+        self.assertFalse(div_map["DivSmall"]["suppressed"])
+        self.assertEqual(div_map["DivSmall"]["count"], 3)
+        self.assertIsNotNone(div_map["DivSmall"]["band_counts"]["High"])
+        team_names = {t["org_unit_name"] for t in agg["funnel_plot"]["teams"]}
+        self.assertIn("SmallTeam", team_names)
+        rc_divs = {d["division_name"]: d for d in agg["replacement_cost"]["divisions"]}
+        self.assertFalse(rc_divs["DivSmall"]["suppressed"])
+        self.assertIsNotNone(rc_divs["DivSmall"]["cost_base_krw"])
+        self.assertIn("operational_metrics", agg)
+        self.assertTrue(agg["operational_metrics"]["team_hr_heatmap"]["available"])
+        self.assertIn("hr_employee_context", agg)
+        self.assertEqual(len(agg["hr_employee_context"]), len(fr.employee_ids))
 
 
 if __name__ == "__main__":

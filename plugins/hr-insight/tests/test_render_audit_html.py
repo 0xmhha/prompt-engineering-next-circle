@@ -75,6 +75,7 @@ def _build_rendered_fixtures(
     top_tie_banner: bool = False,
     ties_high: int = 2,
     ties_med: int = 3,
+    suppress_aggregates: bool = False,
 ):
     as_of = datetime.date(2026, 4, 30)
     at, fr, qr, sr = _build_full_pipeline_inputs(
@@ -92,6 +93,7 @@ def _build_rendered_fixtures(
         annual_rate=0.15,
         score_result=sr,
         fallback_mode=False,
+        suppress_aggregates=suppress_aggregates,
     )
     audit_tables, _, _ = _make_fairness_inputs(as_of=as_of)
     first_30 = list(fr.employee_ids[:30])
@@ -105,7 +107,12 @@ def _build_rendered_fixtures(
         row["employee_id"] = first_30[idx]
     band_by_emp = {r["employee_id"]: r["band"] for r in sr.employee_records}
     fairness_rep = run_fairness_audit(
-        audit_tables, fr.employee_ids, band_by_emp, as_of=as_of, k=5
+        audit_tables,
+        fr.employee_ids,
+        band_by_emp,
+        as_of=as_of,
+        k=5,
+        suppress_small_groups=suppress_aggregates,
     )
 
     inspect_report = {
@@ -158,6 +165,7 @@ def _build_rendered_fixtures(
         annual_rate=None,
         score_result=None,
         fallback_mode=True,
+        suppress_aggregates=suppress_aggregates,
     )
     gate_fb = ModelGateState(
         mode="fallback",
@@ -620,10 +628,11 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
         self.assertTrue(audit_org_html(html_nosal, as_of=fx_nosal["as_of"]).passed)
 
     def test_hr_dashboard_fairness_per_person_phrases_and_no_bare_decimals(self) -> None:
+        from hr_insight.audit_html import audit_hr_html
         from hr_insight.render.hr_dashboard import build_hr_payload, render_hr_dashboard
 
-        fx = _build_rendered_fixtures(include_salaries="all", small_div_size=3)
-        # Re-run fairness with small nationality (<5) to test suppressed attribute rendering
+        fx = _build_rendered_fixtures(include_salaries="all", small_div_size=3, suppress_aggregates=False)
+        # Re-run fairness with small nationality (<5) to verify D33 small-sample caution rendering
         at_small, _, _ = _make_fairness_inputs(as_of=fx["as_of"], include_small_nationality=True)
         first_30 = list(fx["fr"].employee_ids[:30])
         for row, new_id in zip(at_small["employees"], first_30):
@@ -639,9 +648,11 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
             at_small, fx["fr"].employee_ids, band_by_emp, as_of=fx["as_of"], k=5
         )
 
-        # Inject XSS in one employee name to test HTML & JSON escaping
+        # Verify D34 name masking ('홍길동' -> '홍*동') and HTML escaping of XSS in org unit
         sr_copy = copy.deepcopy(fx["sr"])
-        sr_copy.employee_records[0]["name"] = "홍길동<script>alert(9)</script>"
+        sr_copy.employee_records[0]["name"] = "홍길동"
+        sr_copy.employee_records[1]["name"] = "남궁민수"
+        sr_copy.employee_records[2]["org_unit_name"] = "팀<script>alert(9)</script>"
 
         phrases = json.loads(PHRASES_PATH.read_text(encoding="utf-8"))
         payload1 = build_hr_payload(
@@ -663,6 +674,9 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
             gate_state=fx["gate_full"],
         )
         self.assertEqual(canonical_sha256(payload1), canonical_sha256(payload2))
+        masked_by_id = {e["employee_id"]: e["masked_name"] for e in payload1["employees"]}
+        self.assertEqual(masked_by_id[sr_copy.employee_records[0]["employee_id"]], "홍*동")
+        self.assertEqual(masked_by_id[sr_copy.employee_records[1]["employee_id"]], "남**수")
 
         hr_html = render_hr_dashboard(
             payload1,
@@ -672,15 +686,23 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
         self.assertIn("default-src 'none'", hr_html)
         self.assertIn("HR 담당자 로컬 전용", hr_html)
         self.assertIn("지원 면담 계획 수립", hr_html)
-        self.assertIn("억제됨 (5명 미만 집단 포함)", hr_html)
+        self.assertIn("소표본 n&lt;5 · 해석 주의", hr_html)
         self.assertIn("낙인 위험", html_text := hr_html)
         self.assertIn("10-15%", html_text)
         self.assertIn("입력 이직률 기반 모델 추정 구간", html_text)
-        # Escaped XSS in employee name & no raw <script>alert(9)
+        self.assertIn("홍*동", html_text)
+        self.assertIn("남**수", html_text)
+        self.assertNotIn("홍길동", html_text)
+        self.assertNotIn("남궁민수", html_text)
+        # Escaped XSS in org_unit & no raw <script>alert(9)
         self.assertIn("&lt;script&gt;alert(9)&lt;/script&gt;", html_text)
         self.assertNotIn("<script>alert(9)</script>", html_text)
-        # SmallTeam context must be suppressed
-        self.assertIn("억제됨", html_text)
+        # D34 HR HTML auditor passes cleanly and catches raw unmasked name leaks
+        raw_names = [r["name"] for r in sr_copy.employee_records]
+        self.assertTrue(audit_hr_html(hr_html, raw_names=raw_names, as_of=fx["as_of"]).passed)
+        self.assertFalse(
+            audit_hr_html(hr_html.replace("홍*동", "홍길동", 1), raw_names=raw_names, as_of=fx["as_of"]).passed
+        )
 
         # Must refuse fallback mode
         with self.assertRaises(ValueError):
@@ -742,10 +764,14 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
 class TestAuditHtmlViolations(unittest.TestCase):
     """Independently test every violation check in audit_html.py (FR-42)."""
 
-    def _base_clean_org_html(self):
+    def _base_clean_org_html(self, *, suppress_aggregates: bool = True):
         from hr_insight.render import render_org_dashboard
 
-        fx = _build_rendered_fixtures(include_salaries="all", small_div_size=3)
+        fx = _build_rendered_fixtures(
+            include_salaries="all",
+            small_div_size=3,
+            suppress_aggregates=suppress_aggregates,
+        )
         html_out = render_org_dashboard(
             fx["summary_full"],
             replacement_cost=fx["agg_full"]["replacement_cost"],

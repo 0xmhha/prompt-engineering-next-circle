@@ -19,6 +19,7 @@ _FORBIDDEN_SUMMARY_KEYS: frozenset[str] = frozenset(
         "identifiers_by_id",
         "name",
         "names",
+        "hr_employee_context",
     }
 )
 
@@ -106,6 +107,7 @@ def build_safe_summary(
     summary: dict[str, Any] = {
         "as_of_date": as_of.isoformat(),
         "mode": gate_state.mode,
+        "suppression_enabled": bool(aggregates.get("suppression_enabled", False)),
         "model_version": gate_state.model_version,
         "model_family": model_family,
         "horizon_days": int(gate_state.horizon_days),

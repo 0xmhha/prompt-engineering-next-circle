@@ -13,6 +13,7 @@ from .generalizers import (
     generalize_age_band,
     generalize_region,
     generalize_tenure_band,
+    mask_name,
 )
 from .suppress import (
     suppress_band_counts,
@@ -28,6 +29,7 @@ __all__ = [
     "generalize_age_band",
     "generalize_region",
     "generalize_tenure_band",
+    "mask_name",
     "is_hard_drop_column",
     "is_valid_rrn",
     "normalize_label",

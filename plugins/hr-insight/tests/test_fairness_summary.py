@@ -187,6 +187,7 @@ class TestFairnessAndSummary(unittest.TestCase):
             band_by_id,
             as_of=as_of,
             k=5,
+            suppress_small_groups=True,
         )
         nat = report["attributes"]["nationality"]
         self.assertTrue(nat["suppressed"])
@@ -196,6 +197,19 @@ class TestFairnessAndSummary(unittest.TestCase):
         self.assertNotIn("26", nat_json)
         self.assertNotIn("US", nat_json)
         self.assertNotIn("KR", nat_json)
+
+        # D33 default (suppress_small_groups=False): exposes all groups with small_sample_caution flag
+        report_open = run_fairness_audit(
+            audit_tables,
+            active_ids,
+            band_by_id,
+            as_of=as_of,
+            k=5,
+        )
+        nat_open = report_open["attributes"]["nationality"]
+        self.assertFalse(nat_open["suppressed"])
+        self.assertTrue(nat_open["groups"]["US"]["small_sample_caution"])
+        self.assertFalse(nat_open["groups"]["KR"]["small_sample_caution"])
 
         # Single-group attribute -> also suppressed with groups=None
         single_audit = {

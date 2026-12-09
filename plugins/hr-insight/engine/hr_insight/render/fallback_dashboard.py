@@ -13,6 +13,7 @@ from hr_insight.render.html_common import (
     esc,
     format_narrative_paragraphs,
     render_html_document,
+    theme_toggle_button_html,
 )
 
 _FALLBACK_METRIC_TABS: tuple[tuple[str, str], ...] = (
@@ -364,37 +365,34 @@ def render_fallback_dashboard(
         ce_display = f"{int(contract_ends.get('count') or 0):,}명"
 
     header_html = (
-        '<header class="header-card">'
-        '<div class="header-top">'
-        "<div>"
-        '<h1 class="header-title">모델 미사용 — 대체 조직 뷰 (HR 부서 내부 전용)</h1>'
-        '<p class="header-subtitle">검증 게이트 미충족에 따른 모델 미사용 모드 (FR-38 · D21) · 위험 점수 및 예측 수치 없음</p>'
+        '<header class="topbar">'
+        '<div class="topbar-inner">'
+        '<div class="title-group">'
+        "<h1>모델 미사용 — 대체 조직 뷰 (HR 부서 내부 전용)</h1>"
+        '<p class="title-sub">검증 게이트 미충족에 따른 모델 미사용 모드 · 위험 점수 및 예측 수치 없음</p>'
         "</div>"
+        '<div class="topbar-actions">'
         '<span class="scope-pill">HR 부서 내부 전용</span>'
+        f"{theme_toggle_button_html()}"
         "</div>"
-        '<div class="meta-strip">'
-        f'<span class="meta-item">기준일: <strong>{esc(as_of_str)}</strong></span>'
-        f'<span class="meta-item">생성 시각: <strong>{esc(build_time or "-")}</strong></span>'
-        f'<span class="meta-item">계약만료 집계 창: <strong>향후 {horizon_days}일</strong></span>'
-        f'<span class="meta-item">참조 모델 버전: <strong>{esc(model_version)}</strong></span>'
-        '<span class="meta-item">운용 모드: <strong>모델 미사용 (대체 조직 뷰)</strong></span>'
         "</div>"
+        '<div class="meta-bar"><div class="meta-bar-inner">'
+        f'<span>기준일 <strong>{esc(as_of_str)}</strong></span>'
+        f'<span>생성 시각 <strong>{esc(build_time or "-")}</strong></span>'
+        f'<span>계약만료 집계 창 <strong>향후 {horizon_days}일</strong></span>'
+        f'<span>참조 모델 버전 <strong>{esc(model_version)}</strong></span>'
+        '<span>운용 모드 <strong>모델 미사용 (대체 조직 뷰)</strong></span>'
+        "</div></div>"
         "</header>"
-        f'<div class="banner banner-limit">{esc(USAGE_LIMIT_KO)}</div>'
-        '<div class="banner banner-fallback">'
-        "안내: 모델이 검증 기준을 통과하지 못하여 개인 위험 점수·위험 구간·기대 이탈 인원·대체비용은 생성되지 않으며, "
-        "모델 없이 산출 가능한 조직 현황 지표(초과근무 변화율, 연차 사용률, 급여 밴드 위치, 설문 평균)만 표시됩니다."
-        "</div>"
     )
 
     kpi_html = (
-        '<section class="section-card">'
-        '<h2 class="section-title">기본 재직 현황 (비위험 집계)</h2>'
-        '<div class="kpi-grid">'
-        f'<div class="kpi-card"><div class="kpi-label">재직 집계 대상 인원</div><div class="kpi-value">{esc(active_display)}</div><div class="kpi-sub">5명 미만 시 억제</div></div>'
-        f'<div class="kpi-card"><div class="kpi-label">휴직 제외 인원 (D24)</div><div class="kpi-value">{on_leave_cnt:,}명</div><div class="kpi-sub">집계 모수 제외</div></div>'
-        f'<div class="kpi-card"><div class="kpi-label">계약만료 예정 (별도 항목 · FR-9)</div><div class="kpi-value">{esc(ce_display)}</div><div class="kpi-sub">향후 {horizon_days}일 내</div></div>'
-        "</div></section>"
+        '<div class="kpi-strip">'
+        f'<div class="kpi-cell"><div class="kpi-label">재직 집계 대상 인원</div><div class="kpi-value">{esc(active_display)}</div><div class="kpi-sub">모델 미사용 기본 모수</div></div>'
+        f'<div class="kpi-cell"><div class="kpi-label">휴직 제외 인원</div><div class="kpi-value">{on_leave_cnt:,}명</div><div class="kpi-sub">집계 모수 제외</div></div>'
+        f'<div class="kpi-cell"><div class="kpi-label">계약만료 예정 (별도 항목)</div><div class="kpi-value">{esc(ce_display)}</div><div class="kpi-sub">향후 {horizon_days}일 내</div></div>'
+        '<div class="kpi-cell"><div class="kpi-label">운용 상태</div><div class="kpi-value">모델 미사용</div><div class="kpi-sub">기본 조직 지표만 표시</div></div>'
+        "</div>"
     )
 
     metric_sections: list[str] = []
@@ -440,20 +438,26 @@ def render_fallback_dashboard(
     )
 
     body_html = (
-        '<main class="container">\n'
         f"{header_html}\n"
+        '<main class="container">\n'
+        f'<div class="notice-strip">{esc(USAGE_LIMIT_KO)}</div>\n'
+        '<div class="notice-strip notice-warn">'
+        "안내: 모델이 검증 기준을 통과하지 못하여 개인 위험 점수·위험 구간·기대 이탈 인원·대체비용은 생성되지 않으며, "
+        "모델 없이 산출 가능한 조직 현황 지표(초과근무 변화율, 연차 사용률, 급여 밴드 위치, 설문 평균)만 표시됩니다."
+        "</div>\n"
         f"{kpi_html}\n"
         f"{''.join(metric_sections)}\n"
         f"{pb_dist_html}\n"
         f"{sv_html}\n"
         f"{slices_html}\n"
         f"{narrative_section_html}\n"
-        '<footer class="footer-note">HR Insight v1 · 모델 미사용 대체 조직 뷰 · 외부 네트워크 통신 차단</footer>\n'
+        '<footer class="footer-note"><span>HR Insight · 모델 미사용 대체 조직 뷰 · 외부 네트워크 통신 차단</span></footer>\n'
         "</main>"
     )
 
     embedded_data: dict[str, Any] = {
         "mode": "fallback",
+        "suppression_enabled": bool(safe_summary.get("suppression_enabled", False)),
         "as_of_date": as_of_str,
         "horizon_days": horizon_days,
         "model_version": model_version,

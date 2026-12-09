@@ -50,7 +50,7 @@ for _sys_dir in (_ENGINE_DIR, _VENDOR_DIR):
         sys.path.insert(0, _dir_str)
 
 from hr_insight.aggregate import compute_aggregates  # noqa: E402
-from hr_insight.audit_html import audit_org_html  # noqa: E402
+from hr_insight.audit_html import audit_hr_html, audit_org_html  # noqa: E402
 from hr_insight.auditlog import AuditLogError, append_audit_entry  # noqa: E402
 from hr_insight.canonical import canonical_json_bytes  # noqa: E402
 from hr_insight.cut import AsOfAssertionError, AsOfMismatchError, apply_as_of_cut  # noqa: E402
@@ -383,6 +383,11 @@ def _build_parser() -> _JsonArgumentParser:
     p_build.add_argument("--purpose", default=None, help="Stated purpose recorded in audit log (required with --hr-file)")
     p_build.add_argument("--dev", action="store_true", help="Allow unvalidated model when holdout-result.json is missing")
     p_build.add_argument(
+        "--strict-suppress",
+        action="store_true",
+        help="Apply k=5 primary and complementary suppression (disabled by default for HR-internal use per D33)",
+    )
+    p_build.add_argument(
         "--model",
         default=str(_CONFIG_DIR / "model" / "scorecard-v1-frozen.json"),
         help="Path to frozen model artifact JSON",
@@ -509,6 +514,7 @@ def _run_build(args: argparse.Namespace, started: float) -> tuple[dict[str, Any]
                 EXIT_SAFETY_FAILED,
             )
 
+    strict_suppress = bool(getattr(args, "strict_suppress", False))
     if is_fallback:
         feat_res = compute_features(qual_res.active_tables, as_of_date, survey_identified=False)
         score_result = None
@@ -522,6 +528,7 @@ def _run_build(args: argparse.Namespace, started: float) -> tuple[dict[str, Any]
             annual_rate=None,
             score_result=None,
             fallback_mode=True,
+            suppress_aggregates=strict_suppress,
         )
     else:
         feat_res = compute_features(
@@ -543,6 +550,7 @@ def _run_build(args: argparse.Namespace, started: float) -> tuple[dict[str, Any]
             band_by_emp_id,
             as_of=as_of_date,
             k=5,
+            suppress_small_groups=strict_suppress,
         )
         aggregates = compute_aggregates(
             qual_res.active_tables,
@@ -553,6 +561,7 @@ def _run_build(args: argparse.Namespace, started: float) -> tuple[dict[str, Any]
             annual_rate=annual_rate,
             score_result=score_result,
             fallback_mode=False,
+            suppress_aggregates=strict_suppress,
         )
 
     safe_summary = build_safe_summary(
@@ -590,6 +599,7 @@ def _run_build(args: argparse.Namespace, started: float) -> tuple[dict[str, Any]
             band_tie_info=tie_info,
             build_time=build_time_utc,
             driver_titles=driver_titles,
+            operational_metrics=aggregates.get("operational_metrics"),
         )
 
     out_dir = Path(args.out)
@@ -674,6 +684,21 @@ def _run_build(args: argparse.Namespace, started: float) -> tuple[dict[str, Any]
                     band_tie_info=tie_info,
                     build_time=build_time_utc,
                 )
+                raw_names = [str(n) for n in loaded.identifiers_by_id.values() if n]
+                hr_audit = audit_hr_html(hr_html, raw_names=raw_names, as_of=as_of_date)
+                if not hr_audit.passed:
+                    _cleanup_staged(staged)
+                    return (
+                        {
+                            "status": "error",
+                            "command": "build",
+                            "elapsed_ms": round((time.monotonic() - started) * 1000.0, 3),
+                            "error_type": "safety",
+                            "error": "Post-build HR HTML audit failed (D34 masking / CSP); no output files written.",
+                            "violations": list(hr_audit.violations),
+                        },
+                        EXIT_SAFETY_FAILED,
+                    )
                 hr_html_bytes = hr_html.encode("utf-8")
                 hr_html_sha256 = hashlib.sha256(hr_html_bytes).hexdigest()
                 tmp_hr_payload = _write_staged_bytes(

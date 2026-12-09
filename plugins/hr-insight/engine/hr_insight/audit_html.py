@@ -37,6 +37,7 @@ _FORBIDDEN_JSON_KEYS: frozenset[str] = frozenset(
         "name",
         "names",
         "person_records",
+        "hr_employee_context",
     }
 )
 
@@ -866,6 +867,7 @@ def audit_org_html(
     as_of: datetime.date | str | None = None,
     forbidden_identifiers: Sequence[str] = (),
     fallback_mode: bool | None = None,
+    enforce_suppression: bool | None = None,
 ) -> HtmlAuditResult:
     """Independently audit a generated organization HTML dashboard (FR-42, FR-38)."""
     violations: list[dict[str, str]] = []
@@ -969,7 +971,32 @@ def audit_org_html(
             )
 
         is_fallback = (fallback_mode is True) or (fallback_mode is None and declared_mode == "fallback")
-        _verify_suppression_independently(embedded_json, is_fallback=is_fallback, violations=violations)
+        if enforce_suppression is None:
+            # Default True when flag absent so legacy strict payloads remain audited strictly.
+            should_check_sup = bool(embedded_json.get("suppression_enabled", True))
+        else:
+            should_check_sup = bool(enforce_suppression)
+        if should_check_sup:
+            _verify_suppression_independently(embedded_json, is_fallback=is_fallback, violations=violations)
+        elif is_fallback:
+            for forbidden_fb_key in ("funnel_plot", "replacement_cost", "driver_themes"):
+                if embedded_json.get(forbidden_fb_key) is not None:
+                    _add_violation(
+                        violations,
+                        "fallback_forbidden_block",
+                        f"Fallback JSON must not contain {forbidden_fb_key!r}",
+                    )
+            kc = embedded_json.get("key_counts") or {}
+            if "band_counts" in kc or "band_shares" in kc:
+                _add_violation(violations, "fallback_risk_leak", "Fallback key_counts must not contain band counts/shares.")
+            for items in (embedded_json.get("slices_1d") or {}).values():
+                for entry in items or ():
+                    if "band_counts" in entry or "expected_exits" in entry or "expected_exit_rate" in entry:
+                        _add_violation(violations, "fallback_risk_leak", "Fallback 1D slice leaked risk metrics.")
+            for tbl in (embedded_json.get("slices_2d_division") or {}).values():
+                for cell in tbl.get("cells") or ():
+                    if "band_counts" in cell or "expected_exits" in cell or "expected_exit_rate" in cell:
+                        _add_violation(violations, "fallback_risk_leak", "Fallback 2D cell leaked risk metrics.")
 
         if is_fallback:
             visible_joined = "\n".join(inspector.visible_text_parts)
@@ -981,4 +1008,79 @@ def audit_org_html(
                 if forbidden_txt in visible_joined:
                     _add_violation(violations, "fallback_forbidden_text", f"Fallback HTML must not display {forbidden_txt!r}.")
 
+    return HtmlAuditResult(passed=(len(violations) == 0), violations=tuple(violations))
+
+
+def audit_hr_html(
+    html_text: str,
+    *,
+    raw_names: Sequence[str] = (),
+    as_of: datetime.date | str | None = None,
+) -> HtmlAuditResult:
+    """Independently audit HR-local HTML for CSP, zero external URLs, hard-drop PII, and D34 name masking."""
+    violations: list[dict[str, str]] = []
+    if not isinstance(html_text, str) or not html_text.strip():
+        _add_violation(violations, "empty_html", "HR HTML document is empty.")
+        return HtmlAuditResult(passed=False, violations=tuple(violations))
+
+    inspector = _HtmlInspector()
+    inspector.feed(html_text)
+    inspector.close()
+
+    _check_csp_and_resources(inspector, violations)
+
+    json_strings: list[str] = []
+    for block in inspector.script_blocks:
+        if block.get("id") == "hr-insight-data" and block.get("type") == "application/json":
+            raw_json = block.get("text") or ""
+            try:
+                parsed = json.loads(raw_json)
+            except json.JSONDecodeError as exc:
+                _add_violation(violations, "invalid_embedded_json", f"Invalid HR embedded JSON: {exc}")
+                parsed = None
+            if parsed is not None:
+                stack: list[Any] = [parsed]
+                while stack:
+                    cur = stack.pop()
+                    if isinstance(cur, Mapping):
+                        stack.extend(cur.values())
+                    elif isinstance(cur, list):
+                        stack.extend(cur)
+                    elif isinstance(cur, str):
+                        json_strings.append(cur)
+
+    all_text_chunks = (
+        inspector.visible_text_parts
+        + inspector.attr_text_parts
+        + [b.get("text") or "" for b in inspector.script_blocks if b.get("type") != "application/json"]
+        + json_strings
+    )
+    combined = "\n".join(all_text_chunks)
+
+    for kind, matched in scan_text_for_hard_drop(combined):
+        _add_violation(
+            violations,
+            "hard_drop_pii_leak",
+            f"Detected hard_drop PII pattern ({kind}: {matched!r}) in HR HTML.",
+        )
+
+    combined_cf = combined.casefold()
+    seen_names: set[str] = set()
+    for raw in raw_names:
+        cleaned = str(raw or "").strip()
+        # Only check unmasked multi-character names (single chars collide with ordinary Korean text)
+        if len(cleaned) < 2 or "*" in cleaned:
+            continue
+        cf = cleaned.casefold()
+        if cf in seen_names:
+            continue
+        seen_names.add(cf)
+        if cf in combined_cf:
+            _add_violation(
+                violations,
+                "unmasked_name_leak",
+                f"Unmasked employee name leaked into HR HTML output (length={len(cleaned)}).",
+            )
+
+    _ = _parse_as_of_arg(as_of)
     return HtmlAuditResult(passed=(len(violations) == 0), violations=tuple(violations))

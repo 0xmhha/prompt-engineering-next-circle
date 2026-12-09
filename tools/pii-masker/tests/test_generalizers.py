@@ -11,6 +11,7 @@ from pii_masker.generalizers import (
     generalize_age_band,
     generalize_region,
     generalize_tenure_band,
+    mask_name,
 )
 
 
@@ -131,6 +132,25 @@ class TestGeneralizeTenureBand(unittest.TestCase):
         self.assertIsNone(generalize_tenure_band(-0.1))
         self.assertIsNone(generalize_tenure_band(float("nan")))
         self.assertIsNone(generalize_tenure_band(float("inf")))
+
+
+class TestMaskName(unittest.TestCase):
+    def test_korean_and_english_names(self) -> None:
+        cases = [
+            ("홍길동", "홍*동"),
+            ("남궁민수", "남**수"),
+            ("선우용녀아", "선***아"),
+            ("이산", "이*"),
+            ("김", "*"),
+            ("  박지우  ", "박*우"),
+            ("John Doe", "J**n D*e"),
+            ("A B", "* *"),
+            ("", ""),
+            ("   ", ""),
+            (None, ""),
+        ]
+        for raw, expected in cases:
+            self.assertEqual(mask_name(raw), expected, f"raw={raw!r}")
 
 
 if __name__ == "__main__":

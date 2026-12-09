@@ -190,3 +190,22 @@ def generalize_tenure_band(tenure_years: float | None) -> str | None:
     if years < 8.0:
         return "5-8"
     return "8+"
+
+
+def _mask_name_token(token: str) -> str:
+    n = len(token)
+    if n <= 1:
+        return "*"
+    if n == 2:
+        return token[0] + "*"
+    return token[0] + ("*" * (n - 2)) + token[-1]
+
+
+def mask_name(value: str | None) -> str:
+    """Mask the middle character(s) of a personal name (e.g. '홍길동' -> '홍*동')."""
+    if value is None or not isinstance(value, str):
+        return ""
+    text = unicodedata.normalize("NFKC", value).strip()
+    if not text:
+        return ""
+    return " ".join(_mask_name_token(tok) for tok in text.split())

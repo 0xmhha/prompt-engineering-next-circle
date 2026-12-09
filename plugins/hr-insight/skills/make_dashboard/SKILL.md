@@ -20,7 +20,7 @@ Read **only** `safe_summary.json` and run `render-org` via `python3 -I "${CLAUDE
    - **No protected-attribute fairness breakdowns:** Do NOT quote `fairness_audit` subgroup counts or protected-attribute breakdowns (sex, age, nationality, marital status, residence, health-related leave) in the organization summary; fairness results belong in the safe summary and HR-only file, not the organization file.
    - **Fallback mode (`mode == "fallback"`):** Summarize only model-free `fallback_metrics` and `quality_counts`; state clearly no risk model is used (`모델 미사용`) and never cite risk bands or expected exits.
    - **Supportive wording only:** Frame insights around onboarding, workload relief, and work environment. Never use forbidden punitive terms (`징계`, `인사평가 반영`, `감봉`, `급여 삭감`, `해고`, `권고사직`, `승진 배제`, `불이익`, `처벌`, `저성과자 분류`, or English equivalents).
-   - **Privacy scope:** Mention `k=5` suppressed groups without estimating hidden counts, and note HR-internal v1 use (`인사팀 내부 전용`).
+   - **Privacy scope:** Note HR-internal v1 use (`인사팀 내부 전용`); if `suppression_enabled` is `true`, mention suppressed groups without estimating hidden counts.
 
 4. **Write the summary to a temp text file and execute `render-org`:**
    ```bash

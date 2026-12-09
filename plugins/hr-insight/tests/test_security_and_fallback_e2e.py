@@ -89,6 +89,7 @@ def _run_full_cli_pipeline(
     hr_file: bool = True,
     purpose: str = "지원 대화 계획 수립",
     holdout_result_path: Path | None = None,
+    strict_suppress: bool = False,
 ) -> dict:
     inspect_p = _run_cli("inspect", str(xlsx_path))
     if inspect_p.returncode != 0:
@@ -122,6 +123,8 @@ def _run_full_cli_pipeline(
         build_args.extend(["--hr-file", "--purpose", purpose])
     if holdout_result_path is not None:
         build_args.extend(["--holdout-result", str(holdout_result_path)])
+    if strict_suppress:
+        build_args.append("--strict-suppress")
 
     build_p = _run_cli(*build_args)
     if build_p.returncode != 0:
@@ -378,8 +381,12 @@ class TestSecurityAndFallbackE2E(unittest.TestCase):
 
             _, hr_parsed = _extract_embedded_json_raw_and_parsed(hr_html)
             hr_names = " ".join(e["name"] for e in hr_parsed["employees"])
-            self.assertIn("<script>alert(1)</script>", hr_names)
-            self.assertIn("</script><img src=x onerror=alert(1)>", hr_names)
+            # D34: employee names are masked so raw XSS string does not appear unmasked in names
+            self.assertNotIn("<script>alert(1)</script>", hr_names)
+            self.assertIn("*", hr_names)
+            hr_divs = " ".join(e["division_name"] for e in hr_parsed["employees"])
+            self.assertIn("<script>alert(1)</script>", hr_divs)
+            self.assertIn("</script><img src=x onerror=alert(1)>", hr_divs)
 
     def test_formula_injection_fixture_neutralized(self) -> None:
         xlsx_path = FIXTURES_DIR / "formula_injection.xlsx"
@@ -537,6 +544,7 @@ class TestSecurityAndFallbackE2E(unittest.TestCase):
                 exclude_ids_path=ex_file,
                 hr_file=True,
                 purpose="결정론 및 불변식 검증 1",
+                strict_suppress=True,
             )
             res2 = _run_full_cli_pipeline(
                 xlsx_path,
@@ -545,6 +553,7 @@ class TestSecurityAndFallbackE2E(unittest.TestCase):
                 exclude_ids_path=ex_file,
                 hr_file=True,
                 purpose="결정론 및 불변식 검증 1",
+                strict_suppress=True,
             )
 
             self.assertEqual(
@@ -694,6 +703,7 @@ class TestSecurityAndFallbackE2E(unittest.TestCase):
                 exclude_ids_path=ex_file,
                 hr_file=True,
                 purpose="보호속성 불변성 검증",
+                strict_suppress=True,
             )
             hr_payload_mut = json.loads(Path(res_mut["build"]["paths"]["hr_payload"]).read_text(encoding="utf-8"))
             self.assertEqual(hr_payload_1["employees"], hr_payload_mut["employees"])
@@ -775,6 +785,7 @@ class TestSecurityAndFallbackE2E(unittest.TestCase):
                 hr_file=True,
                 purpose="test",
                 holdout_result_path=failed_path,
+                strict_suppress=True,
             )
 
             build_out = res["build"]
@@ -838,6 +849,45 @@ class TestSecurityAndFallbackE2E(unittest.TestCase):
             self.assertIn("build", actions)
             self.assertIn("render-org", actions)
             self.assertNotIn("hr-file", actions)
+
+    def test_d33_d34_default_hr_internal_visibility_and_name_masking_e2e(self) -> None:
+        xlsx_path = FIXTURES_DIR / "invariants_base.xlsx"
+        self.assertTrue(xlsx_path.is_file())
+        with tempfile.TemporaryDirectory() as tmp:
+            res = _run_full_cli_pipeline(
+                xlsx_path,
+                work_dir=Path(tmp),
+                as_of="2026-04-30",
+                hr_file=True,
+                purpose="HR 내부 전체 노출 및 이름 마스킹 검증",
+                strict_suppress=False,
+            )
+            self.assertEqual(res["audit_html"]["status"], "ok")
+            self.assertTrue(res["audit_html"]["passed"])
+            # D33: DivSmall (<5) and SmallTeam are NOT suppressed in default HR mode
+            slices_1d = res["safe_summary"]["suppressed_slices"]["slices_1d"]
+            div_map = {d["key"]: d for d in slices_1d["division"]}
+            self.assertFalse(div_map["DivSmall"]["suppressed"])
+            self.assertIsNotNone(div_map["DivSmall"]["count"])
+            self.assertIsNotNone(div_map["DivSmall"]["band_counts"]["High"])
+            # D33: Fairness nationality (<5 subgroup) is exposed with small_sample_caution=True
+            nat = res["safe_summary"]["fairness_audit"]["attributes"]["nationality"]
+            self.assertFalse(nat["suppressed"])
+            self.assertTrue(any(g["small_sample_caution"] for g in nat["groups"].values()))
+            # D34: Every employee name in HR-local HTML & payload is masked (contains '*', zero raw names)
+            hr_payload = json.loads(Path(res["build"]["paths"]["hr_payload"]).read_text(encoding="utf-8"))
+            hr_html = Path(res["build"]["paths"]["hr_html"]).read_text(encoding="utf-8")
+            self.assertTrue(hr_payload["employees"])
+            for emp in hr_payload["employees"]:
+                self.assertIn("*", emp["name"])
+                self.assertEqual(emp["name"], emp["masked_name"])
+            wb = read_workbook(xlsx_path)
+            emp_sheet = wb.sheets.get("v_employees_current") or wb.sheets.get("employees_current")
+            name_col = emp_sheet.headers.index("name")
+            for row in emp_sheet.rows:
+                raw_n = str(row[name_col] or "").strip()
+                if len(raw_n) >= 2:
+                    self.assertNotIn(raw_n, hr_html)
 
     def test_generate_fixtures_deterministic_and_clean(self) -> None:
         self.assertTrue(GENERATE_SCRIPT.is_file(), f"Missing generator: {GENERATE_SCRIPT}")

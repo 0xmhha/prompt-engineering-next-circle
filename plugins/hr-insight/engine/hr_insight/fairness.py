@@ -1,4 +1,4 @@
-"""FR-40 protected-attribute fairness audit with whole-attribute k=5 suppression."""
+"""FR-40 protected-attribute fairness audit (D33 HR-internal full visibility + optional k=5 suppression)."""
 
 from __future__ import annotations
 
@@ -127,6 +127,7 @@ def _evaluate_attribute(
     *,
     k: int,
     z: float,
+    suppress_small_groups: bool = False,
 ) -> dict[str, Any]:
     grouped_ids: dict[str, list[str]] = {}
     for eid in scored_ids:
@@ -144,8 +145,8 @@ def _evaluate_attribute(
             "groups": None,
         }
 
-    # Whole-attribute suppression (FR-40): if ANY non-empty group has < k, hide ENTIRE attribute
-    if any(len(eids) < k for eids in grouped_ids.values()):
+    # Optional whole-attribute suppression (--strict-suppress): if ANY group < k, hide attribute
+    if suppress_small_groups and any(len(eids) < k for eids in grouped_ids.values()):
         return {
             "present": True,
             "suppressed": True,
@@ -194,6 +195,7 @@ def _evaluate_attribute(
             "ratio_ci_low": rr_lo,
             "ratio_ci_high": rr_hi,
             "direction": direction,
+            "small_sample_caution": n_g < k,
         }
 
     return {
@@ -212,8 +214,9 @@ def run_fairness_audit(
     *,
     as_of: datetime.date,
     k: int = 5,
+    suppress_small_groups: bool = False,
 ) -> dict[str, Any]:
-    """Compute FR-40 High-band flag-rate ratios with whole-attribute k=5 suppression."""
+    """Compute FR-40 High-band flag-rate ratios (unsuppressed with caution tags by default; k=5 if strict)."""
     if k < 1:
         raise ValueError(f"k must be >= 1, got {k!r}")
 
@@ -298,7 +301,12 @@ def run_fairness_audit(
     ):
         if any(v is not None for v in val_map.values()):
             attributes_out[attr_name] = _evaluate_attribute(
-                val_map, scored_ids, band_by_emp_id, k=k, z=z
+                val_map,
+                scored_ids,
+                band_by_emp_id,
+                k=k,
+                z=z,
+                suppress_small_groups=suppress_small_groups,
             )
 
     if (
@@ -306,11 +314,17 @@ def run_fairness_audit(
         or "attendance_sick_days" in active_audit_tables
     ) and scored_ids:
         attributes_out["health_leave_12m"] = _evaluate_attribute(
-            hl_vals, scored_ids, band_by_emp_id, k=k, z=z
+            hl_vals,
+            scored_ids,
+            band_by_emp_id,
+            k=k,
+            z=z,
+            suppress_small_groups=suppress_small_groups,
         )
 
     return {
         "k_threshold": k,
+        "suppression_enabled": bool(suppress_small_groups),
         "as_of_date": as_of.isoformat(),
         "scored_count": len(scored_ids),
         "attributes": attributes_out,
