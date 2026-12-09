@@ -600,9 +600,11 @@ def _render_employee_table_section(employees: list[Mapping[str, Any]]) -> str:
         '<div class="section-head">'
         '<h2 class="section-title">구성원별 지원 목록 (이름 마스킹 적용)</h2>'
         '<div class="topbar-actions">'
+        '<span id="hr-csv-status" class="meta-caption" style="margin:0"></span>'
         '<button type="button" id="hr-export-csv" class="btn-quiet">현재 목록 CSV 내보내기</button>'
         "</div>"
         "</div>"
+        '<div id="hr-active-filters" class="filter-status-bar" hidden></div>'
         '<p class="section-desc">이름은 가운데 글자가 마스킹(예: 홍*동)되어 표시되며 사번으로 정확히 식별합니다. '
         "표시된 확률 구간은 입력 연간 이직률 기반 모델 추정 구간(5%p 반올림)이며 통계적 신뢰구간이 아닙니다. "
         "행의 이름 또는 [상세]를 클릭하면 전체 권장 지원 조치와 소속 팀 맥락이 열립니다.</p>"
@@ -692,7 +694,7 @@ def _render_operational_sections(operational_metrics: Mapping[str, Any] | None) 
     return "".join(blocks)
 
 
-_HR_INLINE_JS: str = """
+_HR_INLINE_JS: str = r"""
 (function() {
   var dataEl = document.getElementById("hr-insight-data");
   if (!dataEl) return;
@@ -708,14 +710,68 @@ _HR_INLINE_JS: str = """
   var resetBtn = document.getElementById("hr-filter-reset");
   var rows = document.querySelectorAll(".emp-row");
   var scopeEl = document.getElementById("hr-scope-counter");
+  var activeFilterBar = document.getElementById("hr-active-filters");
   var kpiN = document.getElementById("kpi-selected");
   var kpiH = document.getElementById("kpi-high");
   var kpiHp = document.getElementById("kpi-hp-high");
   var kpiM = document.getElementById("kpi-med");
 
+  var BAND_LABELS = { High: "상 (고위험)", Medium: "중 (중위험)", Low: "하 (저위험)" };
+  var RATING_LABELS = { "4": "4점 이상", "3": "3~4점 미만", low: "3점 미만", missing: "평가 없음" };
+
   function fmtPctVal(v) {
     if (v === null || v === undefined) return "–";
     return (Number(v) * 100).toFixed(1) + "%";
+  }
+
+  function mk(tag, cls, txt) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (txt !== undefined && txt !== null) el.textContent = String(txt);
+    return el;
+  }
+
+  function syncVisualStates(o, b, rt, q) {
+    var mBtns = document.querySelectorAll("[data-matrix-band]");
+    for (var i = 0; i < mBtns.length; i++) {
+      var mb = mBtns[i].getAttribute("data-matrix-band");
+      var mr = mBtns[i].getAttribute("data-matrix-rating");
+      mBtns[i].classList.toggle("active", Boolean(b && rt && mb === b && mr === rt));
+    }
+    var bBtns = document.querySelectorAll("[data-filter-band]");
+    for (var j = 0; j < bBtns.length; j++) {
+      bBtns[j].classList.toggle("active", Boolean(b && bBtns[j].getAttribute("data-filter-band") === b));
+    }
+    var oBtns = document.querySelectorAll("[data-filter-org]");
+    for (var k = 0; k < oBtns.length; k++) {
+      var isMatch = Boolean(o && oBtns[k].getAttribute("data-filter-org") === o);
+      oBtns[k].classList.toggle("active", isMatch);
+      var tr = oBtns[k].closest ? oBtns[k].closest("tr") : null;
+      if (tr && !oBtns[k].classList.contains("heatcell")) {
+        tr.classList.toggle("row-highlight", isMatch);
+      }
+    }
+
+    if (!activeFilterBar) return;
+    while (activeFilterBar.firstChild) activeFilterBar.removeChild(activeFilterBar.firstChild);
+    var parts = [];
+    if (o) parts.push("조직: " + o.replace("||", " / "));
+    if (b) parts.push("위험: " + (BAND_LABELS[b] || b));
+    if (rt) parts.push("평가: " + (RATING_LABELS[rt] || rt));
+    if (q) parts.push("검색: " + q);
+    if (parts.length === 0) {
+      activeFilterBar.hidden = true;
+      return;
+    }
+    activeFilterBar.hidden = false;
+    activeFilterBar.appendChild(mk("strong", "", "적용 중인 필터:"));
+    for (var p = 0; p < parts.length; p++) {
+      activeFilterBar.appendChild(mk("span", "chip chip-info", parts[p]));
+    }
+    var clr = mk("button", "btn-quiet", "필터 해제 (전체 보기)");
+    clr.type = "button";
+    clr.addEventListener("click", resetFilters);
+    activeFilterBar.appendChild(clr);
   }
 
   function applyFilter() {
@@ -751,41 +807,53 @@ _HR_INLINE_JS: str = """
     if (kpiH) kpiH.textContent = hi.toLocaleString("ko-KR") + "명 (" + (vis ? (hi / vis * 100).toFixed(1) : "0.0") + "%)";
     if (kpiHp) kpiHp.textContent = hpHi.toLocaleString("ko-KR") + "명";
     if (kpiM) kpiM.textContent = med.toLocaleString("ko-KR") + "명 (" + (vis ? (med / vis * 100).toFixed(1) : "0.0") + "%)";
+    syncVisualStates(o, b, rt, q);
+  }
+
+  function resetFilters() {
+    if (orgSel) orgSel.value = "";
+    if (bandSel) bandSel.value = "";
+    if (ratingSel) ratingSel.value = "";
+    if (searchInp) searchInp.value = "";
+    applyFilter();
+  }
+
+  function scrollToList() {
+    var listSec = document.getElementById("individual-support-list");
+    if (listSec) listSec.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   if (orgSel) orgSel.addEventListener("change", applyFilter);
   if (bandSel) bandSel.addEventListener("change", applyFilter);
   if (ratingSel) ratingSel.addEventListener("change", applyFilter);
   if (searchInp) searchInp.addEventListener("input", applyFilter);
-  if (resetBtn) {
-    resetBtn.addEventListener("click", function() {
-      if (orgSel) orgSel.value = "";
-      if (bandSel) bandSel.value = "";
-      if (ratingSel) ratingSel.value = "";
-      if (searchInp) searchInp.value = "";
-      applyFilter();
-    });
-  }
+  if (resetBtn) resetBtn.addEventListener("click", resetFilters);
 
   document.addEventListener("click", function(ev) {
     var target = ev.target && ev.target.closest ? ev.target.closest("[data-filter-org],[data-filter-band],[data-matrix-band],[data-open-eid]") : null;
     if (!target) return;
     if (target.hasAttribute("data-filter-org")) {
-      if (orgSel) orgSel.value = target.getAttribute("data-filter-org") || "";
+      var nextOrg = target.getAttribute("data-filter-org") || "";
+      if (orgSel) orgSel.value = (orgSel.value === nextOrg) ? "" : nextOrg;
       applyFilter();
-      var listSec = document.getElementById("individual-support-list");
-      if (listSec) listSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (orgSel && orgSel.value) scrollToList();
       return;
     }
     if (target.hasAttribute("data-filter-band")) {
-      if (bandSel) bandSel.value = target.getAttribute("data-filter-band") || "";
+      var nextBand = target.getAttribute("data-filter-band") || "";
+      if (bandSel) bandSel.value = (bandSel.value === nextBand) ? "" : nextBand;
       applyFilter();
+      if (bandSel && bandSel.value) scrollToList();
       return;
     }
     if (target.hasAttribute("data-matrix-band")) {
-      if (bandSel) bandSel.value = target.getAttribute("data-matrix-band") || "";
-      if (ratingSel) ratingSel.value = target.getAttribute("data-matrix-rating") || "";
+      var mb = target.getAttribute("data-matrix-band") || "";
+      var mr = target.getAttribute("data-matrix-rating") || "";
+      var already = bandSel && ratingSel && bandSel.value === mb && ratingSel.value === mr;
+      if (bandSel) bandSel.value = already ? "" : mb;
+      if (ratingSel) ratingSel.value = already ? "" : mr;
       applyFilter();
+      if (!already) scrollToList();
       return;
     }
     if (target.hasAttribute("data-open-eid")) {
@@ -797,11 +865,10 @@ _HR_INLINE_JS: str = """
   var drawerBody = document.getElementById("hr-drawer-body");
   var drawerClose = document.getElementById("hr-drawer-close");
 
-  function mk(tag, cls, txt) {
-    var el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (txt !== undefined && txt !== null) el.textContent = String(txt);
-    return el;
+  function closeDrawer() {
+    if (!drawer) return;
+    if (typeof drawer.close === "function") drawer.close();
+    else drawer.removeAttribute("open");
   }
 
   function openDrawer(eid) {
@@ -892,27 +959,30 @@ _HR_INLINE_JS: str = """
     else drawer.setAttribute("open", "");
   }
 
-  if (drawerClose && drawer) {
-    drawerClose.addEventListener("click", function() {
-      if (typeof drawer.close === "function") drawer.close();
-      else drawer.removeAttribute("open");
+  if (drawerClose) drawerClose.addEventListener("click", closeDrawer);
+  if (drawer) {
+    drawer.addEventListener("click", function(ev) {
+      if (ev.target === drawer) closeDrawer();
     });
   }
 
   // Formula-neutralized CSV export using masked names only (NFR-6, D34)
   function neutralizeCell(val) {
     var s = val === null || val === undefined ? "" : String(val);
-    if (s.length > 0 && "=+-@\\t\\r".indexOf(s.charAt(0)) !== -1) s = "'" + s;
+    if (s.length > 0 && "=+-@\t\r".indexOf(s.charAt(0)) !== -1) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   }
   var csvBtn = document.getElementById("hr-export-csv");
+  var csvStatus = document.getElementById("hr-csv-status");
   if (csvBtn) {
     csvBtn.addEventListener("click", function() {
       var lines = [["순위", "사번", "이름(마스킹)", "본부", "팀", "직급", "근속(년)", "위험구간", "모델추정확률구간", "최근평가", "주요요인", "권장조치"].map(neutralizeCell).join(",")];
+      var exported = 0;
       for (var i = 0; i < rows.length; i++) {
         if (rows[i].style.display === "none") continue;
         var emp = EMP_BY_ID[rows[i].getAttribute("data-eid")];
         if (!emp) continue;
+        exported++;
         var dTxt = (emp.drivers || []).map(function(d) { return (d.driver_title || "") + ": " + (d.driver_explanation || ""); }).join(" | ");
         var aTxt = (emp.drivers || []).map(function(d) { return d.action_title || ""; }).join(" / ");
         lines.push([
@@ -921,7 +991,7 @@ _HR_INLINE_JS: str = """
           emp.band_ko, emp.prob_bucket, emp.recent_rating !== null ? emp.recent_rating : "", dTxt, aTxt
         ].map(neutralizeCell).join(","));
       }
-      var blob = new Blob(["\\ufeff" + lines.join("\\n")], { type: "text/csv;charset=utf-8;" });
+      var blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
@@ -930,6 +1000,7 @@ _HR_INLINE_JS: str = """
       a.click();
       document.body.removeChild(a);
       setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      if (csvStatus) csvStatus.textContent = "CSV 다운로드 완료 (" + exported.toLocaleString("ko-KR") + "명 · 마스킹 적용)";
     });
   }
 })();

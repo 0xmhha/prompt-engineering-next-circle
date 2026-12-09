@@ -760,6 +760,61 @@ class TestHtmlCommonAndRenderers(unittest.TestCase):
         )
         self.assertTrue(res.passed, msg=res.violations)
 
+    def test_all_rendered_dashboards_have_valid_inline_js(self) -> None:
+        import shutil
+        from hr_insight.render import (
+            build_hr_payload,
+            render_fallback_dashboard,
+            render_hr_dashboard,
+            render_org_dashboard,
+        )
+
+        fx = _build_rendered_fixtures(include_salaries="all", small_div_size=3)
+        phrases = json.loads(PHRASES_PATH.read_text(encoding="utf-8"))
+        org_html = render_org_dashboard(
+            fx["summary_full"],
+            replacement_cost=fx["agg_full"]["replacement_cost"],
+            band_tie_info=fx["tie_info"],
+            operational_metrics=fx["agg_full"]["operational_metrics"],
+        )
+        hr_payload = build_hr_payload(
+            score_result=fx["sr"],
+            aggregates=fx["agg_full"],
+            fairness_report=fx["fairness_rep"],
+            phrases_config=phrases,
+            as_of=fx["as_of"],
+            purpose="JS 구문 검증",
+            gate_state=fx["gate_full"],
+        )
+        hr_html = render_hr_dashboard(hr_payload, band_tie_info=fx["tie_info"])
+        fb_html = render_fallback_dashboard(fx["summary_fb"])
+
+        node_bin = shutil.which("node")
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, doc in (("org", org_html), ("hr", hr_html), ("fallback", fb_html)):
+                scripts = re.findall(r"<script(?![^>]*application/json)[^>]*>(.*?)</script>", doc, re.S)
+                self.assertGreaterEqual(len(scripts), 1, msg=f"Missing inline JS in {label}")
+                for idx, script in enumerate(scripts):
+                    # Verify no unterminated string literal on any single JS line + full syntax check via node
+                    for lineno, line in enumerate(script.splitlines(), start=1):
+                        stripped = line.strip()
+                        if stripped.startswith("//"):
+                            continue
+                        # Strip escaped chars, single-quoted strings, and regex literals before quote parity check
+                        cleaned = re.sub(r"\\.", "", stripped)
+                        cleaned = re.sub(r"'[^']*'", "", cleaned)
+                        cleaned = re.sub(r"/[^/\n]+/[gimsuy]*", "", cleaned)
+                        self.assertEqual(
+                            cleaned.count('"') % 2,
+                            0,
+                            msg=f"Unterminated double-quoted JS string in {label} line {lineno}: {line!r}",
+                        )
+                    if node_bin:
+                        js_path = Path(tmp) / f"{label}_{idx}.js"
+                        js_path.write_text(script, encoding="utf-8")
+                        proc = subprocess.run([node_bin, "--check", str(js_path)], capture_output=True, text=True)
+                        self.assertEqual(proc.returncode, 0, msg=f"{label} JS syntax error: {proc.stderr}")
+
 
 class TestAuditHtmlViolations(unittest.TestCase):
     """Independently test every violation check in audit_html.py (FR-42)."""

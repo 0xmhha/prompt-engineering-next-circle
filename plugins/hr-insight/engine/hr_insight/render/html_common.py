@@ -271,7 +271,7 @@ def render_survey_bars_html(survey_dimensions: Mapping[str, Any] | None) -> str:
     return "".join(rows)
 
 
-SHARED_CHROME_JS: str = """
+SHARED_CHROME_JS: str = r"""
 (function() {
   var root = document.documentElement;
   var toggleBtn = document.getElementById("hr-theme-toggle");
@@ -1022,6 +1022,50 @@ tbody tr:hover { background: var(--surface-hover); }
 .matrix-cell-btn.active {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+.matrix-cell-static {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 4px;
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.matrix-cell-static strong {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.matrix-cell-static small {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.matrix-cell-static.is-risk strong { color: var(--high-text); }
+.row-highlight {
+  background: var(--accent-soft) !important;
+  outline: 1px solid var(--accent);
+}
+.filter-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.row-link.active {
+  color: var(--ink);
+  text-decoration: underline;
+  font-weight: 700;
 }
 
 .cross-cell {

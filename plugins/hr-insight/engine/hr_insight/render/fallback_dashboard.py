@@ -215,7 +215,7 @@ def _render_headcount_slices_section(slices_1d: Mapping[str, Any]) -> str:
     )
 
 
-_FALLBACK_INLINE_JS: str = """
+_FALLBACK_INLINE_JS: str = r"""
 (function() {
   var dataEl = document.getElementById("hr-insight-data");
   if (!dataEl) return;

@@ -272,9 +272,10 @@ def _render_funnel_svg(funnel_plot: Mapping[str, Any]) -> str:
             f"기대 이직률 {rate_f * 100.0:.1f}% · 기대 인원 {exp_f:.2f}명 (95% 구간 {lo_i}–{hi_i}명)"
         )
         dot_cls = "funnel-dot funnel-dot-high" if rate_f >= org_rate * 1.15 else "funnel-dot"
+        team_key = f"{t['division_name']}||{t['org_unit_name']}"
         parts.append(
             f'<circle class="{dot_cls}" tabindex="0" cx="{cx:.1f}" cy="{cy:.1f}" r="5.4" '
-            f'data-tip="{esc(tip)}" aria-label="{esc(tip)}"><title>{esc(tip)}</title></circle>'
+            f'data-funnel-team="{esc(team_key)}" data-tip="{esc(tip)}" aria-label="{esc(tip)}"><title>{esc(tip)}</title></circle>'
         )
 
         name_txt = str(t["org_unit_name"])
@@ -375,7 +376,7 @@ def _render_funnel_and_team_section(
             bc = unit.get("band_counts") or {}
             bs = unit.get("band_shares") or {}
             table_rows.append(
-                f"<tr><td><strong>{esc(team)}</strong><span class='sub-text'>{esc(div)}</span></td>"
+                f'<tr data-team-row="{esc(div + "||" + team)}"><td><strong>{esc(team)}</strong><span class="sub-text">{esc(div)}</span></td>'
                 f'<td class="num">{int(unit.get("count") or 0):,}명</td>'
                 f"<td>{_org_stacked_bar_html(unit)}</td>"
                 f'<td class="num">{esc(format_count_with_share(bc.get("High"), bs.get("High")))}</td>'
@@ -576,7 +577,7 @@ def _render_drivers_and_rating_section(
             val_cls = "is-risk" if hot else ""
             muted_cls = " zero-muted" if v == 0 else ""
             tds.append(
-                f'<td><div class="matrix-cell-btn {val_cls}{muted_cls}">'
+                f'<td><div class="matrix-cell-static {val_cls}{muted_cls}">'
                 f"<strong>{v:,}</strong><small>명</small></div></td>"
             )
         tds.append(f'<td class="num"><strong>{int(row_totals.get(b) or 0):,}명</strong></td>')
@@ -708,13 +709,14 @@ def _render_replacement_cost_section(
     )
 
 
-_ORG_INLINE_JS: str = """
+_ORG_INLINE_JS: str = r"""
 (function() {
   var dataEl = document.getElementById("hr-insight-data");
   if (!dataEl) return;
   var DATA = JSON.parse(dataEl.textContent || "{}");
   var SUP_TEXT = "억제됨 (<5명 또는 보완억제)";
   var currentSlice = "division";
+  var last2dSlice = "division_x_job_family";
   var zeroViewMode = "compact"; // "compact" (구조적 공백 정리) | "explicit" (전체 0명 셀 노출)
 
   function makeEl(tag, cls, txt) {
@@ -801,20 +803,37 @@ _ORG_INLINE_JS: str = """
     return true;
   }
 
+  function syncTabActive(sliceKey) {
+    var tabBtns = document.querySelectorAll(".tab-btn");
+    for (var k = 0; k < tabBtns.length; k++) {
+      var isCur = tabBtns[k].getAttribute("data-slice") === sliceKey;
+      tabBtns[k].classList.toggle("active", isCur);
+      tabBtns[k].setAttribute("aria-selected", isCur ? "true" : "false");
+    }
+  }
+
+  function syncZeroToggleActive() {
+    var segBtns = document.querySelectorAll("[data-zero-mode]");
+    for (var j = 0; j < segBtns.length; j++) {
+      var isCur = segBtns[j].getAttribute("data-zero-mode") === zeroViewMode;
+      segBtns[j].classList.toggle("active", isCur);
+      segBtns[j].setAttribute("aria-pressed", isCur ? "true" : "false");
+    }
+  }
+
   function renderSlice(sliceKey) {
     currentSlice = sliceKey;
+    var s1d = DATA.slices_1d || {};
+    var s2d = DATA.slices_2d_division || {};
+    if (s2d[sliceKey]) last2dSlice = sliceKey;
+    syncTabActive(sliceKey);
+    syncZeroToggleActive();
+
     var container = document.getElementById("slice-display");
-    var toggleWrap = document.getElementById("zero-view-toggle");
     if (!container) return;
     while (container.firstChild) container.removeChild(container.firstChild);
 
-    var s1d = DATA.slices_1d || {};
-    var s2d = DATA.slices_2d_division || {};
     var orgRate = Number((DATA.funnel_plot && DATA.funnel_plot.org_rate) || 0.0);
-
-    if (toggleWrap) {
-      toggleWrap.hidden = !Boolean(s2d[sliceKey]);
-    }
 
     if (s1d[sliceKey]) {
       var rows = s1d[sliceKey].slice();
@@ -892,10 +911,18 @@ _ORG_INLINE_JS: str = """
       }
 
       if (zeroViewMode === "compact" && isOneToOneMatrix(tbl)) {
-        var note = makeEl("div", "notice-strip",
-          "보기 A (구조적 공백 정리): 현재 데이터에서는 본부와 직군이 1:1로 일치하므로 별도 교차 격자가 '본부' 탭과 동일합니다. " +
-          "오른쪽 상단에서 '보기 B (전체 0명 셀 노출)'를 선택하면 전체 4×4 대각선 격자를 직접 비교하실 수 있습니다."
-        );
+        var note = makeEl("div", "notice-strip");
+        note.appendChild(makeEl("div", "",
+          "보기 A (구조적 공백 정리): 현재 데이터에서는 본부와 직군이 1:1로 일치하므로 별도 교차 격자가 '본부' 탭과 동일합니다."
+        ));
+        var switchBtn = makeEl("button", "btn-quiet", "보기 B로 4×4 전체 격자(0명 셀 포함) 비교하기");
+        switchBtn.type = "button";
+        switchBtn.style.marginTop = "10px";
+        switchBtn.addEventListener("click", function() {
+          zeroViewMode = "explicit";
+          renderSlice(sliceKey);
+        });
+        note.appendChild(switchBtn);
         container.appendChild(note);
         return;
       }
@@ -923,8 +950,7 @@ _ORG_INLINE_JS: str = """
           if (!cell || cell.suppressed) {
             td2.appendChild(makeEl("span", "chip chip-sup", SUP_TEXT));
           } else if (Number(cell.count || 0) === 0) {
-            var emptyBox = makeEl("div", "cross-cell cross-cell-empty", zeroViewMode === "compact" ? "–" : "0명");
-            if (zeroViewMode === "explicit") emptyBox.classList.add("zero-muted");
+            var emptyBox = makeEl("div", zeroViewMode === "compact" ? "cross-cell cross-cell-empty" : "cross-cell zero-muted", zeroViewMode === "compact" ? "–" : "0명");
             td2.appendChild(emptyBox);
           } else {
             var cbc = cell.band_counts || {};
@@ -954,23 +980,32 @@ _ORG_INLINE_JS: str = """
   var tabBtns = document.querySelectorAll(".tab-btn");
   for (var b = 0; b < tabBtns.length; b++) {
     tabBtns[b].addEventListener("click", function(ev) {
-      var target = ev.currentTarget;
-      for (var k = 0; k < tabBtns.length; k++) tabBtns[k].classList.remove("active");
-      target.classList.add("active");
-      renderSlice(target.getAttribute("data-slice"));
+      renderSlice(ev.currentTarget.getAttribute("data-slice"));
     });
   }
 
   var segBtns = document.querySelectorAll("[data-zero-mode]");
   for (var s = 0; s < segBtns.length; s++) {
     segBtns[s].addEventListener("click", function(ev) {
-      var target = ev.currentTarget;
-      zeroViewMode = target.getAttribute("data-zero-mode") || "compact";
-      for (var j = 0; j < segBtns.length; j++) segBtns[j].classList.remove("active");
-      target.classList.add("active");
-      renderSlice(currentSlice);
+      zeroViewMode = ev.currentTarget.getAttribute("data-zero-mode") || "compact";
+      var s2d = DATA.slices_2d_division || {};
+      var targetSlice = s2d[currentSlice] ? currentSlice : last2dSlice;
+      renderSlice(targetSlice);
     });
   }
+
+  // Click a funnel plot team dot -> highlight & scroll to that team's row in the team table
+  document.addEventListener("click", function(ev) {
+    var dot = ev.target && ev.target.closest ? ev.target.closest("[data-funnel-team]") : null;
+    if (!dot) return;
+    var key = dot.getAttribute("data-funnel-team");
+    var allRows = document.querySelectorAll("[data-team-row]");
+    for (var i = 0; i < allRows.length; i++) {
+      var match = allRows[i].getAttribute("data-team-row") === key;
+      allRows[i].classList.toggle("row-highlight", match);
+      if (match) allRows[i].scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
 
   function fmtKrwMillion(raw) {
     if (raw === null || raw === undefined || !Number.isFinite(raw)) return "억제됨";
@@ -1187,9 +1222,9 @@ def render_org_dashboard(
         f'<p class="section-desc">{esc(visibility_note)}</p>'
         '<div class="toolbar-row">'
         f'<div class="tabs">{"".join(tab_buttons)}</div>'
-        '<div id="zero-view-toggle" class="seg-group" hidden aria-label="2차원 0명 셀 표시 방식 비교">'
-        '<button type="button" class="seg-btn active" data-zero-mode="compact">보기 A · 구조적 공백 정리 (–)</button>'
-        '<button type="button" class="seg-btn" data-zero-mode="explicit">보기 B · 전체 0명 셀 노출</button>'
+        '<div id="zero-view-toggle" class="seg-group" aria-label="2차원 0명 셀 표시 방식 비교">'
+        '<button type="button" class="seg-btn active" data-zero-mode="compact" aria-pressed="true">보기 A · 구조적 공백 정리 (–)</button>'
+        '<button type="button" class="seg-btn" data-zero-mode="explicit" aria-pressed="false">보기 B · 전체 0명 셀 노출</button>'
         "</div>"
         "</div>"
         f'{_render_initial_division_table(list(slices_1d.get("division") or []), org_rate)}'
