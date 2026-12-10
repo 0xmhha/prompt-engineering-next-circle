@@ -1,0 +1,9 @@
+{
+  "name": "hr-plugin",
+  "version": "0.3.8",
+  "description": "HR analysis skills. analyze-hr-attrition-risk grades monthly voluntary attrition risk (상/중/하) from an HR workbook, locally and without identifiers in result files. make-dashboard turns the result into offline HTML dashboards.",
+  "author": {
+    "name": "0xmhha"
+  },
+  "license": "MIT"
+}

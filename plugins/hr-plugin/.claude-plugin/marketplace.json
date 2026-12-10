@@ -1,0 +1,16 @@
+{
+  "name": "hr-plugin-local",
+  "owner": {
+    "name": "0xmhha"
+  },
+  "metadata": {
+    "description": "Local marketplace for installing hr-plugin from this folder during development"
+  },
+  "plugins": [
+    {
+      "name": "hr-plugin",
+      "source": "./",
+      "description": "HR analysis skills: analyze-hr-attrition-risk grades monthly voluntary attrition risk from an HR workbook; make-dashboard builds offline dashboards from the result"
+    }
+  ]
+}

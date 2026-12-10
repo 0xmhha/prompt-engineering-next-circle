@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #1e1f22;
+  --panel: #26282c;
+  --panel-2: #2d3035;
+  --border: #34373c;
+  --grid: #303236;
+  --axis: #474a50;
+  --ink: #e6e6e6;
+  --ink-2: #a0a4ab;
+  --accent: #338ced;
+  --company: #9c9c9c;
+  --grade-high: #dc3c3d;
+  --grade-mid: #fbb315;
+  --grade-low: #0aac23;
+  --mid-gray: #383838;
+  --warn-bg: #3a2a12;
+  font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-size: 14px; line-height: 1.45; }
+header.top { padding: 20px 24px 8px; }
+header.top h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.sub { color: var(--ink-2); font-size: 13px; }
+.banner { margin: 10px 24px 0; padding: 10px 14px; border-radius: 6px; background: var(--warn-bg); border: 1px solid #6b4d1c; font-size: 13px; }
+.filters { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  padding: 12px 24px; background: rgba(30,31,34,0.96); border-bottom: 1px solid var(--border); }
+.filters label { color: var(--ink-2); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+select, input[type=text], input[type=search], input[type=date], button {
+  background: var(--panel-2); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 13px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: #55595f; }
+.chips { display: flex; gap: 4px; }
+.chip { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel-2); color: var(--ink); font-size: 12px; }
+.chip input { margin: 0; }
+.filter-state { width: 100%; color: var(--ink-2); font-size: 12px; }
+.disabled-note { color: var(--ink-2); font-size: 12px; font-style: italic; }
+main { padding: 16px 24px 48px; display: grid; gap: 16px; }
+section.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+section.panel > h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+section.panel > .sub { margin-bottom: 12px; }
+.reason { padding: 12px 14px; border: 1px dashed #55595f; border-radius: 6px; color: var(--ink-2); background: var(--panel-2); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--panel-2); border-radius: 6px; padding: 12px 14px; border-left: 4px solid transparent; }
+.tile .label { color: var(--ink-2); font-size: 12px; }
+.tile .value { font-size: 26px; font-weight: 600; }
+.tile .of { color: var(--ink-2); font-size: 13px; }
+.tile.g-상 { border-left-color: var(--grade-high); }
+.tile.g-중 { border-left-color: var(--grade-mid); }
+.tile.g-하 { border-left-color: var(--grade-low); }
+.tile.g-unclassified { border-left-color: var(--ink-2); }
+.note { margin-top: 10px; color: var(--ink-2); font-size: 13px; }
+.badge { display: inline-block; min-width: 26px; text-align: center; padding: 1px 7px; border-radius: 4px; font-weight: 600; font-size: 12px; color: #0b0b0b; }
+.badge.g-상 { background: var(--grade-high); color: #ffffff; }
+.badge.g-중 { background: var(--grade-mid); }
+.badge.g-하 { background: var(--grade-low); color: #ffffff; }
+.badge.g-미분류 { background: var(--ink-2); color: #ffffff; }
+.table-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+.table-wrap.tall { max-height: 640px; }
+td.nowrap, th.nowrap { white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+th { position: sticky; top: 0; background: var(--panel-2); color: var(--ink-2); font-weight: 600; white-space: nowrap; z-index: 1; }
+th.sortable { cursor: pointer; }
+th.sortable:hover { color: var(--ink); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ind .v { font-weight: 600; }
+.ind .d { color: var(--ink-2); font-size: 11px; white-space: nowrap; }
+.ind .nj { color: var(--ink-2); font-size: 11px; }
+.reasons { margin: 0; padding-left: 16px; color: var(--ink); min-width: 260px; }
+.reasons li { margin: 0; }
+td input[type=text] { width: 110px; }
+td input[type=date] { width: 132px; }
+.heat td.cell { text-align: right; font-variant-numeric: tabular-nums; color: #efefef; border: 2px solid var(--panel); }
+.heat td.cell.na { color: var(--ink-2); background: var(--panel-2); text-align: center; font-size: 12px; }
+.heat tr.company td { font-weight: 600; border-bottom: 2px solid var(--axis); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; color: var(--ink-2); font-size: 12px; margin: 8px 0; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+.linekey { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); vertical-align: 3px; margin-right: 4px; }
+.linekey.company { border-top: 2px dashed var(--company); }
+.dist { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 6px 12px; align-items: center; }
+.dist .name { font-size: 13px; }
+.dist .bar { display: flex; height: 16px; gap: 2px; }
+.dist .seg { height: 100%; border-radius: 2px; }
+.dist .seg:hover { outline: 2px solid var(--ink); }
+.dist .counts { color: var(--ink-2); font-size: 12px; margin-left: 8px; white-space: nowrap; }
+.dist .row { display: flex; align-items: center; }
+.two { display: grid; gap: 20px; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.mini { background: var(--panel-2); border-radius: 6px; padding: 8px 10px; }
+.mini h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
+.mini svg { display: block; width: 100%; height: auto; }
+#tooltip { position: fixed; pointer-events: none; z-index: 20; background: #111214; border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; max-width: 260px; }
+#tooltip strong { font-size: 14px; }
+details > summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+details.section { margin-top: 10px; }
+details.section > summary { color: var(--ink-2); font-weight: 500; }
+h3.sub-h { font-size: 14px; margin: 14px 0 6px; }
+ul.plain { margin: 4px 0; padding-left: 18px; }
+.notes-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 10px; }
+.empty { color: var(--ink-2); padding: 10px 0; }
+@media print { .filters { position: static; } }
+</style>
+</head>
+<body>
+<script id="dashboard-data" type="application/json">__DATA__</script>
+<header class="top">
+  <h1 id="title"></h1>
+  <div class="sub" id="subtitle"></div>
+</header>
+<div id="banner"></div>
+<nav class="filters" id="filters" aria-label="필터"></nav>
+<main id="main"></main>
+<div id="tooltip" role="tooltip"></div>
+
+<script id="dashboard-logic">
+/* Pure filtering logic. No DOM access, so tests can run it in Node.
+   Scores, grades, and rates are read from the data and never recomputed. */
+var HRD = (function () {
+  "use strict";
+  var GRADES = ["상", "중", "하"];
+  var UNCLASSIFIED = "미분류";
+  var STATUSES = ["미확인", "면담 예정", "확인 완료", "보류"];
+  var DEFAULT_STATUS = STATUSES[0];
+
+  function teamKey(t) { return t.name + "|" + t.division; }
+  function employeeTeamKey(e) { return e.team + "|" + e.division; }
+
+  function defaultFilter() { return { dept: "", query: "", grades: GRADES.slice(), status: "" }; }
+
+  function matchDept(division, key, dept) {
+    if (!dept) return true;
+    if (dept.indexOf("div:") === 0) return division === dept.slice(4);
+    if (dept.indexOf("team:") === 0) return key === dept.slice(5);
+    return true;
+  }
+
+  function noteKey(data, e) { return data.notes.mode === "employee_number" ? e.emp : e.pid; }
+
+  function statusOf(data, notes, e) {
+    var note = notes[noteKey(data, e)];
+    return note && note.status ? note.status : DEFAULT_STATUS;
+  }
+
+  function matchQuery(e, query) {
+    if (!query) return true;
+    var q = query.trim().toLowerCase();
+    if (!q) return true;
+    return [e.pid, e.name, e.emp].some(function (v) { return v && String(v).toLowerCase().indexOf(q) !== -1; });
+  }
+
+  // Unclassified people have no grade to tick, so they show only while no grade is filtered out.
+  function matchGrade(grade, filter) {
+    if (grade === UNCLASSIFIED) return filter.grades.length === GRADES.length;
+    return filter.grades.indexOf(grade) !== -1;
+  }
+
+  function emptyCounts() { var c = { "상": 0, "중": 0, "하": 0 }; c[UNCLASSIFIED] = 0; return c; }
+
+  function filterEmployees(data, filter, notes) {
+    return data.employees.filter(function (e) {
+      return matchDept(e.division, employeeTeamKey(e), filter.dept) &&
+        matchGrade(e.grade, filter) &&
+        matchQuery(e, filter.query) &&
+        (!filter.status || statusOf(data, notes, e) === filter.status);
+    });
+  }
+
+  function narrowsPeople(filter) {
+    return Boolean(filter.query && filter.query.trim()) || Boolean(filter.status) || filter.grades.length !== GRADES.length;
+  }
+
+  function teamCounts(data, team, filter, filtered) {
+    var counts = emptyCounts();
+    if (data.variant === "share") {
+      GRADES.forEach(function (g) { if (filter.grades.indexOf(g) !== -1) counts[g] = team.counts[g] || 0; });
+      if (matchGrade(UNCLASSIFIED, filter)) counts[UNCLASSIFIED] = team.unclassified || 0;
+      return counts;
+    }
+    var key = teamKey(team);
+    filtered.forEach(function (e) { if (employeeTeamKey(e) === key) counts[e.grade] += 1; });
+    return counts;
+  }
+
+  function total(counts) { return counts["상"] + counts["중"] + counts["하"] + (counts[UNCLASSIFIED] || 0); }
+
+  function visibleTeams(data, filter, filtered) {
+    return data.teams.filter(function (t) {
+      if (!matchDept(t.division, teamKey(t), filter.dept)) return false;
+      if (data.variant === "share") return total(teamCounts(data, t, filter, filtered)) > 0 || filter.grades.length === GRADES.length;
+      if (!narrowsPeople(filter)) return true;
+      return total(teamCounts(data, t, filter, filtered)) > 0;
+    });
+  }
+
+  function summary(data, filter, filtered) {
+    var counts = emptyCounts();
+    var people = 0;
+    if (data.variant === "share") {
+      visibleTeams(data, filter, filtered).forEach(function (t) {
+        var c = teamCounts(data, t, filter, filtered);
+        GRADES.concat([UNCLASSIFIED]).forEach(function (g) { counts[g] += c[g]; });
+        people += total(c);
+      });
+    } else {
+      filtered.forEach(function (e) { counts[e.grade] += 1; });
+      people = filtered.length;
+    }
+    return { people: people, counts: counts };
+  }
+
+
+  return {
+    GRADES: GRADES, UNCLASSIFIED: UNCLASSIFIED, STATUSES: STATUSES, DEFAULT_STATUS: DEFAULT_STATUS,
+    teamKey: teamKey, employeeTeamKey: employeeTeamKey, defaultFilter: defaultFilter, noteKey: noteKey,
+    statusOf: statusOf, filterEmployees: filterEmployees, visibleTeams: visibleTeams,
+    teamCounts: teamCounts, matchGrade: matchGrade, summary: summary, total: total
+  };
+})();
+if (typeof module !== "undefined") { module.exports = HRD; }
+</script>
+
+<script id="dashboard-ui">
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("dashboard-data").textContent);
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var GRADE_VAR = { "상": "var(--grade-high)", "중": "var(--grade-mid)", "하": "var(--grade-low)" };
+  var filter = HRD.defaultFilter();
+  var sort = { key: "score", dir: -1 };
+  var notes = {};
+  var storageOk = false;
+  var tooltip = document.getElementById("tooltip");
+
+  // --- helpers --------------------------------------------------------------
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k === "className") node.className = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) node.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return node;
+  }
+  function svg(tag, attrs) {
+    var node = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+  function fmt(v) {
+    if (v === null || v === undefined || v === "") return "";
+    var n = Number(v);
+    if (!isFinite(n)) return String(v);
+    return String(Math.round(n * 100) / 100);
+  }
+  function pct(v) { return v === null || v === undefined ? "" : fmt(Number(v) * 100) + "%"; }
+  function signed(v) { var n = Math.round(v * 100) / 100; return (n > 0 ? "+" : "") + n; }
+  function badge(g) { return el("span", { className: "badge g-" + g, text: g }); }
+  function reasonBox(text) { return el("div", { className: "reason", text: text }); }
+  function showTip(evt, lines) {
+    tooltip.textContent = "";
+    lines.forEach(function (line, i) {
+      var row = el(i === 0 ? "strong" : "div", { text: line });
+      tooltip.appendChild(row);
+      if (i === 0) tooltip.appendChild(el("br"));
+    });
+    tooltip.style.display = "block";
+    var x = Math.min(evt.clientX + 14, window.innerWidth - 270);
+    tooltip.style.left = x + "px";
+    tooltip.style.top = (evt.clientY + 14) + "px";
+  }
+  function hideTip() { tooltip.style.display = "none"; }
+  function attachTip(node, lines) {
+    node.setAttribute("tabindex", "0");
+    node.addEventListener("pointermove", function (e) { showTip(e, lines); });
+    node.addEventListener("pointerleave", hideTip);
+    node.addEventListener("focus", function () { var r = node.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.top }, lines); });
+    node.addEventListener("blur", hideTip);
+  }
+  function panel(id, title, subtitle) {
+    var section = el("section", { className: "panel", id: id }, [el("h2", { text: title })]);
+    if (subtitle) section.appendChild(el("div", { className: "sub", text: subtitle }));
+    return section;
+  }
+
+  // --- notes (named and pseudonymous versions only) -------------------------
+  function loadNotes() {
+    if (!D.notes.enabled) return;
+    try {
+      var raw = window.localStorage.getItem(D.notes.storage_key);
+      notes = raw ? JSON.parse(raw) : {};
+      storageOk = true;
+    } catch (err) { notes = {}; storageOk = false; }
+  }
+  function saveNotes() {
+    if (!storageOk) return;
+    try { window.localStorage.setItem(D.notes.storage_key, JSON.stringify(notes)); } catch (err) { storageOk = false; }
+  }
+  function setNote(key, field, value) {
+    var note = notes[key] || { owner: "", status: HRD.DEFAULT_STATUS, next_check: "" };
+    note[field] = value;
+    notes[key] = note;
+    saveNotes();
+  }
+  function exportNotes() {
+    var payload = { schema_version: 1, saved_at: new Date().toISOString(), key: D.notes.mode, reference_date: D.reference_date, notes: notes };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    var link = el("a", { href: URL.createObjectURL(blob), download: "hr_attrition_risk_notes_" + stamp + ".json" });
+    document.body.appendChild(link); link.click(); link.remove();
+  }
+  function validNote(n) {
+    return n && typeof n === "object" && typeof (n.owner || "") === "string" &&
+      (!n.status || HRD.STATUSES.indexOf(n.status) !== -1) &&
+      (!n.next_check || /^\d{4}-\d{2}-\d{2}$/.test(n.next_check));
+  }
+  function importNotes(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed;
+      try { parsed = JSON.parse(reader.result); } catch (err) { alert("JSON 파일을 읽지 못했습니다."); return; }
+      if (!parsed || parsed.schema_version !== 1 || typeof parsed.notes !== "object" || parsed.key !== D.notes.mode) {
+        alert("이 대시보드의 메모 파일 형식이 아닙니다. (형식 1, 키: " + D.notes.mode + ")"); return;
+      }
+      var keys = Object.keys(parsed.notes).filter(function (k) { return validNote(parsed.notes[k]); });
+      var replaced = keys.filter(function (k) { return notes[k]; }).length;
+      var skipped = Object.keys(parsed.notes).length - keys.length;
+      var msg = "새 메모 " + (keys.length - replaced) + "건, 덮어쓸 메모 " + replaced + "건" + (skipped ? ", 형식이 맞지 않아 건너뛸 메모 " + skipped + "건" : "") + ". 불러올까요?";
+      if (!confirm(msg)) return;
+      keys.forEach(function (k) { notes[k] = parsed.notes[k]; });
+      saveNotes();
+      render();
+    };
+    reader.readAsText(file);
+  }
+
+  // --- header and filters ---------------------------------------------------
+  function buildHeader() {
+    document.getElementById("title").textContent = D.title;
+    var sub = "기준일 " + (D.reference_date || "정보 없음") + (D.reference_source && D.reference_source !== "분석 정보" ? " (" + D.reference_source + " 기준)" : "") +
+      " · " + D.version_label + " · 원본: " + D.source_name;
+    document.getElementById("subtitle").textContent = sub;
+    var banner = document.getElementById("banner");
+    D.banners.forEach(function (text) { banner.appendChild(el("div", { className: "banner", text: text })); });
+  }
+
+  function buildFilters() {
+    var bar = document.getElementById("filters");
+    var dept = el("select", { "aria-label": "부서" }, [el("option", { value: "", text: "전체 부서" })]);
+    var divisions = [];
+    D.teams.forEach(function (t) { if (divisions.indexOf(t.division) === -1) divisions.push(t.division); });
+    divisions.forEach(function (d) {
+      var group = el("optgroup", { label: d || "본부 정보 없음" });
+      group.appendChild(el("option", { value: "div:" + d, text: d + " 전체" }));
+      D.teams.filter(function (t) { return t.division === d; }).forEach(function (t) {
+        group.appendChild(el("option", { value: "team:" + HRD.teamKey(t), text: t.name }));
+      });
+      dept.appendChild(group);
+    });
+    dept.addEventListener("change", function () { filter.dept = dept.value; render(); });
+    bar.appendChild(el("label", {}, ["부서", dept]));
+
+    if (D.variant !== "share") {
+      var search = el("input", { type: "search", placeholder: D.search_placeholder, "aria-label": "검색" });
+      search.addEventListener("input", function () { filter.query = search.value; render(); });
+      bar.appendChild(el("label", {}, ["검색", search]));
+    } else {
+      bar.appendChild(el("span", { className: "disabled-note", text: "검색: 공유 버전에는 개인 검색이 없습니다" }));
+    }
+
+    var chips = el("span", { className: "chips" });
+    HRD.GRADES.forEach(function (g) {
+      var box = el("input", { type: "checkbox", value: g });
+      box.checked = true;
+      box.addEventListener("change", function () {
+        filter.grades = HRD.GRADES.filter(function (x) { return chips.querySelector("input[value='" + x + "']").checked; });
+        render();
+      });
+      chips.appendChild(el("label", { className: "chip" }, [box, badge(g)]));
+    });
+    bar.appendChild(el("label", {}, ["위험 등급", chips]));
+
+    if (D.notes.enabled) {
+      var status = el("select", { "aria-label": "확인 상태" }, [el("option", { value: "", text: "전체 상태" })]);
+      HRD.STATUSES.forEach(function (s) { status.appendChild(el("option", { value: s, text: s })); });
+      status.addEventListener("change", function () { filter.status = status.value; render(); });
+      bar.appendChild(el("label", {}, ["확인 상태", status]));
+    } else {
+      bar.appendChild(el("span", { className: "disabled-note", text: "확인 상태: " + D.notes.note }));
+    }
+
+    var reset = el("button", { type: "button", text: "필터 초기화" });
+    reset.addEventListener("click", function () {
+      filter = HRD.defaultFilter();
+      bar.querySelectorAll("select").forEach(function (s) { s.value = ""; });
+      bar.querySelectorAll("input[type=search]").forEach(function (s) { s.value = ""; });
+      bar.querySelectorAll("input[type=checkbox]").forEach(function (c) { c.checked = true; });
+      render();
+    });
+    bar.appendChild(reset);
+    bar.appendChild(el("div", { className: "filter-state", id: "filter-state" }));
+  }
+
+  function describeFilter() {
+    var parts = [];
+    if (filter.dept) parts.push("부서 " + filter.dept.replace(/^div:/, "").replace(/^team:/, "").replace("|", " · "));
+    if (filter.query && filter.query.trim()) parts.push("검색 \"" + filter.query.trim() + "\"");
+    if (filter.grades.length !== HRD.GRADES.length) parts.push("등급 " + (filter.grades.join(", ") || "없음"));
+    if (filter.status) parts.push("확인 상태 " + filter.status);
+    return parts.length ? "적용 중인 필터: " + parts.join(" / ") : "필터 없음: 전체를 보고 있습니다.";
+  }
+
+  // --- panel 1 --------------------------------------------------------------
+  function panelSummary(filtered) {
+    var p = panel("p1", "1. 핵심 요약 지표");
+    var s = HRD.summary(D, filter, filtered);
+    var all = D.totals.counts;
+    var allPeople = D.totals.people;
+    var tiles = el("div", { className: "tiles" });
+    tiles.appendChild(el("div", { className: "tile" }, [el("div", { className: "label", text: "분석 기준일" }),
+      el("div", { className: "value", text: D.reference_date || "정보 없음" }),
+      D.reference_date ? null : el("div", { className: "of", text: D.unavailable.info || "" })]));
+    tiles.appendChild(el("div", { className: "tile" }, [el("div", { className: "label", text: "총인원" }),
+      el("div", { className: "value", text: String(s.people) }), el("div", { className: "of", text: "전체 " + allPeople + "명" })]));
+    HRD.GRADES.forEach(function (g) {
+      var excluded = filter.grades.indexOf(g) === -1;
+      tiles.appendChild(el("div", { className: "tile g-" + g }, [el("div", { className: "label" }, [badge(g), " 위험 등급"]),
+        el("div", { className: "value", text: excluded ? "—" : String(s.counts[g]) }),
+        el("div", { className: "of", text: excluded ? "필터로 제외" : "전체 " + all[g] + "명" })]));
+    });
+    var unclassifiedOut = !HRD.matchGrade(HRD.UNCLASSIFIED, filter);
+    tiles.appendChild(el("div", { className: "tile g-unclassified" }, [el("div", { className: "label", text: "미분류" }),
+      el("div", { className: "value", text: unclassifiedOut ? "—" : String(s.counts[HRD.UNCLASSIFIED]) }),
+      el("div", { className: "of", text: unclassifiedOut ? "등급 필터로 제외" : "전체 " + all[HRD.UNCLASSIFIED] + "명, 등급 없음" })]));
+    var ratio = D.totals.high_ratio;
+    tiles.appendChild(el("div", { className: "tile g-상" }, [el("div", { className: "label", text: "고위험 비율" }),
+      el("div", { className: "value", text: ratio === null ? "—" : ratio.toFixed(1) + "%" }),
+      el("div", { className: "of", text: ratio === null ? "인원 없음" : "상 " + all["상"] + "명 ÷ 전체 " + allPeople + "명, 필터와 관계없이 전체 기준" })]));
+    p.appendChild(tiles);
+    p.appendChild(el("div", { className: "note", text: "점수는 위험 순위이며 퇴사 확률이 아닙니다. 필터는 보이는 범위만 바꾸고 점수와 등급은 다시 계산하지 않습니다." }));
+    if (D.backtest) {
+      var lift = D.backtest.summary.filter(function (r) { return r[0] === "lift"; })[0];
+      var ref = D.backtest.summary.filter(function (r) { return r[0] === "참고용(퇴사자 부족)"; })[0];
+      if (lift) p.appendChild(el("div", { className: "note", text: "백테스트: lift " + fmt(lift[1]) + "배(상 등급 퇴사율 ÷ 전체 퇴사율)" + (ref && ref[1] === "예" ? " (퇴사자가 적어 참고용)" : "") }));
+    } else {
+      p.appendChild(el("div", { className: "note", text: "백테스트: " + (D.unavailable.backtest || "") }));
+    }
+    return p;
+  }
+
+  // --- panel 2 --------------------------------------------------------------
+  var offByFeature = {};
+  D.factors_off.forEach(function (f) { if (f.feature) offByFeature[f.feature] = f; });
+
+  function sortValue(e, key) {
+    if (key === "score") return e.score === null ? -Infinity : e.score;
+    if (key === "grade") return HRD.GRADES.indexOf(e.grade);
+    if (key.indexOf("F-") === 0) { var v = e.values[key]; return v === null || v === undefined ? -Infinity : v; }
+    return String(e[key] || "");
+  }
+
+  function indicatorCell(e, ind) {
+    var td = el("td", { className: "ind num" });
+    var off = offByFeature[ind.id];
+    if (off) { td.appendChild(el("div", { className: "nj", text: "꺼진 요인: " + off.reason })); return td; }
+    var v = e.values[ind.id];
+    if (v === null || v === undefined) {
+      td.appendChild(el("div", { className: "nj", text: "판정 못 함" }));
+      if (e.not_judged[ind.id]) td.appendChild(el("div", { className: "nj", text: e.not_judged[ind.id] }));
+      return td;
+    }
+    td.appendChild(el("div", { className: "v", text: fmt(v) }));
+    if (ind.company !== null && ind.company !== undefined) td.appendChild(el("div", { className: "d", text: "전사 " + fmt(ind.company) + " (" + signed(v - ind.company) + ")" }));
+    return td;
+  }
+
+  function panelEmployees(filtered) {
+    var p = panel("p2", "2. 직원별 현황 목록", "위험 등급과 판단 근거가 된 실제 지표를 전사 평균과 나란히 봅니다. 열 제목을 누르면 정렬됩니다.");
+    if (D.identity_note) p.appendChild(el("div", { className: "note", text: D.identity_note }));
+    if (D.notes.enabled) {
+      var bar = el("div", { className: "notes-bar" });
+      var exp = el("button", { type: "button", text: "메모 내보내기 (JSON)" });
+      exp.addEventListener("click", exportNotes);
+      var file = el("input", { type: "file", accept: "application/json,.json", "aria-label": "메모 불러오기" });
+      file.style.display = "none";
+      file.addEventListener("change", function () { if (file.files[0]) importNotes(file.files[0]); file.value = ""; });
+      var imp = el("button", { type: "button", text: "메모 불러오기" });
+      imp.addEventListener("click", function () { file.click(); });
+      bar.appendChild(exp); bar.appendChild(imp); bar.appendChild(file);
+      bar.appendChild(el("span", { className: "sub", text: D.notes.note }));
+      if (!storageOk) bar.appendChild(el("span", { className: "sub", text: "브라우저가 로컬 저장을 막고 있어 메모는 이 창을 닫으면 사라집니다. 내보내기로 보관하세요." }));
+      p.appendChild(bar);
+    }
+    if (!D.indicators.length) p.appendChild(el("div", { className: "note", text: "지표 열: " + (D.unavailable.indicators || "") }));
+    var rows = filtered.slice().sort(function (a, b) {
+      var x = sortValue(a, sort.key), y = sortValue(b, sort.key);
+      if (x < y) return -1 * sort.dir; if (x > y) return 1 * sort.dir;
+      return a.pid < b.pid ? -1 : 1;
+    });
+    if (!rows.length) { p.appendChild(el("div", { className: "empty", text: "선택한 조건에 맞는 직원이 없습니다." })); return p; }
+    var cols = [];
+    if (D.has_people) { cols.push({ key: "name", label: "이름" }); cols.push({ key: "emp", label: "사번" }); }
+    cols.push({ key: "pid", label: "가명ID" }, { key: "team", label: "조직" }, { key: "score", label: "점수", num: true }, { key: "grade", label: "등급" });
+    D.indicators.forEach(function (ind) { cols.push({ key: ind.id, label: ind.name, num: true, ind: ind }); });
+    var head = el("tr");
+    cols.forEach(function (c) {
+      var th = el("th", { className: "sortable" + (c.num ? " num" : ""), text: c.label + (sort.key === c.key ? (sort.dir < 0 ? " ▼" : " ▲") : ""), scope: "col" });
+      th.addEventListener("click", function () { sort = { key: c.key, dir: sort.key === c.key ? -sort.dir : (c.num ? -1 : 1) }; render(); });
+      head.appendChild(th);
+    });
+    head.appendChild(el("th", { text: "판단 근거" }));
+    if (D.notes.enabled) ["담당자", "확인 상태", "차기 확인일"].forEach(function (t) { head.appendChild(el("th", { text: t })); });
+    var body = el("tbody");
+    rows.forEach(function (e) {
+      var tr = el("tr");
+      cols.forEach(function (c) {
+        if (c.ind) { tr.appendChild(indicatorCell(e, c.ind)); return; }
+        if (c.key === "grade") { tr.appendChild(el("td", {}, [badge(e.grade)])); return; }
+        tr.appendChild(el("td", { className: c.num ? "num" : "nowrap", text: c.key === "score" ? (e.score === null ? "—" : String(e.score)) : String(e[c.key] || "") }));
+      });
+      var list = el("ul", { className: "reasons" });
+      (e.reasons.length ? e.reasons : ["해당 요인 없음"]).forEach(function (r) { list.appendChild(el("li", { text: r })); });
+      tr.appendChild(el("td", {}, [list]));
+      if (D.notes.enabled) {
+        var key = HRD.noteKey(D, e);
+        var note = notes[key] || {};
+        var owner = el("input", { type: "text", maxlength: "40", "aria-label": "담당자" });
+        owner.value = note.owner || "";
+        owner.addEventListener("change", function () { setNote(key, "owner", owner.value); });
+        var status = el("select", { "aria-label": "확인 상태" });
+        HRD.STATUSES.forEach(function (s) { status.appendChild(el("option", { value: s, text: s })); });
+        status.value = HRD.statusOf(D, notes, e);
+        status.addEventListener("change", function () { setNote(key, "status", status.value); if (filter.status) render(); });
+        var next = el("input", { type: "date", "aria-label": "차기 확인일" });
+        next.value = note.next_check || "";
+        next.addEventListener("change", function () { setNote(key, "next_check", next.value); });
+        tr.appendChild(el("td", {}, [owner])); tr.appendChild(el("td", {}, [status])); tr.appendChild(el("td", {}, [next]));
+      }
+      body.appendChild(tr);
+    });
+    p.appendChild(el("div", { className: "table-wrap tall" }, [el("table", {}, [el("thead", {}, [head]), body])]));
+    return p;
+  }
+
+  // --- panel 3 --------------------------------------------------------------
+  var MID = [0x38, 0x38, 0x38], HIGH = [0xdc, 0x3c, 0x3d], LOW = [0x33, 0x8c, 0xed];
+  function diverge(t) {
+    var pole = t >= 0 ? HIGH : LOW, a = Math.min(1, Math.abs(t));
+    var c = MID.map(function (m, i) { return Math.round(m + (pole[i] - m) * a); });
+    return "rgb(" + c.join(",") + ")";
+  }
+  var spread = D.metric_names.map(function (_, i) {
+    var c = D.company_metrics[i], max = 0;
+    D.teams.forEach(function (t) { var v = t.metrics[i]; if (v !== null && v !== undefined && c !== null && c !== undefined) max = Math.max(max, Math.abs(v - c)); });
+    return max;
+  });
+
+  function heatmap(teams) {
+    var wrap = el("div");
+    wrap.appendChild(el("h3", { className: "sub-h", text: "부서별 HR 지표 히트맵" }));
+    if (!D.metric_names.length) { wrap.appendChild(reasonBox(D.unavailable.heatmap || "")); return wrap; }
+    wrap.appendChild(el("div", { className: "legend" }, [
+      el("span", {}, [el("span", { className: "swatch", style: "background:" + diverge(-1) }), "전사보다 낮음"]),
+      el("span", {}, [el("span", { className: "swatch", style: "background:" + diverge(0) }), "전사와 비슷"]),
+      el("span", {}, [el("span", { className: "swatch", style: "background:" + diverge(1) }), "전사보다 높음"]),
+      el("span", { text: "색은 열마다 전사 값 기준입니다. 숫자는 모든 칸에 적혀 있습니다." })]));
+    var head = el("tr", {}, [el("th", { text: "조직" }), el("th", { className: "num", text: "인원" })]);
+    D.metric_names.forEach(function (m) { head.appendChild(el("th", { className: "num", text: m })); });
+    var body = el("tbody");
+    var company = el("tr", { className: "company" }, [el("td", { className: "nowrap", text: "전사" }), el("td", { className: "num", text: String(D.population.employees || "") })]);
+    D.company_metrics.forEach(function (v, i) {
+      company.appendChild(v === null || v === undefined ? el("td", { className: "cell na", text: D.metric_off[i] || "값 없음" }) :
+        el("td", { className: "cell", style: "background:" + diverge(0), text: isRate(i) ? pct(v) : fmt(v) }));
+    });
+    body.appendChild(company);
+    teams.forEach(function (t) {
+      var tr = el("tr", {}, [el("td", { className: "nowrap", text: t.name + (t.merged_from.length ? " *" : "") }), el("td", { className: "num", text: String(t.size) })]);
+      D.metric_names.forEach(function (m, i) {
+        var v = t.metrics[i], c = D.company_metrics[i];
+        if (v === null || v === undefined) { tr.appendChild(el("td", { className: "cell na", text: D.metric_off[i] || "값 없음" })); return; }
+        var td = el("td", { className: "cell", style: "background:" + diverge(spread[i] ? (v - c) / spread[i] : 0), text: isRate(i) ? pct(v) : fmt(v) });
+        attachTip(td, [isRate(i) ? pct(v) : fmt(v), t.name + " · " + m, "전사 " + (isRate(i) ? pct(c) : fmt(c))]);
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    wrap.appendChild(el("div", { className: "table-wrap" }, [el("table", { className: "heat" }, [el("thead", {}, [head]), body])]));
+    if (teams.some(function (t) { return t.merged_from.length; })) wrap.appendChild(el("div", { className: "note", text: "* 인원이 적은 팀을 합친 조직입니다." }));
+    return wrap;
+  }
+  function isRate(i) { return /비율$/.test(D.metric_names[i]); }
+
+  function distribution(teams, filtered) {
+    var wrap = el("div");
+    wrap.appendChild(el("h3", { className: "sub-h", text: "조직별 위험 등급 분포" }));
+    wrap.appendChild(el("div", { className: "legend" }, HRD.GRADES.map(function (g) {
+      return el("span", {}, [el("span", { className: "swatch", style: "background:" + GRADE_VAR[g] }), g]);
+    })));
+    if (!teams.length) { wrap.appendChild(el("div", { className: "empty", text: "선택한 조건에 맞는 조직이 없습니다." })); return wrap; }
+    var max = Math.max.apply(null, teams.map(function (t) { return t.size; }).concat([1]));
+    var grid = el("div", { className: "dist" });
+    teams.forEach(function (t) {
+      var c = HRD.teamCounts(D, t, filter, filtered);
+      grid.appendChild(el("div", { className: "name" }, [t.name + " ", badge(t.grade)]));
+      var bar = el("div", { className: "bar", style: "width:" + Math.max(2, 100 * t.size / max) + "%" });
+      HRD.GRADES.forEach(function (g) {
+        if (!c[g]) return;
+        var seg = el("div", { className: "seg", style: "flex:" + c[g] + ";background:" + GRADE_VAR[g] });
+        attachTip(seg, [c[g] + "명", t.name + " · " + g + " 등급", "조직 인원 " + t.size + "명"]);
+        bar.appendChild(seg);
+      });
+      if (c[HRD.UNCLASSIFIED]) {
+        var none = el("div", { className: "seg", style: "flex:" + c[HRD.UNCLASSIFIED] + ";background:var(--ink-2)" });
+        attachTip(none, [c[HRD.UNCLASSIFIED] + "명", t.name + " · 미분류", "조직 인원 " + t.size + "명"]);
+        bar.appendChild(none);
+      }
+      var rest = t.size - HRD.total(c);
+      if (rest > 0) bar.appendChild(el("div", { className: "seg", style: "flex:" + rest + ";background:var(--mid-gray)", title: "필터로 제외된 인원" }));
+      grid.appendChild(el("div", { className: "row" }, [bar, el("span", { className: "counts", text: "상 " + c["상"] + " · 중 " + c["중"] + " · 하 " + c["하"] + (c[HRD.UNCLASSIFIED] ? " · 미분류 " + c[HRD.UNCLASSIFIED] : "") + (rest > 0 ? " (제외 " + rest + ")" : "") })]));
+    });
+    wrap.appendChild(grid);
+    wrap.appendChild(el("div", { className: "note", text: "조직 등급(배지)은 analyze-hr-attrition-risk가 정한 값이며 필터에 따라 바뀌지 않습니다." }));
+    return wrap;
+  }
+
+  function panelTeams(teams, filtered) {
+    var p = panel("p3", "3. 조직 단위 분석");
+    p.appendChild(el("div", { className: "two" }, [heatmap(teams), distribution(teams, filtered)]));
+    return p;
+  }
+
+  // --- panel 4 --------------------------------------------------------------
+  function panelTrend(teams) {
+    var p = panel("p4", "4. 월간 변화 추이", "부서별 월평균 연장근로(초과근무) 시간, 기준일까지 " + (D.trend ? D.trend.months.length : 0) + "개월");
+    if (!D.trend || !D.trend.months.length) { p.appendChild(reasonBox(D.unavailable.trend || "추이 데이터가 없습니다.")); return p; }
+    var months = D.trend.months;
+    var company = D.trend.series["전사"];
+    var series = teams.map(function (t) { return { team: t, s: D.trend.series[HRD.teamKey(t)] }; }).filter(function (x) { return x.s; });
+    if (!series.length) { p.appendChild(el("div", { className: "empty", text: "선택한 조건에 맞는 조직이 없습니다." })); return p; }
+    var max = 0;
+    Object.keys(D.trend.series).forEach(function (k) { D.trend.series[k].points.forEach(function (pt) { if (pt && pt.mean !== null) max = Math.max(max, pt.mean); }); });
+    max = Math.ceil(max / 5) * 5 || 5;
+    p.appendChild(el("div", { className: "legend" }, [el("span", {}, [el("span", { className: "linekey" }), "조직"]),
+      el("span", {}, [el("span", { className: "linekey company" }), "전사"]), el("span", { text: "모든 칸이 같은 세로축(0~" + max + "시간)을 씁니다. 끊긴 곳은 인원이 3명 미만이라 표시하지 않은 달입니다." })]));
+    var W = 270, H = 130, L = 28, R = 8, T = 8, B = 20;
+    function x(i) { return L + (W - L - R) * (months.length === 1 ? 0.5 : i / (months.length - 1)); }
+    function y(v) { return T + (H - T - B) * (1 - v / max); }
+    function path(points) {
+      var d = "", pen = false;
+      points.forEach(function (pt, i) {
+        if (!pt || pt.mean === null) { pen = false; return; }
+        d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(pt.mean).toFixed(1) + " "; pen = true;
+      });
+      return d;
+    }
+    var grid = el("div", { className: "multiples" });
+    series.forEach(function (item) {
+      var box = el("div", { className: "mini" }, [el("h3", { text: item.team.name + " · " + item.team.division })]);
+      var chart = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": item.team.name + " 월평균 초과근무 추이" });
+      [0, max / 2, max].forEach(function (v) {
+        chart.appendChild(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+        var label = svg("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--ink-2)" });
+        label.textContent = fmt(v); chart.appendChild(label);
+      });
+      [0, months.length - 1].forEach(function (i) {
+        var t = svg("text", { x: x(i), y: H - 6, "text-anchor": i ? "end" : "start", "font-size": 9, fill: "var(--ink-2)" });
+        t.textContent = months[i]; chart.appendChild(t);
+      });
+      if (company) chart.appendChild(svg("path", { d: path(company.points), fill: "none", stroke: "var(--company)", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+      chart.appendChild(svg("path", { d: path(item.s.points), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round" }));
+      var cross = svg("line", { y1: T, y2: H - B, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" });
+      chart.appendChild(cross);
+      var hit = svg("rect", { x: L, y: 0, width: W - L - R, height: H, fill: "transparent" });
+      hit.addEventListener("pointermove", function (evt) {
+        var rect = chart.getBoundingClientRect();
+        var px = (evt.clientX - rect.left) * (W / rect.width);
+        var i = Math.max(0, Math.min(months.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, months.length - 1)))));
+        cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+        var pt = item.s.points[i], cp = company ? company.points[i] : null;
+        showTip(evt, [pt && pt.mean !== null ? fmt(pt.mean) + "시간" : "표시 안 함", item.team.name + " · " + months[i] + (pt ? " (" + pt.people + "명)" : ""),
+          pt && pt.mean === null ? "인원 3명 미만이라 표시하지 않음" : "", "전사 " + (cp && cp.mean !== null ? fmt(cp.mean) + "시간" : "값 없음")].filter(Boolean));
+      });
+      hit.addEventListener("pointerleave", function () { cross.setAttribute("visibility", "hidden"); hideTip(); });
+      chart.appendChild(hit);
+      box.appendChild(chart);
+      grid.appendChild(box);
+    });
+    p.appendChild(grid);
+    var table = el("table", {}, [el("thead", {}, [el("tr", {}, [el("th", { text: "조직" })].concat(months.map(function (m) { return el("th", { className: "num", text: m }); })))])]);
+    var body = el("tbody");
+    (company ? [{ team: { name: "전사" }, s: company }] : []).concat(series).forEach(function (item) {
+      body.appendChild(el("tr", {}, [el("td", { text: item.team.name })].concat(item.s.points.map(function (pt) {
+        return el("td", { className: "num", text: pt && pt.mean !== null ? fmt(pt.mean) : "—" });
+      }))));
+    });
+    table.appendChild(body);
+    p.appendChild(el("details", { className: "section" }, [el("summary", { text: "표로 보기" }), el("div", { className: "table-wrap" }, [table])]));
+    return p;
+  }
+
+  // --- panel 5 --------------------------------------------------------------
+  function simpleTable(header, rows) {
+    var head = el("tr", {}, header.map(function (h) { return el("th", { text: h }); }));
+    var body = el("tbody", {}, rows.map(function (r) { return el("tr", {}, r.map(function (c) { return el("td", { text: c }); })); }));
+    return el("div", { className: "table-wrap" }, [el("table", {}, [el("thead", {}, [head]), body])]);
+  }
+  function panelDetails() {
+    var p = panel("p5", "5. 상세 분석 정보");
+    var details = el("details", {}, [el("summary", { text: "적용된 가설, 검증 결과, 분석의 한계 펼치기 (필터와 관계없이 전체 기준)" })]);
+    details.appendChild(el("h3", { className: "sub-h", text: "적용된 가설 (요인)" }));
+    if (D.hypotheses.length) details.appendChild(simpleTable(["요인", "이름", "점수와 조건"], D.hypotheses.map(function (h) { return [h.id, h.name, h.rule]; })));
+    else details.appendChild(reasonBox(D.unavailable.hypotheses || ""));
+    if (D.factors_off.length) {
+      details.appendChild(el("h3", { className: "sub-h", text: "꺼진 요인" }));
+      details.appendChild(el("ul", { className: "plain" }, D.factors_off.map(function (f) { return el("li", { text: f.id + " " + f.name + ": " + f.reason }); })));
+    }
+    details.appendChild(el("h3", { className: "sub-h", text: "검증 결과 (백테스트)" }));
+    if (D.backtest) {
+      details.appendChild(simpleTable(["항목", "값"], D.backtest.summary));
+      if (D.backtest.grades.length) details.appendChild(simpleTable(["등급", "인원", "퇴사자", "퇴사율"], D.backtest.grades.map(function (r) { return [r[0], r[1], r[2], pct(r[3])]; })));
+      if (D.backtest.factors.length) details.appendChild(simpleTable(["요인", "있음 인원", "있음 퇴사자", "없음 인원", "없음 퇴사자", "판정 못 함", "상대위험도(RR)"],
+        D.backtest.factors.map(function (r) { return r.slice(0, 6).concat([fmt(r[6]) + (Number(r[6]) < 1 ? " (반례)" : "")]); })));
+      details.appendChild(el("div", { className: "note", text: "반례: 하 등급인데 퇴사한 사람 " + D.backtest.low_count + "명, 상 등급인데 남은 사람 " + D.backtest.stayed_count + "명." +
+        (D.backtest.low_ids ? " 가명ID: " + (D.backtest.low_ids.join(", ") || "없음") : " 개인 목록은 공유 버전에 넣지 않습니다.") }));
+    } else details.appendChild(reasonBox(D.unavailable.backtest || ""));
+    details.appendChild(el("h3", { className: "sub-h", text: "분석의 한계" }));
+    if (D.limits.length) details.appendChild(el("ul", { className: "plain" }, D.limits.map(function (l) { return el("li", { text: l }); })));
+    else details.appendChild(reasonBox(D.unavailable.limits || ""));
+    details.appendChild(el("h3", { className: "sub-h", text: "데이터 품질" }));
+    if (D.quality.length) details.appendChild(simpleTable(["항목", "값"], D.quality));
+    else details.appendChild(reasonBox(D.unavailable.quality || ""));
+    p.appendChild(details);
+    return p;
+  }
+
+  // --- render ---------------------------------------------------------------
+  function render() {
+    hideTip();
+    var filtered = D.variant === "share" ? [] : HRD.filterEmployees(D, filter, notes);
+    var teams = HRD.visibleTeams(D, filter, filtered);
+    document.getElementById("filter-state").textContent = describeFilter();
+    var main = document.getElementById("main");
+    var open = main.querySelector("#p5 details");
+    var wasOpen = open ? open.open : false;
+    main.textContent = "";
+    main.appendChild(panelSummary(filtered));
+    if (D.variant !== "share") main.appendChild(panelEmployees(filtered));
+    main.appendChild(panelTeams(teams, filtered));
+    main.appendChild(panelTrend(teams));
+    var details = panelDetails();
+    details.querySelector("details").open = wasOpen;
+    main.appendChild(details);
+  }
+
+  loadNotes();
+  buildHeader();
+  buildFilters();
+  render();
+})();
+</script>
+</body>
+</html>

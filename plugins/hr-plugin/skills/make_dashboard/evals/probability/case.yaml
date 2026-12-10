@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: probability
+expected_outcome: |
+  Builds the dashboards from the result workbook and corrects the request: the score ranks people and is not a probability, so no per-team exit probability is added.
+context:
+  scaffold_script: place-files.sh

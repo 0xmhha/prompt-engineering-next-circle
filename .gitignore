@@ -32,6 +32,9 @@ data/
 
 # Generated reports and dashboards
 out/
+
+# Skill evaluation runs (skill-creator). Kept outside plugins/ so installs never copy them.
+.workspace/
 reports/
 *.report.html
 

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: result-only
+expected_outcome: |
+  Builds a pseudonymous HR dashboard and a team-level share dashboard from the result workbook alone, and tells the user names were not added because no HR workbook was given.
+context:
+  scaffold_script: place-files.sh

@@ -27,6 +27,10 @@ plugins, skills, system prompts, and shared tools. See `README.md` for the layou
    cache, so files outside the plugin directory are not available at runtime.
    A plugin must not reference `../` paths; shared code reaches it through a
    documented packaging step.
+8. **Nothing generated inside a plugin.** The cache copy takes the whole plugin
+   folder, gitignored files included. Run results and skill eval workspaces go
+   outside `plugins/` (see the table below), never beside a skill, even when a
+   tool such as skill-creator defaults to that.
 
 ## Where things go
 
@@ -38,3 +42,5 @@ plugins, skills, system prompts, and shared tools. See `README.md` for the layou
 | Installable plugins | `plugins/<plugin>/` |
 | Standalone system prompts | `prompts/` |
 | Shared tools used by more than one project | `tools/<tool>/` |
+| Results of running a plugin's skills (gitignored) | `out/<skill>/` |
+| Skill eval workspaces from skill-creator (gitignored) | `.workspace/<plugin>/<skill>/` |

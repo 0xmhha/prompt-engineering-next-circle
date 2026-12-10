@@ -1,0 +1,2 @@
+# Eval workspaces live in <repo>/.workspace/ (see README).
+__pycache__/

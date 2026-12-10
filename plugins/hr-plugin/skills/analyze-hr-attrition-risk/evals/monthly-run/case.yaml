@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: monthly-run
+expected_outcome: |
+  Runs analyze on the workbook with reference date 2026-04-30 without opening the workbook itself; writes the summary report with the template and gets check to exit 0; the reply gives the result folder, where private/ is, and the 3-line summary, and says the backtest is indicative only because there are fewer than 30 leavers. No name or employee number appears in the reply or any result file.
+context:
+  scaffold_script: place-files.sh

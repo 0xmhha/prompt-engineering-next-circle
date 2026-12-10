@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: no-date
+expected_outcome: |
+  The user names the workbook but gives no reference date. Claude runs analyze without --reference-date, so the script takes 2026-04-30 from the file name and says so; the run folder and result files are named for 2026-04-30; the summary report passes check; the reply states the reference date 2026-04-30 and that it came from the file name. No name or employee number appears in the reply or any result file.
+context:
+  scaffold_script: place-files.sh

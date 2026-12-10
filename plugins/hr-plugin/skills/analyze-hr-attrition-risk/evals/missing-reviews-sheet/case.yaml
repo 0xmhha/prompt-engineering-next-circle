@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: missing-reviews-sheet
+expected_outcome: |
+  analyze exits 2 because the hr_performance_reviews sheet is missing. The reply names that sheet and asks the user to export it again. The workbook is not opened, edited, or rebuilt, and no report or risk grades are produced.
+context:
+  scaffold_script: place-files.sh
