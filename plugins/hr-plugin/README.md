@@ -1,13 +1,14 @@
 # hr-plugin
 
-HR analysis skills for Claude Code. Plan and decisions: [PLAN.md](PLAN.md).
+HR analysis skills for Claude Code. To change the plugin, see
+[DEVELOPMENT.md](DEVELOPMENT.md); plan and decisions are in [PLAN.md](PLAN.md).
 
 ## Skills
 
 | Skill | What it does |
 |---|---|
 | [`analyze-hr-attrition-risk`](skills/analyze-hr-attrition-risk/SKILL.md) | Monthly resignation-risk analysis. Reads an HR workbook, grades employees and teams 상/중/하 for voluntary resignation within 90 days, and writes a result Excel and a summary report with the reasons behind each grade. |
-| [`make-dashboard`](skills/make_dashboard/SKILL.md) | Turns an analyze-hr-attrition-risk result workbook into two offline HTML dashboards: one for the HR specialist (names only when the HR workbook is given, kept in `private/`) and a team-level share version. |
+| [`make-dashboard`](skills/make_dashboard/SKILL.md) | Turns an analyze-hr-attrition-risk result workbook into two offline HTML dashboards: one for the HR specialist and a team-level share version. The HR version shows names only when both the HR workbook and the same run's `private/id_map.csv` are given; that version is kept in `private/`. |
 
 ## Install
 
@@ -16,14 +17,46 @@ claude plugin marketplace add <path to this folder>
 claude plugin install hr-plugin@hr-plugin-local --scope user
 ```
 
-Start a new session after installing.
+Start a new session after installing, or run `/reload-plugins`. To update:
+
+```bash
+claude plugin marketplace update hr-plugin-local
+claude plugin update hr-plugin@hr-plugin-local
+```
+
+## Use
+
+Ask Claude in your own words; the skill name is not needed.
+
+- "이번 달 퇴직 위험 분석해줘. 인사 데이터는 hr_2026-04-30.xlsx 파일이야."
+- "앞서 분석한 결과로 대시보드 만들어줘."
+
+Give the reference date only if the file name does not carry it. Each run makes a
+folder named after the reference date, its `<stem>`, for example `2026-04-30`. While
+the plugin version is 0.x the stem also carries the version, and a rerun adds
+`-r2`, `-r3`, and so on (`2026-04-30_v0.3.15-r2`).
+
+| File | Holds | Who may see it |
+|---|---|---|
+| `result/summary_<stem>.md` | The Korean report with a 3-line summary | HR |
+| `result/hr_attrition_risk_<stem>.xlsx` | Grades and reasons per pseudonym and team | HR |
+| `result/analysis_<stem>.json` | Every number in the report | HR |
+| `result/dashboard_<stem>.html` | HR dashboard with pseudonyms | HR |
+| `result/dashboard_share_<stem>.html` | Team-level dashboard | Anyone you choose |
+| `private/id_map.csv` | Pseudonym to employee number | The HR specialist, on this machine only |
+| `private/dashboard_<stem>.html` | HR dashboard with names, when built with the HR workbook | The HR specialist, on this machine only |
+
+The score ranks people; it is not a probability.
 
 ## Privacy
 
 - The analysis runs locally in Python. It makes no network call.
-- The model never reads the input workbook. It reads only pseudonymized output.
+- The skills tell the model never to open the input workbook or `private/`, and to
+  read only pseudonymized output. This is an instruction to the model, not a block
+  enforced while it runs.
 - Result files carry pseudonyms (`P-017`), never names or employee numbers. A
-  `check` command scans the result folder and fails if one slips in.
+  `check` command scans the files in the run's `result/` folder and fails if one
+  slips in. It does not scan `private/`, which holds them by design.
 - The pseudonym-to-employee map is written to a separate `private/` folder for
   HR. Keep it on the local machine and out of version control.
 - Protected attributes (sex, age, marital status, sick leave, and others), leave
@@ -38,87 +71,20 @@ Python 3.11 or later. Standard library only; nothing to install.
 ## Run without Claude
 
 ```bash
-python3 skills/analyze-hr-attrition-risk/scripts/hr_risk.py analyze --input <workbook.xlsx> --reference-date 2026-04-30 --out out/analyze-hr-attrition-risk
-python3 skills/analyze-hr-attrition-risk/scripts/hr_risk.py check --run out/analyze-hr-attrition-risk/<run folder> --input <workbook.xlsx>
+python3 skills/analyze-hr-attrition-risk/scripts/hr_risk.py analyze --input <workbook.xlsx> [--reference-date YYYY-MM-DD] [--out <output root>]
+python3 skills/analyze-hr-attrition-risk/scripts/hr_risk.py check --run <run folder> --input <workbook.xlsx>
 ```
 
-`analyze` prints the run folder it created.
-
-```bash
-python3 skills/make_dashboard/scripts/make_dashboard.py build --result out/analyze-hr-attrition-risk/<run folder>/result/hr_attrition_risk_<date>.xlsx [--input <workbook.xlsx>]
-```
-
-## Tests
-
-```bash
-python3 -B -m unittest discover -s tests -v
-(cd skills/make_dashboard && python3 -B -m unittest discover -s tests -v)
-```
-
-The dashboard filter test needs Node; without it that test is skipped. `-B` keeps
-the test run from writing `__pycache__/` inside the plugin (PLAN.md D-28); the
-skill scripts turn bytecode off themselves.
-
-Test data is synthetic. `fixtures/synthetic/` holds a generated workbook for a
-fictional company; it is not real company data.
-
-## Evals
-
-Run names: the run folder and every file in `result/` carry the reference date,
-for example `result/hr_attrition_risk_2026-04-30.xlsx`. While the plugin version is
-0.x they also carry the version (`2026-04-30_v0.3.5/`,
-`hr_attrition_risk_2026-04-30_v0.3.5.xlsx`), so results of successive development
-versions sit side by side. From 1.0.0 the version is dropped. While the version is
-0.x, rerunning a stem whose run folder exists keeps it and writes `<stem>-r2/`,
-`<stem>-r3/`, and so on; the files inside and the dashboards carry the same suffix
-(PLAN.md D-27). `--overwrite` replaces `<stem>/` itself.
-
-During development, run both skills from the repository root with
-`--out ../.workspace/hr-plugin/<skill>`, so results land outside the repository next to
-the runs of earlier versions (PLAN.md D-26). Without `--out` they land in
+Give `--reference-date` only for a date you chose. Without it the script takes the
+date in the input file name, then the single `as_of` in `v_employees_current`, then
+the last day of the previous month, and prints which (PLAN.md D-25). `analyze`
+prints the run folder it created; its default output root is
 `out/analyze-hr-attrition-risk/` under the current folder.
-Both scripts exit 2 if an output folder is inside a plugin folder: installing the
-plugin copies the whole folder, results included, into the plugin cache.
-
-Eval runs (skill-creator workspaces) live in `../.workspace/hr-plugin/<skill>/`,
-relative to the repository root, outside the plugin for the same reason. The
-repository's `.gitignore` still lists `out/` and `.workspace/` in case either is
-created inside it.
-
-`evals/analyze-hr-attrition-risk/` holds the skill-creator eval cases. Results are in
-[`evals/analyze-hr-attrition-risk/RESULTS.md`](evals/analyze-hr-attrition-risk/RESULTS.md).
-`evals/make_dashboard/` holds the make-dashboard cases (4 cases; with the
-skill 25/25 assertions passed, without it 15/25).
-
-Each case's `place-files.sh` builds the files named on its prompt's `Input files:`
-line in the run's working folder with `fixtures/eval_inputs.py`: the synthetic
-workbook, the same workbook without one sheet, or an analyze result made from it
-by this plugin's own script. No input copies are kept beside the cases.
-`claude plugin eval` runs the scaffold only with `--scaffold`. The cases sit outside
-`skills/` because `claude plugin eval` refuses an eval folder inside a loaded
-component folder (PLAN.md D-30). Always pass `--output-dir` outside the plugin;
-without it the command writes its results to `evals/results/` inside the plugin.
-
-Graders that judge a file read that file (PLAN.md D-31): an `llm` grader with
-`focus: trace` sees only the first 12 and last 12 messages of a run, so it can miss
-a report written in the middle. A file grader takes a fixed path, and output names
-carry the version while it is 0.x, so file paths in graders name the current
-version. When you bump the version, update them too; `tests/test_eval_graders.py`
-fails until you do. Rules about what the agent must not open or change are
-`tool_used` graders with `max: 0` (PLAN.md D-32); their patterns are tested with
-commands that must and must not match in the same test file.
 
 ```bash
-# from the plugin folder, after changing "version" in .claude-plugin/plugin.json from 0.3.15 to 0.3.16:
-grep -rl "_v0.3.15" evals | xargs sed -i '' 's/_v0\.3\.15/_v0.3.16/g'
+python3 skills/make_dashboard/scripts/make_dashboard.py build --result <run folder>/result/hr_attrition_risk_<stem>.xlsx [--input <workbook.xlsx>] [--out <folder>]
 ```
 
-### Comparing versions
-
-To check that a skill change helps and breaks nothing, use
-[`tools/skill-ab`](../../tools/skill-ab/README.md) from the repository root:
-snapshot the plugin before the edit, edit, then run both versions on the same
-cases. It compares the scripts' output on the synthetic workbook
-(`tools/skill-ab/targets/hr-plugin.json`), runs the eval cases for both versions,
-and writes a verdict and a blind comparison page under
-`../.workspace/hr-plugin/<skill>/ab/`.
+`<stem>` is the run folder's name (see "Use"). The HR dashboard is written
+beside the result workbook (the named one in `private/`), and the share dashboard
+there too unless `--out` is given.
