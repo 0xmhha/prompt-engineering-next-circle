@@ -171,12 +171,14 @@ and `attrition` alone also reads as customer churn. It matches the verb-first
 **Rule.** One term per concept in the skill docs, the report, the result
 workbook, and the dashboards: 백테스트, lift, 상대위험도(RR), 기준일 이후 데이터
 제외(cutoff), `check`, 실명/가명/공유 버전, 기준일, 자발적 퇴사, 가명ID, 요인, 등급,
-전체 퇴사율, 반례. The skill docs and the report are in Korean; code, `SPEC.md`,
-and this file are in English.
+전체 퇴사율, 반례. The skill docs, the report, and `PLAN.md` are in Korean; code,
+`SPEC.md`, and this file are in English. `PLAN.md` summarises the rules and links
+to `SPEC.md` and to this file instead of restating them.
 
 **Why.** Literal translations hid the meaning, and best practices ask for one
 consistent term. The report explains lift and RR in one line for HR readers. HR
-users ask and read in Korean.
+users ask and read in Korean, and so do the people who steer the plugin, which is
+what `PLAN.md` is for. A summary that restated the rules would drift from them.
 
 ## Dependencies
 

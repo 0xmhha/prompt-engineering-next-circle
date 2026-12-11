@@ -2,7 +2,8 @@
 
 HR analysis skills for Claude Code. To change the plugin, see
 [DEVELOPMENT.md](DEVELOPMENT.md); what each skill does is in [SPEC.md](SPEC.md),
-and why, in [DECISIONS.md](DECISIONS.md).
+and why, in [DECISIONS.md](DECISIONS.md). A Korean overview with the remaining
+work is in [PLAN.md](PLAN.md).
 
 ## Skills
 

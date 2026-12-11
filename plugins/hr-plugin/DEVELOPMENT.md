@@ -2,7 +2,8 @@
 
 For changing the plugin. Using it: [README.md](README.md). What the skills must
 do: [SPEC.md](SPEC.md). Why each rule exists: the linked section of
-[DECISIONS.md](DECISIONS.md).
+[DECISIONS.md](DECISIONS.md). Overview and remaining work, in Korean:
+[PLAN.md](PLAN.md).
 
 ## Tests
 

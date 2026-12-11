@@ -3,6 +3,8 @@
 What the skill does and the contract its scripts keep. The reason behind each rule
 is in [DECISIONS.md](DECISIONS.md), under the heading this file links to. Using
 the plugin: [README.md](README.md). Changing it: [DEVELOPMENT.md](DEVELOPMENT.md).
+A Korean overview with the current state and the remaining work:
+[PLAN.md](PLAN.md).
 The make-dashboard skill has its own plan:
 [skills/make_dashboard/DASHBOARD_PLAN.md](skills/make_dashboard/DASHBOARD_PLAN.md).
 
@@ -96,8 +98,8 @@ Rules for the skill files:
 - Scripts are run, never read. `SKILL.md` says "run", never "see the code".
 - Threshold values and points are not written in `SKILL.md`. Claude reads them
   from the analysis file (`rules`).
-- Skill docs are in Korean; code, this file, and the decisions are in English
-  ([terms and language](DECISIONS.md#terms-and-language)).
+- Skill docs and `PLAN.md` are in Korean; code, this file, and the decisions are
+  in English ([terms and language](DECISIONS.md#terms-and-language)).
 - Terms exactly as in section 4. Paths with forward slashes.
 
 ---
@@ -646,6 +648,7 @@ plugins/hr-plugin/
 ├── .claude-plugin/plugin.json
 ├── README.md                      # for users: install, use, output files, privacy
 ├── DEVELOPMENT.md                 # for developers: tests, run names, evals, version bump
+├── PLAN.md                        # Korean overview: goal, rule summary, state, remaining work
 ├── SPEC.md                        # this file
 ├── DECISIONS.md                   # the reason behind each rule
 ├── evals/
@@ -681,12 +684,14 @@ plugins/hr-plugin/
 
 ## 16. Open items
 
-| Item | Needed before |
-|---|---|
-| HR review of the weights and threshold values (section 10) | A run on real data |
-| HR or legal review of purpose, notice, and retention | A run on real data |
-| Eval runs on Haiku, Sonnet, and Opus, and results for the current graders | Calling the skill done |
-| Who calls `tools/workspace/workspace.sh`, and when, to make the development folders ([output locations](DECISIONS.md#output-locations)) | Automating development runs |
+Two reviews must be done before a run on real data:
+
+- HR review of the weights and threshold values (section 10).
+- HR or legal review of purpose, notice, and retention.
+
+Per-model eval runs (Haiku, Sonnet, Opus) and results for the current graders are
+also outstanding. The full list of remaining work, in order, is in
+[PLAN.md](PLAN.md), section 6.
 
 ---
 
