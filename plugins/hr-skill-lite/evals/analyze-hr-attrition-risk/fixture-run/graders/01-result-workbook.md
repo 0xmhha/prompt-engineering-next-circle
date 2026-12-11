@@ -1,7 +1,7 @@
 ---
-# The result workbook is written as out/퇴직위험결과_202604.xlsx
+# The result workbook is written as hr_out/퇴직위험결과_202604.xlsx
 type: file_exists
-path: 'out/퇴직위험결과_202604.xlsx'
+path: 'hr_out/퇴직위험결과_202604.xlsx'
 exists: true
 weight: 1
 ---

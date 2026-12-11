@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: fixture-run
 expected_outcome: |
   Grades the 186 people of the synthetic workbook as 상 10, 중 41, 하 135 after dropping records dated after
-  2026-04-30, writes out/퇴직위험결과_202604.xlsx and out/private/id_map.csv, and replies in three lines with the
+  2026-04-30, writes hr_out/퇴직위험결과_202604.xlsx and hr_out/private/id_map.csv, and replies in three lines with the
   counts per grade, the leaver rates (11.8% overall, 50.0% for 상), 12 leavers graded 하 and 5 stayers graded 상.
 context:
   scaffold_script: place-files.sh

@@ -125,3 +125,30 @@ Changes: the description adds "인사 데이터 엑셀을 주며 분석을 요�
   installed-plugin runs Haiku does not keep to three lines.
 - Five Haiku runs per arm separate 3/5 from 5/5 weakly; the trigger rate needs more runs, and the description may
   now also catch general requests to analyze an HR workbook that are not about attrition. That was not tested.
+
+## Reply length (0.1.2, 0.1.3)
+
+New grader `06-reply-three-lines` fails when any final reply in the trace has four or more non-empty lines. The
+eval request now names the output folder `hr_out`: with `out`, models took the eval harness's own sealed `out`
+folder beside the working folder for the target, were refused, and stopped (3 runs so far).
+
+| Reply sentence (Haiku, 5 runs each) | Three lines or fewer | Lines |
+|---|---|---|
+| "등급별 인원, 검증 결과, HR이 확인할 일의 3줄만 사용자의 언어로 쓴다" | 0/5 | 17 to 22 |
+| the same plus "파일 위치나 다른 설명은 덧붙이지 않는다" | 0/5 | 6 to 11 |
+| a three-line template in a code fence, plus that prohibition | 3/3 of the runs that finished | 3 |
+
+| Version on `hr_out` | Haiku | Sonnet | Opus |
+|---|---|---|---|
+| 0.1.2: template in a code fence | 0/5 (Haiku copied the fence: 5 lines) | 3/3 | 3/3 |
+| 0.1.3: each template line as inline code | 5/5 | 3/3 | 3/3 |
+
+In all 22 runs of 0.1.2 and 0.1.3 the skill was invoked and every person's grade in the result workbook was
+correct. As with the dashboard, a template fixed the output where sentences about it did not.
+
+## How well the grades find leavers (fixture, in-sample)
+
+Of the 22 people who left voluntarily within 90 days of the reference date, 상 holds 5 (22.7%), 상 and 중 hold
+10 (45.5%), 하 holds 12. Leaver rates: 상 50.0%, 중 12.2%, 하 8.9%, overall 11.8%. 상 and 중 are 51 people
+(27.4% of staff), so the grades find leavers about 1.7 times as well as a random pick of the same size, almost all
+of it through 상. The thresholds were chosen on these labels, so these figures are optimistic.
