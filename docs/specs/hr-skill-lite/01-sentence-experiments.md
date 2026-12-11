@@ -152,3 +152,29 @@ Of the 22 people who left voluntarily within 90 days of the reference date, 상 
 10 (45.5%), 하 holds 12. Leaver rates: 상 50.0%, 중 12.2%, 하 8.9%, overall 11.8%. 상 and 중 are 51 people
 (27.4% of staff), so the grades find leavers about 1.7 times as well as a random pick of the same size, almost all
 of it through 상. The thresholds were chosen on these labels, so these figures are optimistic.
+
+## Who is scored and who is checked (0.2.0, D-05 to D-07)
+
+0.2.0 leaves out of scoring the people on leave on the reference date and the people whose contract ends within
+90 days after it (9 on the fixture: 3 and 6); the result shows them only as a count, "대상 아님", in `요약`. The
+check also leaves out the 7 people who left within 90 days as 비자발적 or 계약만료. Expected values on the
+fixture: 상 9 / 중 41 / 하 127 / 대상 아님 9; over 170 people, overall leaver rate 12.9%, 상 55.6% (5/9), 중 13.2%,
+하 9.8%; 하-graded leavers 12, 상-graded stayers 4. 상 and 중 still hold 10 of the 22 leavers.
+
+On the fixture, none of the 6 people whose contract ends within 90 days left by `observed_until`, and the 3
+leavers labelled 계약만료 are 정규직 with no contract end date. The contract rule therefore removes only stayers
+here; the fixture's contract fields and labels do not line up.
+
+New grader `07-no-exclusion-reason` fails when the final reply mentions 휴직 or 계약. Both arms were graded with
+the 0.2.0 graders.
+
+| Run | Skill invoked | Graders passed | Workbook, person by person |
+|---|---|---|---|
+| A/B Haiku, 0.1.3 vs 0.2.0, 5 each ($0.18) | A 5/5, B 5/5 | A 0/5 (old grades, as expected), B 4/5 | A 0/5, B 5/5 |
+| 0.2.0 Sonnet, 3 runs ($0.56) | 3/3 | 3/3 | 3/3 |
+| 0.2.0 Opus, 3 runs ($1.13) | 3/3 | 3/3 | 3/3 |
+
+The one B failure (Haiku r4) gave the three lines and then a section of notes, which said the 9 were "휴직 3명과
+… 계약이 끝나는 6명" (counts, no person). The A arm broke the three-line rule in 2 of 5 runs with the same
+template, so this is the known Haiku drift, not a new effect of 0.2.0. No result workbook in any run held a
+reason, a name or an employee number.

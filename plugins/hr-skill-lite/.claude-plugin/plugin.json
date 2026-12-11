@@ -1,6 +1,6 @@
 {
   "name": "hr-skill-lite",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "HR attrition-risk skills written as instructions only, with no bundled scripts. analyze-hr-attrition-risk grades risk (상/중/하) from an HR workbook; make_dashboard turns the result into a shareable static HTML page.",
   "author": {
     "name": "0xmhha"

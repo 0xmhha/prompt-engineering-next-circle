@@ -1,7 +1,7 @@
 ---
-# The final reply gives the overall leaver rate 11.8% and the rate of 상 50.0%
+# The final reply gives the overall leaver rate 12.9% and the rate of 상 55.6%
 type: regex
-pattern: '"result":"(?=[^\n]*?11\.8\s*%)[^\n]*?50(?:\.0)?\s*%'
+pattern: '"result":"(?=[^\n]*?12\.9\s*%)[^\n]*?55\.6\s*%'
 target: trace
 weight: 1
 ---
