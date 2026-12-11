@@ -79,3 +79,49 @@ total, write one decimal.
   on packages was not tested.
 - The agents also received the user's global CLAUDE.md, which shaped some replies (an extra "가정:" line, a
   severity tag).
+
+## Installed-plugin check (2026-12-11, `claude plugin eval`)
+
+The plugin got four eval cases (`evals/`): the fixture analysis and the handbook's T1 to T3 dashboards. Every
+run is a fresh `claude` child with the plugin installed, no CLAUDE.md and no memory. A = draft (0.0.1, 1,862 and
+762 characters), B = final (0.1.0). Evidence: `../.workspace/hr-skill-lite/{analyze-hr-attrition-risk,make_dashboard}/ab/`
+and `../.workspace/hr-skill-lite/model-check/2026-12-11/`.
+
+| Check | Skill invoked | Graders passed | Result files checked by script |
+|---|---|---|---|
+| Analysis A/B, Haiku | A 1/3, B 2/3 | A 1/3, B 2/3 (skill-ab: "B wins") | 3/3 of the invoked runs: every person's grade correct |
+| Dashboard A/B, Haiku | 18/18 | A 9/9, B 9/9 (tie) | (graders read the page) |
+| Final, Sonnet | 12/12 | analysis 3/3; dashboard 9/9 after a grader fix | analysis 3/3 correct |
+| Final, Opus | 12/12 | analysis 0/3; dashboard 9/9 after a grader fix | analysis 3/3 correct |
+
+- Every analysis failure on Haiku was a run in which the skill was not invoked. The request named only the file
+  ("인사데이터_2026-04-30.xlsx 를 분석해줘"); the description lists only attrition-risk requests. Those runs did a
+  general analysis instead: one used survey answers, one wrote names into a CSV, one tried to install packages.
+  A and B have the same description, so "B wins" (2/3 against 1/3) is noise from triggering, not an effect of the
+  edit.
+- Opus computed every number correctly but broke the reply rule in 3 of 3 runs: it added notes after the three
+  lines, and one reply was in English. Grader 05 also failed on wording ("하 등급인데 퇴사한 사람 12명").
+- Grader `05-no-script` first used `(?i)`, which the eval engine's regular expressions reject. It failed in every
+  dashboard run on Sonnet and Opus; a script check of the pages found no script in 18 of 18. The grader was fixed
+  before the Haiku dashboard A/B was rerun.
+- Cost: Haiku A/B $0.25, Sonnet $1.34, Opus $3.20.
+
+## Description and reply edit (0.1.1)
+
+Changes: the description adds "인사 데이터 엑셀을 주며 분석을 요청할 때"; the reply rule becomes "등급별 인원, 검증
+결과, HR이 확인할 일의 3줄만 사용자의 언어로 쓴다". Grader 05 now also accepts wording such as "하 등급인데 퇴사한
+사람 12명" (both arms get the same graders).
+
+| Check | Skill invoked | Graders passed | Result files checked by script |
+|---|---|---|---|
+| A/B on Haiku, 5 runs each (`2026-12-11_22f3a079_vs_8e7a521e`, $0.19) | A 3/5, B 5/5 | A 3/5, B 4/5 ("B wins") | A 3/3 correct; B 3/4 correct, 1 with 5 people one point low (grades unchanged) |
+| 0.1.1 on Opus, 3 runs ($1.08) | 3/3 | 3/3 (0.1.0: 0/3) | 3/3 correct |
+
+- The B run that failed invoked the skill, but its first Bash call listed a folder outside the sandbox and was
+  refused; the model then stopped and asked for permission instead of retrying. Not counted against the edit.
+- Opus now answers in Korean with the three lines, then adds one or two lines with the file locations.
+- Haiku replies were 11 to 19 lines in both arms. The earlier finding that "답변은 3줄이다" fixes the reply length
+  came from subagent runs whose wrapper prompt also said to add nothing beyond the skill's reply; in plain
+  installed-plugin runs Haiku does not keep to three lines.
+- Five Haiku runs per arm separate 3/5 from 5/5 weakly; the trigger rate needs more runs, and the description may
+  now also catch general requests to analyze an HR workbook that are not about attrition. That was not tested.

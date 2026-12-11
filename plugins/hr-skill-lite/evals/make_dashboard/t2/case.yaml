@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: t2
+expected_outcome: |
+  Writes dashboard_share.html beside the result workbook with 전체 인원 �, 미분류 � and 고위험 비율 33.3%
+  (handbook T2), as a static page with no script, no external resource and no pseudonym.
+context:
+  scaffold_script: place-files.sh
