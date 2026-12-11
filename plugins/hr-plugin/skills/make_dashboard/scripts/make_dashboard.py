@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Final
 
 # Set before the sibling imports below: building a dashboard must not write scripts/__pycache__/
-# inside the plugin, which an install or update would copy into the plugin cache (analyze-hr-attrition-risk D-28).
+# inside the plugin, which an install or update would copy into the plugin cache.
 sys.dont_write_bytecode = True
 
 from errors import DashboardError, ExitCode, InputRejected, PrivacyCheckFailed  # noqa: E402
@@ -103,7 +103,7 @@ def file_name(prefix: str, reference_date: str | None, version: str | None, run_
     The version is added only while the plugin is in development (0.x), so the
     dashboards of successive versions sit side by side for comparison. run_suffix
     is the -r<N> of a repeated run's folder, so the dashboards carry the same stem
-    as the result files beside them (analyze-hr-attrition-risk D-27).
+    as the result files beside them.
     """
     parts = [prefix]
     if reference_date:

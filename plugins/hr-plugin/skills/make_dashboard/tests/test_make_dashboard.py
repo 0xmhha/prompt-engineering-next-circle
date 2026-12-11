@@ -410,7 +410,7 @@ class BuildTest(unittest.TestCase):
 
 
 class NoBytecodeTest(unittest.TestCase):
-    """D-28: running the dashboard script never writes __pycache__ beside it."""
+    """Running the dashboard script never writes __pycache__ beside it."""
 
     def test_running_the_script_writes_no_bytecode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

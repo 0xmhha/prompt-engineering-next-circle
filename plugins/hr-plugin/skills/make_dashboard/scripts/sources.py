@@ -70,7 +70,7 @@ MIN_NAME_LENGTH: Final = 2
 _FEATURE_HEADER: Final = re.compile(r"(F-\d+) (.+)")
 _FACTOR_LABEL: Final = re.compile(r"(H-\d+) (.+)")
 # Run folders are <date> or <date>_v<version>, plus -r<N> for a repeated development
-# run (analyze-hr-attrition-risk D-22, D-23, D-27).
+# run, as analyze names them.
 _RUN_DATE: Final = re.compile(r"(\d{4}-\d{2}-\d{2})(?:_v[0-9.]+)?(-r\d+)?")
 # File-name dates, the same formats analyze-hr-attrition-risk reads. Day patterns
 # come first and a month pattern cannot match inside a day.
@@ -401,7 +401,7 @@ def _reference_from_path(path: Path) -> tuple[str | None, str]:
 
 
 def run_suffix_from_path(path: Path) -> str:
-    """Return the -r<N> of the run folder that holds the workbook, or "" (analyze-hr-attrition-risk D-27)."""
+    """Return the -r<N> of the run folder that holds the workbook, or "" (analyze adds it to a repeated run)."""
     for part in reversed(path.resolve().parts[:-1]):
         run = _RUN_DATE.fullmatch(part)
         if run:

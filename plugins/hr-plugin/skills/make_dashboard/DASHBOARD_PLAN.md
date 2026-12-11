@@ -4,8 +4,8 @@
 |---|---|
 | Status | Built on 2026-12-10 with skill-creator. Section 16 lists where the build differs from this plan |
 | Skill folder | `plugins/hr-plugin/skills/make_dashboard/`; built at `plugins/hr-plugin/make_dashboard/` and moved on 2026-12-10. Skill name `make-dashboard` |
-| Depends on | hr-risk run folder `out/hr-risk/<reference date>/` (hr-risk `PLAN.md`) |
-| Implementation | New. The v0.1.0 `make_dashboard` in the other clone is not reused (hr-risk D-15) |
+| Depends on | analyze-hr-attrition-risk run folder `<output root>/<stem>/` (`../../SPEC.md`, section 11.4) |
+| Implementation | New. The v0.1.0 `make_dashboard` in the other clone is not reused |
 | Last updated | 2026-12-10 |
 
 Contents: 1 Goal · 2 Decisions · 3 Users and flow · 4 Screen layout · 5 Visual design · 6 Data contract · 7 Local notes · 8 Missing data · 9 hr-risk changes · 10 Privacy checks · 11 Exit codes · 12 Package layout · 13 Evaluations · 14 Implementation plan · 15 Open items · 16 Build record
@@ -155,7 +155,7 @@ The dataviz skill's palette rules are applied when the charts are written.
 ### hr-risk adds four sheets to the result workbook
 
 Pseudonymized, written by `analyze`, scanned by hr-risk `check` like every file
-in `result/` (hr-risk PLAN 12.6, D-18).
+in `result/` (`../../SPEC.md` 11.6; `../../DECISIONS.md`, "Dashboard data").
 
 | Sheet | Holds |
 |---|---|
@@ -217,7 +217,7 @@ are required; any other missing sheet leaves its panel with a reason.
   carries team-level panels only."
 - `analyze` writes the four dashboard sheets (section 6). Tests cover their
   cutoff and that they hold no identifier.
-- hr-risk `PLAN.md` gets a decision row and a section 21 note. Plugin version
+- The plugin's `SPEC.md` and `DECISIONS.md` describe the four sheets. Plugin version
   0.3.0.
 
 ---
@@ -329,10 +329,10 @@ skipped and says so.
 | D8 move to `skills/` | Planned | Built at `make_dashboard/`, moved to `skills/make_dashboard/` after the evals; plugin 0.3.1 | The plugin loads skills from `skills/` only; user chose the move on 2026-12-10 |
 | Tests | Unit tests | 16 Python tests, including the Node filter test | As planned |
 | Reference-date check | Not planned | With `--input`, the HR workbook's `as_of` (or the date in its file name) must equal the result's 기준일; full dates compared when both have one, else months. Differ or unknown: exit 2 before anything is joined or written | User request on 2026-12-10 |
-| Output and eval locations | Beside the result workbook; workspace in the skill folder | Same places, but never inside a plugin folder (exit 2); workspace at `<repo>/.workspace/hr-plugin/make-dashboard/` | Install copied results and workspaces into the plugin cache (hr-risk D-20) |
-| Names and terms | `dashboard.html`, `dashboard_share.html`; 이름판/가명판/공유판; 사후 검증 | `dashboard_<stem>.html`, `dashboard_share_<stem>.html` with the date and, below 1.0.0, the version, plus the run folder's `-r<N>` for a repeated run; 실명/가명/공유 버전; 백테스트, lift, RR; source skill renamed to analyze-hr-attrition-risk | hr-risk D-21 to D-24 |
-| Dates in file names | ISO date, or `YYYYMM` as a month | `YYYY-MM-DD`, `YYYYMMDD` as a day; `YYYY-MM`, `YYYYMM` as a month; two or more dates read as none; run folders `<date>_v<version>` and `<date>_v<version>-r<N>` recognised | Same formats as analyze-hr-attrition-risk D-25 |
+| Output and eval locations | Beside the result workbook; workspace in the skill folder | Same places, but never inside a plugin folder (exit 2); workspace at `<repo>/.workspace/hr-plugin/make-dashboard/` | Install copied results and workspaces into the plugin cache (`../../DECISIONS.md`, "Output locations") |
+| Names and terms | `dashboard.html`, `dashboard_share.html`; 이름판/가명판/공유판; 사후 검증 | `dashboard_<stem>.html`, `dashboard_share_<stem>.html` with the date and, below 1.0.0, the version, plus the run folder's `-r<N>` for a repeated run; 실명/가명/공유 버전; 백테스트, lift, RR; source skill renamed to analyze-hr-attrition-risk | `../../DECISIONS.md`: "Skill name", "Run names", "Terms and language" |
+| Dates in file names | ISO date, or `YYYYMM` as a month | `YYYY-MM-DD`, `YYYYMMDD` as a day; `YYYY-MM`, `YYYYMM` as a month; two or more dates read as none; run folders `<date>_v<version>` and `<date>_v<version>-r<N>` recognised | Same formats as analyze-hr-attrition-risk (`../../DECISIONS.md`, "Reference date") |
 | Blank grades | Every employee row has a score and a grade | A blank grade is counted as 미분류 in the total; summary adds a 미분류 tile and a company-wide 고위험 비율 tile computed by the script | Skill A/B test: blank-grade workbooks were rejected (exit 2) whatever SKILL.md said |
-| Doc language | English | `SKILL.md` and `references/panels.md` in Korean | User decision on 2026-12-10 (hr-risk D-19) |
+| Doc language | English | `SKILL.md` and `references/panels.md` in Korean | User decision on 2026-12-10 (`../../DECISIONS.md`, "Terms and language") |
 | Filter rule | DB-08 | Also ground rule 4 of SKILL.md: filters only hide and show | User request on 2026-12-10 |
 

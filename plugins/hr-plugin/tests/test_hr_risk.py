@@ -494,7 +494,7 @@ def _sheets(path: Path) -> dict[str, object]:
 
 
 class TieOrderTest(TempDirTest):
-    """D-29: people with the same score and grade are ordered by what the shared files already show."""
+    """People with the same score and grade are ordered by what the shared files already show."""
 
     def test_same_input_gives_same_content_apart_from_pseudonyms(self) -> None:
         build_workbook(self.workbook)
@@ -692,7 +692,7 @@ class FixtureTest(TempDirTest):
 
 
 class NoBytecodeTest(unittest.TestCase):
-    """D-28: running the analysis script never writes __pycache__ beside it."""
+    """Running the analysis script never writes __pycache__ beside it."""
 
     def test_running_the_script_writes_no_bytecode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

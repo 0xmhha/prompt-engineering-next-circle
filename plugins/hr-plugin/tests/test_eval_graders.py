@@ -1,4 +1,4 @@
-"""Checks on the eval graders that `claude plugin eval` would only reveal at run time (PLAN.md D-31).
+"""Checks on the eval graders that `claude plugin eval` would only reveal at run time (DECISIONS.md, "Eval graders").
 
 - A grader that reads one file (`source: file`) takes a fixed path, not a glob.
 - Output names carry the plugin version while it is 0.x, so every version tag in a
@@ -64,7 +64,7 @@ class GraderTest(unittest.TestCase):
                 self.assertTrue(body, f"{path.relative_to(EVALS)}: no criteria")
 
 
-# --- process graders (tool_used, max 0): PLAN.md D-32 ---------------------------
+# --- process graders (tool_used, max 0) ------------------------------------------
 
 ANALYZE = sorted(p for p in (EVALS / "analyze-hr-attrition-risk").iterdir() if p.is_dir())
 WITH_HR_WORKBOOK = [EVALS / "make_dashboard" / c for c in ("monthly-dashboard", "names-in-share")]

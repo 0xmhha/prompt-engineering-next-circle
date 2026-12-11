@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Final
 
 # Set before the sibling imports below: running the skill must not write scripts/__pycache__/
-# inside the plugin, which an install or update would copy into the plugin cache (D-28).
+# inside the plugin, which an install or update would copy into the plugin cache.
 sys.dont_write_bytecode = True
 
 import check  # noqa: E402

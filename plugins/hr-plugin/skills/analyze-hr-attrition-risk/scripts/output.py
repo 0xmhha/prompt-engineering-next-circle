@@ -64,7 +64,7 @@ WORKBOOK_PREFIX: Final = "hr_attrition_risk_"
 SUMMARY_PREFIX: Final = "summary_"
 ID_MAP_FILE: Final = "id_map.csv"
 _DEV_MAJOR: Final = "0"
-# A repeated development run of one stem goes to <stem>-r<N>/; the first repeat is -r2 (D-27).
+# A repeated development run of one stem goes to <stem>-r<N>/; the first repeat is -r2.
 _FIRST_REPEAT: Final = 2
 PSEUDONYM_PREFIX: Final = "P-"
 _MIN_PSEUDONYM_DIGITS: Final = 3
@@ -217,9 +217,9 @@ def choose_run_names(out_root: Path, names: RunNames, overwrite: bool) -> RunNam
 
     While the plugin is 0.x (the names carry a version tag), an existing <stem>/
     is kept and the run goes to <stem>-r<N>/, N one more than the largest existing
-    repeat, so earlier runs stay for comparison (D-27). Numbers are never reused.
+    repeat, so earlier runs stay for comparison. Numbers are never reused.
     overwrite replaces <stem>/ itself. A released run has no repeats: an existing
-    run folder stops it unless overwrite (D-20).
+    run folder stops it unless overwrite.
 
     Raises:
         InputRejected: a released run's folder exists and overwrite is False.
@@ -276,7 +276,7 @@ def _team(team: TeamResult) -> dict[str, object]:
 def tie_keys(
     employees: Sequence[EmployeeResult], features: Mapping[str, EmployeeFeatures], reference_date: date
 ) -> dict[str, str]:
-    """Return the key that orders people with the same score and grade (D-29).
+    """Return the key that orders people with the same score and grade.
 
     The key hashes the reference date and only what the shared result files
     already show about the person: team, division, grades, factors, reasons, and

@@ -1,7 +1,8 @@
 # hr-plugin
 
 HR analysis skills for Claude Code. To change the plugin, see
-[DEVELOPMENT.md](DEVELOPMENT.md); plan and decisions are in [PLAN.md](PLAN.md).
+[DEVELOPMENT.md](DEVELOPMENT.md); what each skill does is in [SPEC.md](SPEC.md),
+and why, in [DECISIONS.md](DECISIONS.md).
 
 ## Skills
 
@@ -63,6 +64,8 @@ The score ranks people; it is not a probability.
   status, and survey answers are never used in scoring.
 - The share dashboard holds team-level panels only. The build fails, writing
   nothing, if it finds a name, employee number, pseudonym, or external URL in it.
+- The plugin carries one synthetic workbook, `evals/fixtures/synthetic/`, for its
+  own tests. It describes a fictional company; the skills never read it.
 
 ## Requirements
 
@@ -77,7 +80,7 @@ python3 skills/analyze-hr-attrition-risk/scripts/hr_risk.py check --run <run fol
 
 Give `--reference-date` only for a date you chose. Without it the script takes the
 date in the input file name, then the single `as_of` in `v_employees_current`, then
-the last day of the previous month, and prints which (PLAN.md D-25). `analyze`
+the last day of the previous month, and prints which ([reference date](DECISIONS.md#reference-date)). `analyze`
 prints the run folder it created; its default output root is
 `out/analyze-hr-attrition-risk/` under the current folder.
 

@@ -1,6 +1,6 @@
 # hr-risk eval results
 
-These results predate the rename to analyze-hr-attrition-risk (D-21) and the renamed files and terms (D-22 to D-24); old names are kept as they were recorded.
+These results predate the skill's current name (`analyze-hr-attrition-risk`, was `hr-risk`), its dated file names, and its current terms; old names are kept as they were recorded.
 
 Runs from 2026-12-10, made with skill-creator. Each case ran once with the skill
 and once without any skill, on the session's default model. The model was not

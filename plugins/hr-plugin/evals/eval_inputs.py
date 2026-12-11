@@ -21,7 +21,7 @@ Test: python3 -B -m unittest discover -s tests (from the plugin folder).
 
 import sys
 
-# Running a scaffold must not leave __pycache__/ inside the plugin (hr-plugin D-28).
+# Running a scaffold must not leave __pycache__/ inside the plugin, which an install would copy into the cache.
 sys.dont_write_bytecode = True
 
 import argparse  # noqa: E402
