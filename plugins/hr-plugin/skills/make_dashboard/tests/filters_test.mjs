@@ -53,6 +53,16 @@ if (data.variant !== "share") {
   assert.equal(marked.length, 1);
 }
 
+// Rows with equal sort values: name, then employee number, then pseudonym (DB-13).
+const tied = [
+  { pid: "P-001", name: "하윤", emp: "9300003" },
+  { pid: "P-002", name: "가온", emp: "9300002" },
+  { pid: "P-003", name: "가온", emp: "9300001" },
+];
+assert.deepEqual(tied.slice().sort(HRD.compareTies).map((e) => e.pid), ["P-003", "P-002", "P-001"]);
+const unnamed = [{ pid: "P-010" }, { pid: "P-002" }];
+assert.deepEqual(unnamed.slice().sort(HRD.compareTies).map((e) => e.pid), ["P-002", "P-010"]);
+
 assert.equal(JSON.stringify(data.employees.map((e) => [e.pid, e.score, e.grade])), before, "a score or grade changed");
 assert.equal(JSON.stringify(data.teams.map((t) => [t.name, t.grade, t.counts])), teamsBefore, "a team changed");
 console.log(`ok: ${data.variant}, ${filters.length} filters`);

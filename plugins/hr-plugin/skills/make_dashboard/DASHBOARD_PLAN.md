@@ -50,6 +50,7 @@ or rate of its own.
 | DB-10 | Theme | Charcoal black, one HTML file, inline CSS, JS, and SVG | Requirement; works offline |
 | DB-11 | hr-risk changes | hr-risk ground rule 7 is reworded (section 9) and hr-risk writes four dashboard sheets. The plugin goes to 0.3.0 | Rule 7 now says "no dashboard" |
 | DB-12 | Python | 3.11 or later, standard library only. The xlsx reader is a small copy inside this skill | Skills are installed and loaded separately; importing across skill folders would break |
+| DB-13 | Order of rows with equal sort values | In the employee list, rows whose sort values are equal go by name (named version), then employee number, then pseudonym. The pseudonymous version keeps pseudonym order. Display order only; plugin 0.3.11. Decided on 2026-12-11 | Pseudonyms are drawn anew every run, so ties came out in a different order every build. The user asked for name order. Names appear only in the HR named version, which already shows them. analyze-hr-attrition-risk does not use name order: its result files are shared, and choosing `medium_risk_top` among ties by name would favour some surnames; analyze orders its ties by a hash of shared content instead (analyze D-29) |
 
 ---
 
@@ -329,8 +330,8 @@ skipped and says so.
 | Tests | Unit tests | 16 Python tests, including the Node filter test | As planned |
 | Reference-date check | Not planned | With `--input`, the HR workbook's `as_of` (or the date in its file name) must equal the result's 기준일; full dates compared when both have one, else months. Differ or unknown: exit 2 before anything is joined or written | User request on 2026-12-10 |
 | Output and eval locations | Beside the result workbook; workspace in the skill folder | Same places, but never inside a plugin folder (exit 2); workspace at `<repo>/.workspace/hr-plugin/make-dashboard/` | Install copied results and workspaces into the plugin cache (hr-risk D-20) |
-| Names and terms | `dashboard.html`, `dashboard_share.html`; 이름판/가명판/공유판; 사후 검증 | `dashboard_<stem>.html`, `dashboard_share_<stem>.html` with the date and, below 1.0.0, the version; 실명/가명/공유 버전; 백테스트, lift, RR; source skill renamed to analyze-hr-attrition-risk | hr-risk D-21 to D-24 |
-| Dates in file names | ISO date, or `YYYYMM` as a month | `YYYY-MM-DD`, `YYYYMMDD` as a day; `YYYY-MM`, `YYYYMM` as a month; two or more dates read as none; run folders `<date>_v<version>` recognised | Same formats as analyze-hr-attrition-risk D-25 |
+| Names and terms | `dashboard.html`, `dashboard_share.html`; 이름판/가명판/공유판; 사후 검증 | `dashboard_<stem>.html`, `dashboard_share_<stem>.html` with the date and, below 1.0.0, the version, plus the run folder's `-r<N>` for a repeated run; 실명/가명/공유 버전; 백테스트, lift, RR; source skill renamed to analyze-hr-attrition-risk | hr-risk D-21 to D-24 |
+| Dates in file names | ISO date, or `YYYYMM` as a month | `YYYY-MM-DD`, `YYYYMMDD` as a day; `YYYY-MM`, `YYYYMM` as a month; two or more dates read as none; run folders `<date>_v<version>` and `<date>_v<version>-r<N>` recognised | Same formats as analyze-hr-attrition-risk D-25 |
 | Blank grades | Every employee row has a score and a grade | A blank grade is counted as 미분류 in the total; summary adds a 미분류 tile and a company-wide 고위험 비율 tile computed by the script | Skill A/B test: blank-grade workbooks were rejected (exit 2) whatever SKILL.md said |
 | Doc language | English | `SKILL.md` and `references/panels.md` in Korean | User decision on 2026-12-10 (hr-risk D-19) |
 | Filter rule | DB-08 | Also ground rule 4 of SKILL.md: filters only hide and show | User request on 2026-12-10 |

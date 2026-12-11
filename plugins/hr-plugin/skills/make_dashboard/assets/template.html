@@ -216,12 +216,23 @@ var HRD = (function () {
     return { people: people, counts: counts };
   }
 
+  // Order of two rows whose sort values are equal (DB-13): by name in the named
+  // version, then employee number, then pseudonym. The pseudonymous version has
+  // neither name nor number, so it falls back to the pseudonym.
+  function compareTies(a, b) {
+    var byName = String(a.name || "").localeCompare(String(b.name || ""), "ko");
+    if (byName) return byName;
+    var byNumber = String(a.emp || "").localeCompare(String(b.emp || ""));
+    if (byNumber) return byNumber;
+    return a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0;
+  }
 
   return {
     GRADES: GRADES, UNCLASSIFIED: UNCLASSIFIED, STATUSES: STATUSES, DEFAULT_STATUS: DEFAULT_STATUS,
     teamKey: teamKey, employeeTeamKey: employeeTeamKey, defaultFilter: defaultFilter, noteKey: noteKey,
     statusOf: statusOf, filterEmployees: filterEmployees, visibleTeams: visibleTeams,
-    teamCounts: teamCounts, matchGrade: matchGrade, summary: summary, total: total
+    teamCounts: teamCounts, matchGrade: matchGrade, summary: summary, total: total,
+    compareTies: compareTies
   };
 })();
 if (typeof module !== "undefined") { module.exports = HRD; }
@@ -503,7 +514,7 @@ if (typeof module !== "undefined") { module.exports = HRD; }
     var rows = filtered.slice().sort(function (a, b) {
       var x = sortValue(a, sort.key), y = sortValue(b, sort.key);
       if (x < y) return -1 * sort.dir; if (x > y) return 1 * sort.dir;
-      return a.pid < b.pid ? -1 : 1;
+      return HRD.compareTies(a, b);
     });
     if (!rows.length) { p.appendChild(el("div", { className: "empty", text: "선택한 조건에 맞는 직원이 없습니다." })); return p; }
     var cols = [];

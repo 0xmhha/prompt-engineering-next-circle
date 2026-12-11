@@ -4,7 +4,8 @@ Usage:
     python3 make_dashboard.py build --result <result workbook> [--input <HR workbook>]
         [--id-map <id_map.csv>] [--out <folder>] [--overwrite]
 
-Writes dashboard_<date>.html and dashboard_share_<date>.html (plus _v<version> while the plugin is 0.x). Both open offline in a browser.
+Writes dashboard_<date>.html and dashboard_share_<date>.html (plus _v<version> while the plugin is 0.x,
+and the run folder's -r<N> for a repeated run). Both open offline in a browser.
 The script never prints a name, an employee number, or an input value.
 """
 
@@ -17,10 +18,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from errors import DashboardError, ExitCode, InputRejected, PrivacyCheckFailed
-from render import Variant, build_payload, render_html, write_html
-from share_check import scan_html
-from sources import (
+# Set before the sibling imports below: building a dashboard must not write scripts/__pycache__/
+# inside the plugin, which an install or update would copy into the plugin cache (analyze-hr-attrition-risk D-28).
+sys.dont_write_bytecode = True
+
+from errors import DashboardError, ExitCode, InputRejected, PrivacyCheckFailed  # noqa: E402
+from render import Variant, build_payload, render_html, write_html  # noqa: E402
+from share_check import scan_html  # noqa: E402
+from sources import (  # noqa: E402
     Identifiers,
     Identity,
     ResultData,
@@ -92,18 +97,20 @@ def plugin_version(start: Path) -> str | None:
     return None
 
 
-def file_name(prefix: str, reference_date: str | None, version: str | None) -> str:
-    """Return <prefix>_<reference date>[_v<version>].html.
+def file_name(prefix: str, reference_date: str | None, version: str | None, run_suffix: str = "") -> str:
+    """Return <prefix>_<reference date>[_v<version>][-r<N>].html.
 
     The version is added only while the plugin is in development (0.x), so the
-    dashboards of successive versions sit side by side for comparison.
+    dashboards of successive versions sit side by side for comparison. run_suffix
+    is the -r<N> of a repeated run's folder, so the dashboards carry the same stem
+    as the result files beside them (analyze-hr-attrition-risk D-27).
     """
     parts = [prefix]
     if reference_date:
         parts.append(reference_date)
     if version is not None and version.split(".", 1)[0] == _DEV_MAJOR:
         parts.append(f"v{version}")
-    return "_".join(parts) + ".html"
+    return "_".join(parts) + run_suffix + ".html"
 
 
 def _installed_version() -> str | None:
@@ -112,8 +119,8 @@ def _installed_version() -> str | None:
 
 def _plan(args: argparse.Namespace, data: ResultData, version: str | None) -> Plan:
     out = (args.out or args.result.parent).resolve()
-    dashboard_name = file_name(DASHBOARD_PREFIX, data.reference_date, version)
-    share_path = out / file_name(SHARE_PREFIX, data.reference_date, version)
+    dashboard_name = file_name(DASHBOARD_PREFIX, data.reference_date, version, data.run_suffix)
+    share_path = out / file_name(SHARE_PREFIX, data.reference_date, version, data.run_suffix)
     if args.input is None:
         return Plan(Variant.PSEUDONYMOUS, {}, None, NOTE_NO_INPUT, out / dashboard_name, share_path)
     if not args.input.is_file():

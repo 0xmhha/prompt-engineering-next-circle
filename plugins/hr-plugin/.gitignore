@@ -1,2 +1,2 @@
-# Eval workspaces live in <repo>/.workspace/ (see README).
+# Eval workspaces live in ../.workspace/, relative to the repository root (see README).
 __pycache__/

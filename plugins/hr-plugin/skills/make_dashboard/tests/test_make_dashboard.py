@@ -1,6 +1,6 @@
 """Tests for make_dashboard. Run from the make_dashboard folder:
 
-    python3 -m unittest discover -s tests
+    python3 -B -m unittest discover -s tests
 
 Workbooks are built in code with synthetic names. The filter test needs Node;
 without it, that test is skipped and says so.
@@ -237,6 +237,7 @@ class BuildTest(unittest.TestCase):
             "퇴직위험_결과_202604": {"2026-04"},
             "hr_2026-04": {"2026-04"},
             "hr_attrition_risk_2026-04-30_v0.3.6": {"2026-04-30"},
+            "hr_attrition_risk_2026-04-30_v0.3.6-r2": {"2026-04-30"},
             "hr_202604_2026-05-31": {"2026-04", "2026-05-31"},
             "hr_v2_final": set(),
             "hr_2026-13-01": set(),
@@ -302,6 +303,20 @@ class BuildTest(unittest.TestCase):
         self.assertTrue((self.run / "result" / "dashboard_share_2026-04-30_v0.3.5.html").is_file())
         self.assertEqual(self.build()[0], ExitCode.OK)
         self.assertTrue((self.run / "result" / SHARE).is_file())
+
+    def test_repeated_run_folder_suffix_is_in_file_names(self) -> None:
+        repeated = self.tmp / "2026-04-30_v0.3.5-r2"
+        self.run.rename(repeated)
+        self.run = repeated
+        self.result = repeated / "result" / "hr_attrition_risk_2026-04-30_v0.3.5-r2.xlsx"
+        (repeated / "result" / "hr_attrition_risk_2026-04-30.xlsx").rename(self.result)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = make_dashboard.main(["build", "--result", str(self.result), "--input", str(self.hr)], version=lambda: "0.3.5")
+        self.assertEqual(code, ExitCode.OK, err.getvalue())
+        self.assertTrue((repeated / "private" / "dashboard_2026-04-30_v0.3.5-r2.html").is_file())
+        share = repeated / "result" / "dashboard_share_2026-04-30_v0.3.5-r2.html"
+        self.assertEqual(self.data(share)["reference_date"], "2026-04-30")
 
     def test_output_inside_a_plugin_is_rejected(self) -> None:
         (self.tmp / ".claude-plugin").mkdir()
@@ -392,6 +407,22 @@ class BuildTest(unittest.TestCase):
                 ["node", str(FILTER_TEST)], env=env, capture_output=True, text=True, timeout=60, check=False
             )
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+
+class NoBytecodeTest(unittest.TestCase):
+    """D-28: running the dashboard script never writes __pycache__ beside it."""
+
+    def test_running_the_script_writes_no_bytecode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            shutil.copytree(SKILL / "scripts", scripts, ignore=shutil.ignore_patterns("__pycache__"))
+            # Without the variables that would turn bytecode off (or move it) for the whole interpreter.
+            env = {k: v for k, v in os.environ.items() if k not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+            done = subprocess.run(
+                [sys.executable, str(scripts / "make_dashboard.py"), "--help"], capture_output=True, text=True, env=env, check=False,
+            )  # fmt: skip
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertFalse((scripts / "__pycache__").exists())
 
 
 if __name__ == "__main__":

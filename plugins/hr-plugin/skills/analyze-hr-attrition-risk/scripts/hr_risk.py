@@ -20,15 +20,19 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Final
 
-import check
-import output
-from backtest import run_backtest
-import reference_date
-from dataset import load_dataset, read_as_of_dates
-from errors import ExitCode, HrRiskError
-from features import compute_features, distribution_report, monthly_overtime
-from rules import Grade
-from scoring import score_population
+# Set before the sibling imports below: running the skill must not write scripts/__pycache__/
+# inside the plugin, which an install or update would copy into the plugin cache (D-28).
+sys.dont_write_bytecode = True
+
+import check  # noqa: E402
+import output  # noqa: E402
+from backtest import run_backtest  # noqa: E402
+import reference_date  # noqa: E402
+from dataset import load_dataset, read_as_of_dates  # noqa: E402
+from errors import ExitCode, HrRiskError  # noqa: E402
+from features import compute_features, distribution_report, monthly_overtime  # noqa: E402
+from rules import Grade  # noqa: E402
+from scoring import score_population  # noqa: E402
 
 DEFAULT_OUT: Final = Path("out/analyze-hr-attrition-risk")
 
@@ -62,7 +66,10 @@ def _parser() -> argparse.ArgumentParser:
         help="run even when the reference date differs from as_of in v_employees_current",
     )  # fmt: skip
     analyze.add_argument("--out", type=Path, default=DEFAULT_OUT, help=f"output root (default: {DEFAULT_OUT})")
-    analyze.add_argument("--overwrite", action="store_true", help="replace an existing run folder")
+    analyze.add_argument(
+        "--overwrite", action="store_true",
+        help="replace the run folder <stem>/; without it a development (0.x) rerun goes to <stem>-r<N>/",
+    )  # fmt: skip
     check_command = commands.add_parser("check", help="check the result files before they are shared")
     check_command.add_argument("--run", type=Path, required=True, help="the run folder analyze printed")
     check_command.add_argument("--input", type=Path, required=True, help="the same HR workbook")
@@ -87,24 +94,26 @@ def _analyze(
     reference = choice.value
     # Said before any check that can stop the run, so the user always learns the date and its source.
     _say(f"Reference date: {reference.isoformat()} (from {choice.source})")
-    names = output.RunNames(reference, output.version_tag(version))
+    names = output.choose_run_names(args.out, output.RunNames(reference, output.version_tag(version)), args.overwrite)
     run_folder = output.run_folder_for(args.out, names)
     output.ensure_outside_plugin(run_folder)
-    output.ensure_run_folder_free(run_folder, args.overwrite)
+    if names.repeat > 1:
+        _say(f"Earlier runs of this version are kept; this run is {names.stem}.")
 
     dataset, quality = load_dataset(args.input, reference)
     features = compute_features(dataset)
     scoring = score_population(dataset, features)
     distribution = distribution_report(features, scoring.caught)
     pseudonyms = output.assign_pseudonyms([e.employee_id for e in dataset.employees], rng)
+    ties = output.tie_keys(scoring.employees, features, dataset.reference_date)
     backtest = run_backtest(scoring, dataset.labels, pseudonyms) if dataset.labels is not None else None
-    analysis = output.build_analysis(dataset, quality, distribution, scoring, backtest, pseudonyms, names)
+    analysis = output.build_analysis(dataset, quality, distribution, scoring, backtest, pseudonyms, ties, names)
     trend = monthly_overtime(dataset, {e.employee_id: (e.unit, e.division) for e in scoring.employees})
     output.write_run(
         run_folder,
         output.RunResults(
             quality, distribution, scoring, backtest, pseudonyms, analysis, features, trend, dataset.reference_date,
-            names,
+            names, ties,
         ),
     )
 

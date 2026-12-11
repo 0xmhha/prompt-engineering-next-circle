@@ -1,6 +1,6 @@
 """Tests for the hr-risk scripts. Run from the plugin folder:
 
-    python3 -m unittest discover -s tests
+    python3 -B -m unittest discover -s tests
 
 Small workbooks are built in code. The fixture test runs only when the synthetic
 fixture is present (fixtures/synthetic/, or the path in HR_RISK_FIXTURE).
@@ -11,7 +11,10 @@ import io
 import json
 import os
 import random
+import re
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -39,7 +42,7 @@ from dataset import (  # noqa: E402
 from errors import ExitCode, GuardTripped  # noqa: E402
 from features import EmployeeFeatures, monthly_overtime  # noqa: E402
 from rules import Factor, Grade  # noqa: E402
-from scoring import SMALL_TEAMS_ALL, SMALL_TEAMS_SUFFIX, score_population  # noqa: E402
+from scoring import SMALL_TEAMS_ALL, SMALL_TEAMS_SUFFIX, EmployeeResult, score_population  # noqa: E402
 from xlsx_io import iter_cells, read_workbook, write_workbook  # noqa: E402
 
 REFERENCE = date(2026, 4, 30)
@@ -298,6 +301,54 @@ class InputContractTest(TempDirTest):
         self.assertTrue((result / "hr_attrition_risk_2026-04-30_v0.3.5.xlsx").is_file())
         self.assertIn("analysis_2026-04-30_v0.3.5.json", out)
 
+    def dev_run(self, *extra: str) -> tuple[int, str, str]:
+        return run_cli(
+            "analyze", "--input", str(self.workbook), "--reference-date", "2026-04-30", "--out", str(self.tmp / "dev"),
+            *extra, version="0.3.5",
+        )  # fmt: skip
+
+    def test_development_rerun_keeps_earlier_runs(self) -> None:
+        build_workbook(self.workbook)
+        self.assertEqual(self.dev_run()[0], ExitCode.OK)
+        marker = self.tmp / "dev" / "2026-04-30_v0.3.5" / "result" / "marker.txt"
+        marker.write_text("first run", encoding="utf-8")
+        for _ in range(2):
+            code, out, err = self.dev_run()
+            self.assertEqual(code, ExitCode.OK, err)
+        folders = sorted(p.name for p in (self.tmp / "dev").iterdir())
+        self.assertEqual(folders, ["2026-04-30_v0.3.5", "2026-04-30_v0.3.5-r2", "2026-04-30_v0.3.5-r3"])
+        self.assertTrue(marker.is_file())
+        result = self.tmp / "dev" / "2026-04-30_v0.3.5-r2" / "result"
+        self.assertTrue((result / "analysis_2026-04-30_v0.3.5-r2.json").is_file())
+        self.assertTrue((result / "hr_attrition_risk_2026-04-30_v0.3.5-r2.xlsx").is_file())
+        self.assertIn("this run is 2026-04-30_v0.3.5-r3", out)
+
+    def test_development_repeat_numbers_are_never_reused(self) -> None:
+        build_workbook(self.workbook)
+        for _ in range(3):
+            self.assertEqual(self.dev_run()[0], ExitCode.OK)
+        shutil.rmtree(self.tmp / "dev" / "2026-04-30_v0.3.5-r2")
+        self.assertEqual(self.dev_run()[0], ExitCode.OK)
+        self.assertTrue((self.tmp / "dev" / "2026-04-30_v0.3.5-r4").is_dir())
+        self.assertFalse((self.tmp / "dev" / "2026-04-30_v0.3.5-r2").exists())
+
+    def test_development_overwrite_replaces_the_first_run_only(self) -> None:
+        build_workbook(self.workbook)
+        self.assertEqual(self.dev_run()[0], ExitCode.OK)
+        marker = self.tmp / "dev" / "2026-04-30_v0.3.5" / "result" / "marker.txt"
+        marker.write_text("first run", encoding="utf-8")
+        self.assertEqual(self.dev_run("--overwrite")[0], ExitCode.OK)
+        self.assertFalse(marker.exists())
+        self.assertEqual([p.name for p in (self.tmp / "dev").iterdir()], ["2026-04-30_v0.3.5"])
+
+    def test_run_names_round_trip_with_repeat(self) -> None:
+        for name in ("analysis_2026-04-30.json", "analysis_2026-04-30_v0.3.5.json", "analysis_2026-04-30_v0.3.5-r2.json"):
+            with self.subTest(name=name):
+                names = output.RunNames.from_analysis_file(name)
+                self.assertEqual(names.analysis, name)
+        repeat = output.RunNames(date(2026, 4, 30), "_v0.3.5", 2)
+        self.assertEqual(repeat.summary, "summary_2026-04-30_v0.3.5-r2.md")
+
     def test_version_tag_only_below_one(self) -> None:
         cases = {"0.3.5": "_v0.3.5", "0.10.0": "_v0.10.0", "1.0.0": "", "2.1.0": "", None: ""}
         for version, expected in cases.items():
@@ -424,6 +475,58 @@ class BacktestTest(TempDirTest):
         self.assertEqual(with_labels["backtest"]["leavers"], 3)
 
 
+_PSEUDONYM = re.compile(r"\bP-\d+\b")
+
+
+def _without_pseudonyms(value: object) -> object:
+    """Replace every pseudonym with one placeholder, so two runs compare on content alone."""
+    if isinstance(value, dict):
+        return {key: _without_pseudonyms(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without_pseudonyms(item) for item in value]
+    if isinstance(value, str):
+        return _PSEUDONYM.sub("P-*", value)
+    return value
+
+
+def _sheets(path: Path) -> dict[str, object]:
+    return {name: [list(sheet.header), *map(list, sheet.rows)] for name, sheet in read_workbook(path).items()}
+
+
+class TieOrderTest(TempDirTest):
+    """D-29: people with the same score and grade are ordered by what the shared files already show."""
+
+    def test_same_input_gives_same_content_apart_from_pseudonyms(self) -> None:
+        build_workbook(self.workbook)
+        for out, seed in (("a", 1), ("b", 2)):
+            self.assertEqual(self.analyze(out=out, seed=seed)[0], ExitCode.OK)
+        self.assertNotEqual(self.analysis("a")["high_risk"] + self.analysis("a")["medium_risk_top"], [])
+        self.assertEqual(_without_pseudonyms(self.analysis("a")), _without_pseudonyms(self.analysis("b")))
+        books = [_sheets(self.run_folder(out) / "result" / WORKBOOK) for out in ("a", "b")]
+        self.assertEqual(_without_pseudonyms(books[0]), _without_pseudonyms(books[1]))
+
+    def test_tie_keys_are_never_written(self) -> None:
+        build_workbook(self.workbook)
+        self.assertEqual(self.analyze()[0], ExitCode.OK)
+        for path in (self.run_folder() / "result").iterdir():
+            text = path.read_text(encoding="utf-8") if path.suffix == ".json" else json.dumps(_sheets(path))
+            self.assertIsNone(re.search(r"[0-9a-f]{64}", text), path.name)
+
+    def test_tie_key_ignores_the_employee_number(self) -> None:
+        shown = {
+            "unit": "알파팀", "division": "제품본부", "score": 3, "grade": Grade.MEDIUM,
+            "grade_before_cap": Grade.MEDIUM, "fired": (Factor.EARLY_TENURE,), "not_evaluated": (),
+            "reasons": ("근속 1년",),
+        }  # fmt: skip
+        people = [EmployeeResult(employee_id=e, **shown) for e in ("2101000", "2109999")]
+        features = {p.employee_id: _features(p.employee_id, score=0) for p in people}
+        keys = output.tie_keys(people, features, REFERENCE)
+        self.assertEqual(keys["2101000"], keys["2109999"])
+        self.assertNotEqual(keys["2101000"], output.tie_keys(people, features, date(2026, 5, 31))["2101000"])
+        moved = [EmployeeResult(employee_id="2101000", **{**shown, "unit": "베타팀"})]
+        self.assertNotEqual(keys["2101000"], output.tie_keys(moved, features, REFERENCE)["2101000"])
+
+
 class OutputAndCheckTest(TempDirTest):
     def setUp(self) -> None:
         super().setUp()
@@ -433,7 +536,7 @@ class OutputAndCheckTest(TempDirTest):
         self.assertIn("Run folder:", out)
         self.result = self.run_folder() / "result"
 
-    def write_summary(self, extra: str = "", summary_lines: int = 3) -> None:
+    def write_summary(self, extra: str = "", summary_lines: int = 3, result: Path | None = None, name: str = SUMMARY) -> None:
         analysis = self.analysis()
         count = analysis["population"]["employees"]
         numbered = "\n".join(f"{n}. 대상 {count}명 기준 요약입니다." for n in range(1, summary_lines + 1))
@@ -442,7 +545,7 @@ class OutputAndCheckTest(TempDirTest):
             f"# 퇴직 위험 분석 보고 (기준일 2026-04-30)\n\n{check.DECISION_SUPPORT}\n\n"
             f"## 3줄 요약\n\n{numbered}\n\n{sections}\n{extra}\n"
         )
-        (self.result / SUMMARY).write_text(text, encoding="utf-8")
+        (result or self.result).joinpath(name).write_text(text, encoding="utf-8")
 
     def check(self) -> tuple[int, str, str]:
         return run_cli("check", "--run", str(self.run_folder()), "--input", str(self.workbook))
@@ -463,6 +566,19 @@ class OutputAndCheckTest(TempDirTest):
     def test_valid_summary_passes(self) -> None:
         self.write_summary()
         code, out, err = self.check()
+        self.assertEqual(code, ExitCode.OK, err)
+        self.assertIn("Check passed", out)
+
+    def test_repeated_development_run_passes_check(self) -> None:
+        for _ in range(2):
+            code, _, err = run_cli(
+                "analyze", "--input", str(self.workbook), "--reference-date", "2026-04-30", "--out", str(self.tmp / "dev"),
+                version="0.3.5",
+            )  # fmt: skip
+            self.assertEqual(code, ExitCode.OK, err)
+        run = self.tmp / "dev" / "2026-04-30_v0.3.5-r2"
+        self.write_summary(result=run / "result", name="summary_2026-04-30_v0.3.5-r2.md")
+        code, out, err = run_cli("check", "--run", str(run), "--input", str(self.workbook))
         self.assertEqual(code, ExitCode.OK, err)
         self.assertIn("Check passed", out)
 
@@ -573,6 +689,22 @@ class FixtureTest(TempDirTest):
             analysis["data_quality"]["rows_cut"]["v_attendance_monthly"], 532
         )
         self.assertEqual(analysis["data_quality"]["rows_cut"]["hr_performance_reviews"], 161)
+
+
+class NoBytecodeTest(unittest.TestCase):
+    """D-28: running the analysis script never writes __pycache__ beside it."""
+
+    def test_running_the_script_writes_no_bytecode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            shutil.copytree(PLUGIN / "skills" / "analyze-hr-attrition-risk" / "scripts", scripts, ignore=shutil.ignore_patterns("__pycache__"))
+            # Without the variables that would turn bytecode off (or move it) for the whole interpreter.
+            env = {k: v for k, v in os.environ.items() if k not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+            done = subprocess.run(
+                [sys.executable, str(scripts / "hr_risk.py"), "--help"], capture_output=True, text=True, env=env, check=False,
+            )  # fmt: skip
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertFalse((scripts / "__pycache__").exists())
 
 
 if __name__ == "__main__":

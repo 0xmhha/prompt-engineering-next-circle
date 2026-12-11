@@ -1,20 +1,24 @@
 """Pseudonyms and result files: the analysis JSON, the result workbook, private/id_map.csv.
 
 Every file in result/ carries the run stem in its name: the reference date, and
-while the plugin is below 1.0.0 also the plugin version (RunNames).
+while the plugin is below 1.0.0 also the plugin version (RunNames). A repeated
+development run of the same stem adds -r<N> instead of replacing the earlier run
+(choose_run_names).
 
 Result files carry pseudonyms only. The pseudonym-to-employee map goes to
 private/, which only HR opens.
 """
 
 import csv
+import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import statistics
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Final
@@ -43,9 +47,10 @@ __all__ = [
     "TEAM_METRIC_SHEET",
     "TREND_SHEET",
     "assign_pseudonyms",
+    "tie_keys",
     "build_analysis",
     "RunResults",
-    "ensure_run_folder_free",
+    "choose_run_names",
     "run_folder_for",
     "to_json_text",
     "write_run",
@@ -59,6 +64,8 @@ WORKBOOK_PREFIX: Final = "hr_attrition_risk_"
 SUMMARY_PREFIX: Final = "summary_"
 ID_MAP_FILE: Final = "id_map.csv"
 _DEV_MAJOR: Final = "0"
+# A repeated development run of one stem goes to <stem>-r<N>/; the first repeat is -r2 (D-27).
+_FIRST_REPEAT: Final = 2
 PSEUDONYM_PREFIX: Final = "P-"
 _MIN_PSEUDONYM_DIGITS: Final = 3
 _PRIVATE_FILE_MODE: Final = 0o600
@@ -141,11 +148,13 @@ class RunNames:
 
     reference_date: date
     tag: str
+    repeat: int = 1
 
     @property
     def stem(self) -> str:
-        """<reference date>, plus _v<version> in development."""
-        return f"{self.reference_date.isoformat()}{self.tag}"
+        """<reference date>, plus _v<version> in development, plus -r<N> for a repeated run."""
+        suffix = f"-r{self.repeat}" if self.repeat >= _FIRST_REPEAT else ""
+        return f"{self.reference_date.isoformat()}{self.tag}{suffix}"
 
     @property
     def analysis(self) -> str:
@@ -166,8 +175,11 @@ class RunNames:
     def from_analysis_file(cls, name: str) -> "RunNames":
         """Rebuild the names from an analysis file name.
 
+        Everything after the date, -r<N> included, is kept in tag, so the stem
+        and every file name come back unchanged.
+
         Raises:
-            InputRejected: the name does not follow analysis_<date>[_v<version>].json.
+            InputRejected: the name does not follow analysis_<date>[_v<version>][-r<N>].json.
         """
         stem = name.removeprefix(ANALYSIS_PREFIX).removesuffix(".json")
         try:
@@ -200,16 +212,33 @@ def ensure_outside_plugin(folder: Path) -> None:
             )
 
 
-def ensure_run_folder_free(run_folder: Path, overwrite: bool) -> None:
-    """Stop if the run folder exists and overwriting was not asked for.
+def choose_run_names(out_root: Path, names: RunNames, overwrite: bool) -> RunNames:
+    """Return the names of the run to write: <stem>/, or <stem>-r<N>/ for a repeated development run.
+
+    While the plugin is 0.x (the names carry a version tag), an existing <stem>/
+    is kept and the run goes to <stem>-r<N>/, N one more than the largest existing
+    repeat, so earlier runs stay for comparison (D-27). Numbers are never reused.
+    overwrite replaces <stem>/ itself. A released run has no repeats: an existing
+    run folder stops it unless overwrite (D-20).
 
     Raises:
-        InputRejected: the run folder exists and overwrite is False.
+        InputRejected: a released run's folder exists and overwrite is False.
     """
-    if run_folder.exists() and not overwrite:
+    run_folder = run_folder_for(out_root, names)
+    if overwrite or not run_folder.exists():
+        return names
+    if not names.tag:
         raise InputRejected(
             f"Run folder '{run_folder}' already exists. Ask the user, then rerun with --overwrite to replace it."
         )
+    return replace(names, repeat=max(_largest_repeat(out_root, names.stem), 1) + 1)
+
+
+def _largest_repeat(out_root: Path, stem: str) -> int:
+    """Return the largest N among the <stem>-r<N> folders in out_root, or 0."""
+    pattern = re.compile(re.escape(stem) + r"-r(\d+)")
+    numbers = [int(match.group(1)) for child in out_root.iterdir() if child.is_dir() and (match := pattern.fullmatch(child.name))]
+    return max(numbers, default=0)
 
 
 # --- analysis.json -----------------------------------------------------------
@@ -244,8 +273,37 @@ def _team(team: TeamResult) -> dict[str, object]:
     }
 
 
-def _ranked(results: Sequence[EmployeeResult], pseudonyms: Mapping[str, str]) -> list[EmployeeResult]:
-    return sorted(results, key=lambda r: (-r.score, _GRADE_ORDER[r.grade], pseudonyms[r.employee_id]))
+def tie_keys(
+    employees: Sequence[EmployeeResult], features: Mapping[str, EmployeeFeatures], reference_date: date
+) -> dict[str, str]:
+    """Return the key that orders people with the same score and grade (D-29).
+
+    The key hashes the reference date and only what the shared result files
+    already show about the person: team, division, grades, factors, reasons, and
+    the shown indicator values. The same input then gives the same content in
+    every run, and the order adds nothing to what the rows show. A key built from
+    the employee number would let anyone holding the numbers match rows to people.
+    People whose shared content is identical stay in pseudonym order, which
+    changes nothing visible. The keys are never written.
+    """
+    keys: dict[str, str] = {}
+    for r in employees:
+        person = features[r.employee_id]
+        shown = [
+            reference_date.isoformat(), r.unit, r.division, r.score, r.grade.value, r.grade_before_cap.value,
+            [rules.RULE_BY_FACTOR[f].name for f in r.fired], list(r.reasons),
+            [_round(person.value(f)) for f in SHOWN_FEATURES],
+        ]  # fmt: skip
+        keys[r.employee_id] = hashlib.sha256(json.dumps(shown, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return keys
+
+
+def _ranked(
+    results: Sequence[EmployeeResult], pseudonyms: Mapping[str, str], ties: Mapping[str, str]
+) -> list[EmployeeResult]:
+    return sorted(
+        results, key=lambda r: (-r.score, _GRADE_ORDER[r.grade], ties[r.employee_id], pseudonyms[r.employee_id])
+    )
 
 
 def _limits(backtest: BacktestResult | None) -> list[str]:
@@ -266,10 +324,11 @@ def build_analysis(
     scoring: ScoringResult,
     backtest: BacktestResult | None,
     pseudonyms: Mapping[str, str],
+    ties: Mapping[str, str],
     names: RunNames,
 ) -> dict[str, object]:
     """Assemble the analysis JSON: everything the report needs, with pseudonyms only."""
-    ranked = _ranked(scoring.employees, pseudonyms)
+    ranked = _ranked(scoring.employees, pseudonyms, ties)
     data_quality = quality.to_json()
     data_quality["warnings"] = [*quality.warnings, *scoring.warnings]
     return {
@@ -326,9 +385,9 @@ def _join(items: Sequence[object]) -> str:
     return ", ".join(str(item) for item in items)
 
 
-def _employee_rows(scoring: ScoringResult, pseudonyms: Mapping[str, str]) -> Rows:
+def _employee_rows(scoring: ScoringResult, pseudonyms: Mapping[str, str], ties: Mapping[str, str]) -> Rows:
     rows: Rows = [["가명ID", "조직", "본부", "점수", "등급", "상한 적용 전 등급", "요인", "판단 근거"]]
-    for r in _ranked(scoring.employees, pseudonyms):
+    for r in _ranked(scoring.employees, pseudonyms, ties):
         rows.append(
             [
                 pseudonyms[r.employee_id],
@@ -521,12 +580,17 @@ def _info_rows(
     return rows
 
 
-def _indicator_rows(scoring: ScoringResult, features: Mapping[str, EmployeeFeatures], pseudonyms: Mapping[str, str]) -> Rows:
+def _indicator_rows(
+    scoring: ScoringResult,
+    features: Mapping[str, EmployeeFeatures],
+    pseudonyms: Mapping[str, str],
+    ties: Mapping[str, str],
+) -> Rows:
     header: list[CellValue] = ["가명ID", "조직", "본부"]
     header.extend(f"{f.value} {rules.FEATURE_NAMES[f]}" for f in SHOWN_FEATURES)
     header.append("판정 못 한 지표")
     rows: Rows = [header]
-    for r in _ranked(scoring.employees, pseudonyms):
+    for r in _ranked(scoring.employees, pseudonyms, ties):
         person = features[r.employee_id]
         values = [person.value(f) for f in SHOWN_FEATURES]
         missing = [f"{f.value}: {_NOT_JUDGED[f]}" for f, v in zip(SHOWN_FEATURES, values, strict=True) if v is None]
@@ -599,12 +663,13 @@ class RunResults:
     trend: tuple[MonthlyOvertime, ...]
     reference_date: date
     names: RunNames
+    ties: Mapping[str, str]
 
 
 def write_run(run_folder: Path, results: RunResults) -> None:
     """Write the analysis JSON and the result workbook to result/, and private/id_map.csv.
 
-    An existing result/ and private/ are replaced; ensure_run_folder_free decides
+    An existing result/ and private/ are replaced; choose_run_names decides
     beforehand whether that is allowed.
     """
     result_dir = run_folder / RESULT_DIR
@@ -620,14 +685,14 @@ def write_run(run_folder: Path, results: RunResults) -> None:
     write_workbook(
         result_dir / results.names.workbook,
         [
-            ("직원별 위험도", _employee_rows(results.scoring, results.pseudonyms)),
+            ("직원별 위험도", _employee_rows(results.scoring, results.pseudonyms, results.ties)),
             ("조직별 위험도", _team_rows(results.scoring)),
             ("백테스트", _backtest_rows(results.backtest)),
             ("데이터 품질", _quality_rows(results.quality, warnings)),
             ("분포 보고", _distribution_rows(results.distribution)),
             ("점수 규칙", _rules_rows()),
             (INFO_SHEET, _info_rows(results.reference_date, results.scoring, results.backtest, results.features)),
-            (INDICATOR_SHEET, _indicator_rows(results.scoring, results.features, results.pseudonyms)),
+            (INDICATOR_SHEET, _indicator_rows(results.scoring, results.features, results.pseudonyms, results.ties)),
             (TEAM_METRIC_SHEET, _team_metric_rows(results.scoring, results.features)),
             (TREND_SHEET, _trend_rows(results.trend)),
         ],
