@@ -1,4 +1,4 @@
-"""Tests for the eval case scaffolds and fixtures/eval_inputs.py.
+"""Tests for the eval case scaffolds and evals/eval_inputs.py.
 
 Run from the plugin folder: python3 -B -m unittest discover -s tests -v
 (-B keeps unittest from writing __pycache__/ beside the plugin's modules.)
@@ -16,8 +16,9 @@ sys.path.insert(0, str(PLUGIN / "skills" / "analyze-hr-attrition-risk" / "script
 
 from xlsx_io import read_workbook  # noqa: E402
 
-FIXTURE = PLUGIN / "fixtures" / "synthetic" / "hr_fixture_2026-04-30.xlsx"
-CASES = sorted(p.parent for p in PLUGIN.glob("evals/*/*/place-files.sh"))
+EVALS = PLUGIN / "evals"
+FIXTURE = EVALS / "fixtures" / "synthetic" / "hr_fixture_2026-04-30.xlsx"
+CASES = sorted(p.parent for p in EVALS.glob("*/*/place-files.sh"))
 DROPPED = {"missing-reviews-sheet": {"hr_performance_reviews"}, "no-labels": {"퇴사라벨"}}
 
 
@@ -59,14 +60,14 @@ class ScaffoldTest(unittest.TestCase):
     def test_private_folder_is_owner_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(
-                [sys.executable, "-B", str(PLUGIN / "fixtures" / "eval_inputs.py"), "result", "--to", tmp], check=True
+                [sys.executable, "-B", str(EVALS / "eval_inputs.py"), "result", "--to", tmp], check=True
             )
             self.assertEqual((Path(tmp) / "2026-04-30" / "private").stat().st_mode & 0o777, 0o700)
 
     def test_unknown_sheet_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             done = subprocess.run(
-                [sys.executable, "-B", str(PLUGIN / "fixtures" / "eval_inputs.py"), "workbook", "--to", tmp,
+                [sys.executable, "-B", str(EVALS / "eval_inputs.py"), "workbook", "--to", tmp,
                  "--drop", "없는시트"],
                 capture_output=True, text=True,
             )  # fmt: skip

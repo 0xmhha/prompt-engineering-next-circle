@@ -20,7 +20,7 @@ service-account*.json
 # ---------------------------------------------------------------------------
 # Data — HR and other practice data may contain personal information.
 # Only synthetic fixtures are committed, and only from a fixtures/synthetic/
-# directory outside data/ (e.g. plugins/<name>/fixtures/synthetic/). Git cannot
+# directory outside data/ (e.g. plugins/<name>/evals/fixtures/synthetic/). Git cannot
 # re-include files below an ignored directory, so data/ stays fully ignored.
 # ---------------------------------------------------------------------------
 data/

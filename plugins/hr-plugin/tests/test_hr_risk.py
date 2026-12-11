@@ -3,7 +3,7 @@
     python3 -B -m unittest discover -s tests
 
 Small workbooks are built in code. The fixture test runs only when the synthetic
-fixture is present (fixtures/synthetic/, or the path in HR_RISK_FIXTURE).
+fixture is present (evals/fixtures/synthetic/, or the path in HR_RISK_FIXTURE).
 """
 
 import contextlib
@@ -46,7 +46,7 @@ from scoring import SMALL_TEAMS_ALL, SMALL_TEAMS_SUFFIX, EmployeeResult, score_p
 from xlsx_io import iter_cells, read_workbook, write_workbook  # noqa: E402
 
 REFERENCE = date(2026, 4, 30)
-FIXTURE = Path(os.environ.get("HR_RISK_FIXTURE", PLUGIN / "fixtures" / "synthetic" / "hr_fixture_2026-04-30.xlsx"))
+FIXTURE = Path(os.environ.get("HR_RISK_FIXTURE", PLUGIN / "evals" / "fixtures" / "synthetic" / "hr_fixture_2026-04-30.xlsx"))
 NAMES = ("김민서", "이도윤", "박서준", "최하은", "정지호", "강예린", "조시우", "윤채원", "장민재", "임수아", "한지안", "오세린")
 
 

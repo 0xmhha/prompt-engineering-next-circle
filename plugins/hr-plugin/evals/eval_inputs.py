@@ -30,8 +30,9 @@ import subprocess  # noqa: E402
 import tempfile  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-PLUGIN = Path(__file__).resolve().parent.parent
-FIXTURE = PLUGIN / "fixtures" / "synthetic" / "hr_fixture_2026-04-30.xlsx"
+HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parent
+FIXTURE = HERE / "fixtures" / "synthetic" / "hr_fixture_2026-04-30.xlsx"
 ANALYZE_SCRIPTS = PLUGIN / "skills" / "analyze-hr-attrition-risk" / "scripts"
 STEM = "2026-04-30"
 RESULT_NAME = f"hr_attrition_risk_{STEM}.xlsx"

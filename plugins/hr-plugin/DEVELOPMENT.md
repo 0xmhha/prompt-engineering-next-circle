@@ -13,8 +13,8 @@ python3 -B -m unittest discover -s tests -v
 - The dashboard filter test needs Node; without it that test is skipped.
 - `-B` keeps the test run from writing `__pycache__/` inside the plugin; the skill
   scripts turn bytecode off themselves [D-28].
-- Test data is synthetic: `fixtures/synthetic/` holds a generated workbook for a
-  fictional company.
+- Test data is synthetic: `evals/fixtures/synthetic/` holds a generated workbook
+  for a fictional company. The script tests and the eval cases both use it [D-33].
 
 ## Run names
 
@@ -38,7 +38,7 @@ python3 -B -m unittest discover -s tests -v
   the plugin root because `claude plugin eval` refuses eval folders inside `skills/`
   [D-30].
 - Inputs: each case's `place-files.sh` builds the files named on its prompt's
-  `Input files:` line with `fixtures/eval_inputs.py` [D-30]. No input copies are kept.
+  `Input files:` line with `evals/eval_inputs.py` [D-30, D-33]. No input copies are kept.
 - Running: `claude plugin eval` runs `place-files.sh` only with `--scaffold`. Always
   pass `--output-dir` outside the plugin; the default is `evals/results/` inside it.
 - Graders: file contents are judged from the file [D-31]; rules about what the

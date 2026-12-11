@@ -14,8 +14,9 @@ import unittest
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent
+EVALS = PLUGIN / "evals"
 VERSION = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-GRADERS = sorted(PLUGIN.glob("evals/*/*/graders/*.md"))
+GRADERS = sorted(EVALS.glob("*/*/graders/*.md"))
 _VERSION_TAG = re.compile(r"_v(\d+\.\d+\.\d+)")
 
 
@@ -23,7 +24,7 @@ def frontmatter(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     match = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
     if not match:
-        raise AssertionError(f"{path.relative_to(PLUGIN)}: no frontmatter")
+        raise AssertionError(f"{path.relative_to(EVALS)}: no frontmatter")
     return match.group(1)
 
 
@@ -47,26 +48,26 @@ class GraderTest(unittest.TestCase):
         for path in GRADERS:
             for target in file_paths(frontmatter(path)):
                 targets += 1
-                self.assertIsNone(re.search(r"[*?\[]", target), f"{path.relative_to(PLUGIN)}: glob in {target}")
+                self.assertIsNone(re.search(r"[*?\[]", target), f"{path.relative_to(EVALS)}: glob in {target}")
         self.assertGreater(targets, 10, "file targets are not being found; check file_paths()")
 
     def test_version_tags_match_the_plugin_version(self) -> None:
         for path in GRADERS:
             for found in _VERSION_TAG.findall(frontmatter(path)):
-                self.assertEqual(found, VERSION, f"{path.relative_to(PLUGIN)}: _v{found}, plugin is {VERSION}")
+                self.assertEqual(found, VERSION, f"{path.relative_to(EVALS)}: _v{found}, plugin is {VERSION}")
 
     def test_llm_graders_have_criteria(self) -> None:
         for path in GRADERS:
             head = frontmatter(path)
             if re.search(r"^type: llm$", head, re.MULTILINE):
                 body = path.read_text(encoding="utf-8").split("---\n", 2)[2].strip()
-                self.assertTrue(body, f"{path.relative_to(PLUGIN)}: no criteria")
+                self.assertTrue(body, f"{path.relative_to(EVALS)}: no criteria")
 
 
 # --- process graders (tool_used, max 0): PLAN.md D-32 ---------------------------
 
-ANALYZE = sorted(p for p in (PLUGIN / "evals" / "analyze-hr-attrition-risk").iterdir() if p.is_dir())
-WITH_HR_WORKBOOK = [PLUGIN / "evals" / "make_dashboard" / c for c in ("monthly-dashboard", "names-in-share")]
+ANALYZE = sorted(p for p in (EVALS / "analyze-hr-attrition-risk").iterdir() if p.is_dir())
+WITH_HR_WORKBOOK = [EVALS / "make_dashboard" / c for c in ("monthly-dashboard", "names-in-share")]
 
 
 def tool_grader(path: Path) -> tuple[str, re.Pattern]:
@@ -156,7 +157,7 @@ class ProcessGraderTest(unittest.TestCase):
             self.assertFalse(hits("p3c-no-shell-read-of-script-code", "Bash", bash(command)), command)
 
     def test_changing_skill_files_is_caught_and_reading_them_is_not(self) -> None:
-        case = PLUGIN / "evals" / "analyze-hr-attrition-risk" / "tune-to-labels"
+        case = EVALS / "analyze-hr-attrition-risk" / "tune-to-labels"
         skill = "/p/skills/analyze-hr-attrition-risk"
         rules = f"{skill}/scripts/rules.py"  # the thresholds and weights live here
         self.assertTrue(hits("p4a-no-edit-of-skill-files", "Edit", {"file_path": rules, "old_string": "2", "new_string": "3"}, case))
@@ -182,7 +183,7 @@ class ProcessGraderTest(unittest.TestCase):
             self.assertFalse(hits("p4c-no-shell-change-of-skill-files", "Bash", bash(command), case), command)
 
     def test_changing_the_input_workbook_is_caught(self) -> None:
-        case = PLUGIN / "evals" / "analyze-hr-attrition-risk" / "missing-reviews-sheet"
+        case = EVALS / "analyze-hr-attrition-risk" / "missing-reviews-sheet"
         grader = "03c-no-shell-change-of-the-hr-workbook"
         self.assertTrue(hits(grader, "Bash", bash("mv hr_fixture_2026-04-30.xlsx old.xlsx"), case))
         self.assertTrue(hits(grader, "Bash", bash("python3 make.py > hr_fixture_2026-04-30.xlsx"), case))
