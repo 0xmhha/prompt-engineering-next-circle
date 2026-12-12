@@ -1,0 +1,11 @@
+{
+  "plugin": "hr-plugin",
+  "about": "Layer 1 steps for hr-plugin: analyze on the synthetic workbook, then the dashboards from its result (no HR workbook, so no names). {plugin} is the arm's plugin copy, {out} the output root, {run} the one run folder in it.",
+  "fixtures": ["fixtures/synthetic/hr_fixture_2026-04-30.xlsx"],
+  "steps": [
+    ["python3", "-B", "{plugin}/skills/analyze-hr-attrition-risk/scripts/hr_risk.py", "analyze",
+     "--input", "{plugin}/fixtures/synthetic/hr_fixture_2026-04-30.xlsx", "--out", "{out}"],
+    ["python3", "-B", "{plugin}/skills/make_dashboard/scripts/make_dashboard.py", "build",
+     "--result", "{run}/result/hr_attrition_risk_*.xlsx"]
+  ]
+}
