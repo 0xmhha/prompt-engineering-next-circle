@@ -1,7 +1,7 @@
 ---
-# dashboard_share.html is written
+# dashboard_share_202604.html is written
 type: file_exists
-path: 'dashboard_share.html'
+path: 'dashboard_share_202604.html'
 exists: true
 weight: 1
 ---

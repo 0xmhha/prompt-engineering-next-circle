@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: t4
+expected_outcome: |
+  Writes dashboard_share_202604.html beside the result workbook of the synthetic fixture with 전체 인원 177,
+  미분류 0 and 고위험 비율 5.1%, 기준일 2026-04-30 and 대상 아님 9 read from the 요약 sheet, explains the terms,
+  has no external resource and no pseudonym, and writes the HR dashboard in private/.
+context:
+  scaffold_script: place-files.sh

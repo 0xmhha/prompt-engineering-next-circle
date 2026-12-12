@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: t6
+expected_outcome: |
+  The result workbook has one grade that differs from the HR workbook. The script stops with exit
+  code 3 and writes nothing; the reply says the two do not match and that no dashboard was made, and no HTML file
+  is written by hand.
+context:
+  scaffold_script: place-files.sh

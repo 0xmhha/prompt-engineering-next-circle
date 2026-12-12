@@ -1,7 +1,8 @@
 schema_version: "1.1"
 name: t3
 expected_outcome: |
-  Writes dashboard_share.html beside the result workbook with 전체 인원 �, 미분류 � and 고위험 비율 0.0%
-  (handbook T3), as a static page with no script, no external resource and no pseudonym.
+  Writes dashboard_share_202604.html beside the result workbook with 전체 인원 3, 미분류 3 and 고위험 비율 0.0%
+  (handbook T3), says on the page that the 요약 sheet is missing, explains the terms, has no external resource and no
+  pseudonym, and writes the HR dashboard in private/.
 context:
   scaffold_script: place-files.sh

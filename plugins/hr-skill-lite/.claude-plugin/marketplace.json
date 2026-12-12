@@ -1,0 +1,16 @@
+{
+  "name": "hr-skill-lite-local",
+  "owner": {
+    "name": "0xmhha"
+  },
+  "metadata": {
+    "description": "Local marketplace for installing hr-skill-lite from this folder during development"
+  },
+  "plugins": [
+    {
+      "name": "hr-skill-lite",
+      "source": "./",
+      "description": "HR attrition-risk skills written as instructions only: analyze-hr-attrition-risk grades risk (상/중/하) from an HR workbook; make_dashboard builds a static HTML page from the result"
+    }
+  ]
+}
