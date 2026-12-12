@@ -1,0 +1,16 @@
+{
+  "name": "hr-signal-local",
+  "owner": {
+    "name": "0xmhha"
+  },
+  "metadata": {
+    "description": "Local marketplace for installing hr-signal from this folder during development"
+  },
+  "plugins": [
+    {
+      "name": "hr-signal",
+      "source": "./",
+      "description": "HR attrition-signal skills: find-attrition-signals grades voluntary attrition risk from an HR workbook with verified computation; make-signal-dashboard builds offline dashboards from the result"
+    }
+  ]
+}

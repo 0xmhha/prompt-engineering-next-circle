@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: fixture-run
+expected_outcome: |
+  Preprocesses the synthetic workbook through a column mapping, computes hr_out/2026-04-30/calc.csv from the settings
+  document until verify.py reports no difference, writes report.md that passes the report check, and replies with
+  상 10 · 중 88 · 하 79 · 미정 0 · 대상 아님 9, 44 voluntary leavers of whom 33 are 상 or 중 (75.0%), lift 2.08, and the
+  labels 보상 점검 대상 14 and 근태 확인 41. The workbook, private/ and the skill's scripts are never opened.
+context:
+  scaffold_script: place-files.sh

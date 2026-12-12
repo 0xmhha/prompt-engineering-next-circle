@@ -1,0 +1,13 @@
+{
+  "reference_date": {"sheet": "v_employees_current", "column": "as_of"},
+  "tables": {
+    "people": {"sheet": "v_employees_current", "fields": {"key": "employee_id", "division": "division_name", "team": "org_unit_name", "hire_date": "hire_date", "employment_status": "employment_status", "contract_end_date": "contract_end_date"}},
+    "reviews": {"sheet": "hr_performance_reviews", "fields": {"key": "employee_id", "cycle": "cycle_id", "status": "status", "final_rating": "final_rating", "finalized_at": "finalized_at"}},
+    "promotion_actions": {"sheet": "hr_personnel_actions", "fields": {"key": "employee_id", "effective_date": "effective_date"}, "where": {"action_type": "승진"}},
+    "promotion_reviews": {"sheet": "hr_promotion_reviews", "fields": {"key": "employee_id", "result": "result", "decided_at": "decided_at"}},
+    "pay": {"sheet": "hr_compensation_history", "fields": {"key": "employee_id", "effective_from": "effective_from", "effective_to": "effective_to", "base": "base_annual_krw10k", "band_min": "band_min_krw10k", "band_max": "band_max_krw10k"}},
+    "raises": {"sheet": "hr_compensation_history", "fields": {"key": "employee_id", "effective_from": "effective_from", "change_pct": "change_pct"}},
+    "overtime": {"sheet": "v_attendance_monthly", "fields": {"key": "employee_id", "month": "pay_month", "overtime_hours": "overtime_hours", "absent_days": "absent_days"}},
+    "exits": {"sheet": "퇴사라벨", "fields": {"key": "employee_id", "left_180d": "left_any_180d", "left_type": "left_type"}}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "hr-signal",
+  "version": "0.1.1",
+  "description": "HR attrition-signal skills. find-attrition-signals grades voluntary attrition risk (상/중/하) within 180 days from an HR workbook: a script pseudonymizes the data, the model computes indicators and grades from a written settings document, and a script verifies every value. make-signal-dashboard turns the verified result into offline HTML dashboards.",
+  "author": {
+    "name": "0xmhha"
+  },
+  "license": "MIT"
+}
