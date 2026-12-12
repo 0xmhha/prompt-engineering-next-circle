@@ -29,6 +29,9 @@ data/
 *.csv
 *.parquet
 !**/fixtures/synthetic/**
+# Course submissions built only from the synthetic fixture (see submissions/*/README.md)
+!submissions/**/*.xlsx
+!submissions/**/*.csv
 
 # Generated reports and dashboards
 out/

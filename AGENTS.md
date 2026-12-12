@@ -42,5 +42,17 @@ plugins, skills, system prompts, and shared tools. See `README.md` for the layou
 | Installable plugins | `plugins/<plugin>/` |
 | Standalone system prompts | `prompts/` |
 | Shared tools used by more than one project | `tools/<tool>/` |
-| Results of running a plugin's skills (gitignored) | `out/<skill>/` |
-| Skill eval workspaces from skill-creator (gitignored) | `.workspace/<plugin>/<skill>/` |
+| Course submissions (synthetic data only) | `submissions/<plugin>-<version>/` |
+| Results of running a plugin's skills | `../.workspace/<plugin>/<skill>/` |
+| Skill eval workspaces from skill-creator | `../.workspace/<plugin>/<skill>/` |
+| Frozen plugin versions for A/B comparison | `../.workspace/<plugin>/_snapshots/` |
+| A/B experiments of a skill change (`tools/skill-ab`) | `../.workspace/<plugin>/<skill>/ab/` |
+
+`../.workspace/` is relative to the repository root, so it sits outside the git
+repository. Runs of successive skill versions accumulate there and can be compared.
+Pass it as the skill's output location; a plugin's own default (such as `out/<skill>/`)
+stays as it is for end users.
+
+Before adopting a change to a skill, compare it with the version before the change
+using `tools/skill-ab` (see its README): snapshot the plugin first, edit, then run
+the experiment with the case the change is meant to fix as `--target`.

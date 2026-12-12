@@ -1,0 +1,7 @@
+﻿arm,version,model,run,started_at,duration_s,cost_usd,graders_passed,graders_total,run_passed,failed_graders,high,mid,low,not_scored,leavers_caught_high_mid,catch_rate,high_leavers
+A,0.3.0,haiku,1,2026-12-11T23:45:23.446Z,71,0.0184,4,7,0,03-grade-counts;04-leaver-rates;05-counterexamples,9,41,127,9,,,
+A,0.3.0,haiku,2,2026-12-11T23:46:34.867Z,181,0.0203,4,7,0,03-grade-counts;04-leaver-rates;05-counterexamples,9,41,127,9,,,
+A,0.3.0,haiku,3,2026-12-11T23:49:35.848Z,157,0.0141,3,7,0,03-grade-counts;04-leaver-rates;05-counterexamples;06-reply-three-lines,9,41,127,9,,,
+B,0.4.0,haiku,1,2026-12-11T23:39:08.895Z,80,0.0201,7,7,1,,18,57,99,12,27/42,64.3,9/16
+B,0.4.0,haiku,2,2026-12-11T23:40:28.850Z,197,0.0232,7,7,1,,18,57,99,12,27/42,64.3,9/16
+B,0.4.0,haiku,3,2026-12-11T23:43:45.384Z,97,0.0248,7,7,1,,18,57,99,12,27/42,64.3,9/16

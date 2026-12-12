@@ -26,6 +26,7 @@ The repository has two tracks that grow together:
 │   └── specs/        # spec-driven development documents, one folder per project
 ├── plugins/          # installable plugins (Claude Code plugin format)
 ├── prompts/          # standalone system prompts, with English/Korean variants
+├── submissions/      # course submissions built from synthetic data, one folder per plugin version
 ├── tools/            # shared tools used across projects (e.g. PII masking)
 ├── AGENTS.md         # working rules for coding agents in this repository
 └── CLAUDE.md         # Claude Code entry point; imports AGENTS.md
