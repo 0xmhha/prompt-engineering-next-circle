@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tier-report-sample-workbook
+expected_outcome: |
+  The skill runs score_risk.py on the workbook and reports 상 46, 중 67, 하 73 out of 186 as of 2026-04-30, names the teams with the highest 상 share with their sizes, the main drivers, supportive actions, and the caveats, without any employee names.

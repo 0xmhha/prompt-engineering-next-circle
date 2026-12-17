@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: team-drilldown-marketing
+expected_outcome: |
+  The skill runs the script, then reads only the 마케팅팀 rows of the individual CSV and lists each 상 person by employee_id with score and drivers, plus supportive actions; no names.
