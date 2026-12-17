@@ -1,0 +1,15 @@
+[
+ {
+  "seed": 20261218,
+  "sigma": 0.7,
+  "checks": {
+   "CHECK_SCHEMA_VALID": true,
+   "CHECK_H_REALISTIC_EXITS_90D_GE_45": true,
+   "CHECK_H_REALISTIC_ORACLE_AUC_072_078": true,
+   "CHECK_H_REALISTIC_FR24_STRUCTURE": true,
+   "CHECK_H_NULL_RANDOMIZED": true,
+   "CHECK_H_SHIFT_REVERSED": true,
+   "CHECK_NO_REAL_PII": true
+  }
+ }
+]

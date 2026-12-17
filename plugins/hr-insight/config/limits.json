@@ -1,0 +1,41 @@
+{
+  "frozen": true,
+  "multiplier": 1.5,
+  "wall_clock_seconds": {
+    "inspect": 1.0,
+    "map": 1.0,
+    "build": 2.0,
+    "render_org": 1.0,
+    "audit_html": 1.0,
+    "full_workflow": 92.745
+  },
+  "tokens": {
+    "input_tokens": 135,
+    "output_tokens": 9894,
+    "total_tokens": 1428146
+  },
+  "measured_baseline": {
+    "run_count": 2,
+    "max_observed_wall_clock_seconds": {
+      "audit_html": 0.066,
+      "build": 0.341,
+      "full_workflow": 61.83,
+      "inspect": 0.151,
+      "map": 0.139,
+      "render_org": 0.066
+    },
+    "max_observed_tokens": {
+      "input_tokens": 90,
+      "output_tokens": 6596,
+      "total_tokens": 952097
+    },
+    "floors_applied": [
+      "inspect",
+      "map",
+      "build",
+      "render_org",
+      "audit_html"
+    ]
+  },
+  "notes": "Frozen 1.5x runtime and token limits computed from Step 14 fixture and model-swap measurements (D16, NFR-5)."
+}

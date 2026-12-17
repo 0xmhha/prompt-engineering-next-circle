@@ -1,0 +1,199 @@
+{
+  "schema_version": "1",
+  "description": "Ready mapping for the 16-sheet HR Insight synthetic fixture workbook.",
+  "ignored_sheets": {
+    "개요": ["항목", "내용"]
+  },
+  "sheets": {
+    "v_employees_current": {
+      "canonical_table": "employees_current",
+      "columns": {
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "as_of": {"canonical_column": "as_of", "column_class": "feature"},
+        "name": {"canonical_column": "name", "column_class": "identifier"},
+        "division_name": {"canonical_column": "division_name", "column_class": "feature"},
+        "org_unit_name": {"canonical_column": "org_unit_name", "column_class": "feature"},
+        "job_family": {"canonical_column": "job_family", "column_class": "feature"},
+        "grade_level": {"canonical_column": "grade_level", "column_class": "feature"},
+        "grade_title": {"canonical_column": "grade_title", "column_class": "feature"},
+        "role_title": {"canonical_column": "role_title", "column_class": "feature"},
+        "work_schedule": {"canonical_column": "work_schedule", "column_class": "feature"},
+        "employment_type": {"canonical_column": "employment_type", "column_class": "feature"},
+        "contract_end_date": {"canonical_column": "contract_end_date", "column_class": "feature"},
+        "employment_status": {"canonical_column": "employment_status", "column_class": "feature"},
+        "base_annual_krw10k": {"canonical_column": "base_annual_krw10k", "column_class": "feature"},
+        "hire_date": {"canonical_column": "hire_date", "column_class": "feature"},
+        "tenure_years": {"canonical_column": "tenure_years", "column_class": "feature"},
+        "age": {"canonical_column": "age", "column_class": "audit_only"},
+        "annual_leave_granted": {"canonical_column": "annual_leave_granted", "column_class": "feature"},
+        "annual_leave_used": {"canonical_column": "annual_leave_used", "column_class": "feature"},
+        "last_rating": {"canonical_column": "last_rating", "column_class": "feature"}
+      }
+    },
+    "hr_employees": {
+      "canonical_table": "employees_master",
+      "columns": {
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "name": {"canonical_column": "name", "column_class": "identifier"},
+        "sex": {"canonical_column": "sex", "column_class": "audit_only"},
+        "birth_date": {"canonical_column": "birth_date", "column_class": "audit_only"},
+        "hire_date": {"canonical_column": "hire_date", "column_class": "feature"},
+        "hire_type": {"canonical_column": "hire_type", "column_class": "feature"},
+        "recruit_channel": {"canonical_column": "recruit_channel", "column_class": "feature"},
+        "education": {"canonical_column": "education", "column_class": "feature"},
+        "nationality": {"canonical_column": "nationality", "column_class": "audit_only"},
+        "marital_status": {"canonical_column": "marital_status", "column_class": "audit_only"},
+        "residence_district": {"canonical_column": "residence_district", "column_class": "audit_only"}
+      }
+    },
+    "hr_compensation_history": {
+      "canonical_table": "compensation",
+      "columns": {
+        "comp_id": {"canonical_column": "comp_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "effective_from": {"canonical_column": "effective_from", "column_class": "feature"},
+        "effective_to": {"canonical_column": "effective_to", "column_class": "feature"},
+        "base_annual_krw10k": {"canonical_column": "base_annual_krw10k", "column_class": "feature"},
+        "pay_band_code": {"canonical_column": "pay_band_code", "column_class": "feature"},
+        "band_min_krw10k": {"canonical_column": "band_min_krw10k", "column_class": "feature"},
+        "band_max_krw10k": {"canonical_column": "band_max_krw10k", "column_class": "feature"},
+        "change_reason": {"canonical_column": "change_reason", "column_class": "feature"},
+        "change_pct": {"canonical_column": "change_pct", "column_class": "feature"},
+        "recorded_at": {"canonical_column": "recorded_at", "column_class": "feature"}
+      }
+    },
+    "hr_promotion_reviews": {
+      "canonical_table": "promotion_reviews",
+      "columns": {
+        "promotion_review_id": {"canonical_column": "promotion_review_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "review_year": {"canonical_column": "review_year", "column_class": "feature"},
+        "from_level": {"canonical_column": "from_level", "column_class": "feature"},
+        "to_level": {"canonical_column": "to_level", "column_class": "feature"},
+        "eligible": {"canonical_column": "eligible", "column_class": "feature"},
+        "result": {"canonical_column": "result", "column_class": "feature"},
+        "reason": {"canonical_column": "reason", "column_class": "feature"},
+        "decided_at": {"canonical_column": "decided_at", "column_class": "feature"},
+        "effective_date": {"canonical_column": "effective_date", "column_class": "feature"}
+      }
+    },
+    "hr_personnel_actions": {
+      "canonical_table": "personnel_actions",
+      "columns": {
+        "action_id": {"canonical_column": "action_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "effective_date": {"canonical_column": "effective_date", "column_class": "feature"},
+        "action_type": {"canonical_column": "action_type", "column_class": "feature"},
+        "description": {"canonical_column": "description", "column_class": "feature"}
+      }
+    },
+    "hr_performance_reviews": {
+      "canonical_table": "performance_reviews",
+      "columns": {
+        "review_id": {"canonical_column": "review_id", "column_class": "feature"},
+        "cycle_id": {"canonical_column": "cycle_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "reviewer_ref": {"canonical_column": "reviewer_ref", "column_class": "feature"},
+        "status": {"canonical_column": "status", "column_class": "feature"},
+        "self_score": {"canonical_column": "self_score", "column_class": "feature"},
+        "manager_rating": {"canonical_column": "manager_rating", "column_class": "feature"},
+        "final_rating": {"canonical_column": "final_rating", "column_class": "feature"},
+        "finalized_at": {"canonical_column": "finalized_at", "column_class": "feature"}
+      }
+    },
+    "v_attendance_monthly": {
+      "canonical_table": "attendance_monthly",
+      "columns": {
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "pay_month": {"canonical_column": "pay_month", "column_class": "feature"},
+        "scheduled_days": {"canonical_column": "scheduled_days", "column_class": "feature"},
+        "attended_days": {"canonical_column": "attended_days", "column_class": "feature"},
+        "overtime_hours": {"canonical_column": "overtime_hours", "column_class": "feature"},
+        "late_count": {"canonical_column": "late_count", "column_class": "feature"},
+        "absent_days": {"canonical_column": "absent_days", "column_class": "feature"},
+        "sick_days": {"canonical_column": "sick_days", "column_class": "audit_only"},
+        "recognized_hours": {"canonical_column": "recognized_hours", "column_class": "feature"}
+      }
+    },
+    "hr_leave_requests": {
+      "canonical_table": "leave_requests",
+      "columns": {
+        "request_id": {"canonical_column": "request_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "leave_type": {"canonical_column": "leave_type", "column_class": "feature"},
+        "start_date": {"canonical_column": "start_date", "column_class": "feature"},
+        "requested_days": {"canonical_column": "requested_days", "column_class": "feature"},
+        "status": {"canonical_column": "status", "column_class": "feature"},
+        "requested_at": {"canonical_column": "requested_at", "column_class": "feature"}
+      }
+    },
+    "hr_training_enrollments": {
+      "canonical_table": "training_enrollments",
+      "columns": {
+        "enrollment_id": {"canonical_column": "enrollment_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "course_code": {"canonical_column": "course_code", "column_class": "feature"},
+        "status": {"canonical_column": "status", "column_class": "feature"},
+        "completed_at": {"canonical_column": "completed_at", "column_class": "feature"},
+        "hours": {"canonical_column": "hours", "column_class": "feature"}
+      }
+    },
+    "hr_oncall_shifts": {
+      "canonical_table": "oncall_shifts",
+      "columns": {
+        "oncall_shift_id": {"canonical_column": "oncall_shift_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "week_start": {"canonical_column": "week_start", "column_class": "feature"}
+      }
+    },
+    "hr_surveys": {
+      "canonical_table": "surveys",
+      "columns": {
+        "survey_id": {"canonical_column": "survey_id", "column_class": "feature"},
+        "closed_at": {"canonical_column": "closed_at", "column_class": "feature"}
+      }
+    },
+    "hr_survey_questions": {
+      "canonical_table": "survey_questions",
+      "columns": {
+        "survey_id": {"canonical_column": "survey_id", "column_class": "feature"},
+        "question_id": {"canonical_column": "question_id", "column_class": "feature"},
+        "seq": {"canonical_column": "seq", "column_class": "feature"},
+        "dimension": {"canonical_column": "dimension", "column_class": "feature"},
+        "scale": {"canonical_column": "scale", "column_class": "feature"}
+      }
+    },
+    "hr_survey_responses": {
+      "canonical_table": "survey_responses",
+      "columns": {
+        "response_id": {"canonical_column": "response_id", "column_class": "feature"},
+        "survey_id": {"canonical_column": "survey_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "status": {"canonical_column": "status", "column_class": "feature"}
+      }
+    },
+    "hr_survey_answers": {
+      "canonical_table": "survey_answers",
+      "columns": {
+        "answer_id": {"canonical_column": "answer_id", "column_class": "feature"},
+        "response_id": {"canonical_column": "response_id", "column_class": "feature"},
+        "question_id": {"canonical_column": "question_id", "column_class": "feature"},
+        "employee_id": {"canonical_column": "employee_id", "column_class": "identifier"},
+        "value": {"canonical_column": "value", "column_class": "aggregate_only"}
+      }
+    },
+    "퇴사라벨": {
+      "canonical_table": "exit_labels",
+      "columns": {
+        "employee_id": {"canonical_column": "employee_id", "column_class": "label"},
+        "left": {"canonical_column": "left", "column_class": "label"},
+        "left_any_90d": {"canonical_column": "left_any_90d", "column_class": "label"},
+        "left_any_180d": {"canonical_column": "left_any_180d", "column_class": "label"},
+        "left_date": {"canonical_column": "left_date", "column_class": "label"},
+        "left_type": {"canonical_column": "left_type", "column_class": "label"},
+        "observed_until": {"canonical_column": "observed_until", "column_class": "label"},
+        "label_definition": {"canonical_column": "label_definition", "column_class": "label"}
+      }
+    }
+  }
+}

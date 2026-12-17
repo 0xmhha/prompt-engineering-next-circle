@@ -42,6 +42,7 @@ plugins, skills, system prompts, and shared tools. See `README.md` for the layou
 | Installable plugins | `plugins/<plugin>/` |
 | Standalone system prompts | `prompts/` |
 | Shared tools used by more than one project | `tools/<tool>/` |
+| Research and experiment code that is not shipped | `experiments/<project>/` |
 | Course submissions (synthetic data only) | `submissions/<plugin>-<version>/` |
 | Results of running a plugin's skills | `../.workspace/<plugin>/<skill>/` |
 | Skill eval workspaces from skill-creator | `../.workspace/<plugin>/<skill>/` |

@@ -1,0 +1,21 @@
+{
+  "name": "hr-insight",
+  "version": "1.0.0",
+  "description": "Local, deterministic voluntary-turnover risk analysis and HR-internal organization dashboard plugin for HR Excel workbooks. Synthetic data only in repository.",
+  "author": {
+    "name": "0xmhha"
+  },
+  "license": "MIT",
+  "keywords": [
+    "hr",
+    "turnover",
+    "retention",
+    "analytics",
+    "privacy",
+    "korean"
+  ],
+  "skills": [
+    "./skills/hr-risk",
+    "./skills/make_dashboard"
+  ]
+}
