@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퇴직 위험 요약 (공유용)</title>
+<style>
+  :root { --bg:#1c1d1f; --panel:#26282b; --line:#3a3d42; --text:#e6e6e6; --muted:#9aa0a6; --hi:#e5534b; --mid:#d29922; --lo:#57ab5a; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  header { padding:20px 24px 8px; } h1 { margin:0; font-size:20px; } .muted { color:var(--muted); }
+  .notice { margin:8px 24px; padding:8px 12px; border-left:3px solid var(--mid); background:var(--panel); }
+  section { margin:16px 24px; padding:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+  .kpi { padding:12px; border:1px solid var(--line); border-radius:8px; } .kpi b { display:block; font-size:24px; }
+  table { width:100%; border-collapse:collapse; } th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); }
+  .tier { display:inline-block; min-width:24px; text-align:center; border-radius:4px; padding:0 6px; color:#111; font-weight:700; }
+  .tier-상 { background:var(--hi); } .tier-중 { background:var(--mid); } .tier-하 { background:var(--lo); }
+  .missing { padding:16px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:8px; }
+</style>
+</head>
+<body>
+<header><h1>퇴직 위험 요약 (공유용)</h1><div class="muted" id="subtitle"></div></header>
+<div class="notice" id="notice"></div>
+<section><h2>1. 핵심 요약</h2><div class="kpis" id="kpis"></div></section>
+<section><h2>2. 부서별 요약</h2><div class="muted" style="margin-bottom:8px">개인별 정보는 이 파일에 담지 않습니다.</div><div id="orgs"></div></section>
+<section><h2>3. 부서별 HR 지표</h2><div id="metrics"></div></section>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text !== undefined) e.textContent = text; return e; };
+  const fmt = v => (v === null || v === undefined) ? "-" : String(v);
+  const table = (head, rows) => { const t = el("table"); const h = el("tr"); head.forEach(x => h.append(el("th", {}, x))); t.append(h); rows.forEach(r => { const tr = el("tr"); r.forEach(c => { const td = el("td"); if (c instanceof Node) td.append(c); else td.textContent = fmt(c); tr.append(td); }); t.append(tr); }); return t; };
+
+  document.getElementById("subtitle").textContent = `분석 기준일 ${D.ref_date}`;
+  document.getElementById("notice").textContent = D.notice;
+  const kpis = document.getElementById("kpis");
+  const kpi = (l, v) => { const d = el("div", { class: "kpi" }); d.append(el("span", { class: "muted" }, l), el("b", {}, v)); kpis.append(d); };
+  kpi("분석 기준일", D.ref_date); kpi("총인원", `${D.total}명`);
+  ["상", "중", "하"].forEach(t => kpi(`${t} 등급`, `${D.tier_counts[t]}명`));
+
+  document.getElementById("orgs").append(table(["부서", "인원", "상", "중", "하", "상 비율(%)", "부서 등급", "주요 신호"],
+    D.orgs.map(o => [o.org, o.n, o.counts["상"], o.counts["중"], o.counts["하"], o.high_ratio, el("span", { class: "tier tier-" + o.tier }, o.tier), o.signals])));
+
+  const m = document.getElementById("metrics");
+  if (!D.source) m.append(el("div", { class: "missing" }, "원본 데이터 없음 (원본 인사데이터를 함께 넣으면 표시됩니다)"));
+  else m.append(table(["부서", "최근 3개월 월 초과근무(h)", "평균 근속(년)", "최근 평가 C/D(%)", "최근 정기인상률(%)"],
+    [["회사 전체", D.source.company.overtime, D.source.company.tenure, D.source.company.low_rating_pct, D.source.company.raise_pct]]
+      .concat(Object.entries(D.source.metrics).map(([o, x]) => [o, x.overtime, x.tenure, x.low_rating_pct, x.raise_pct]))));
+})();
+</script>
+</body>
+</html>
