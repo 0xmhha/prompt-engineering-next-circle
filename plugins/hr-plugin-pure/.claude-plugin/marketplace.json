@@ -3,6 +3,9 @@
   "owner": {
     "name": "hr-team"
   },
+  "metadata": {
+    "description": "HR 퇴직 위험 분석과 대시보드 플러그인을 제공하는 마켓플레이스"
+  },
   "plugins": [
     {
       "name": "hr-plugin",
