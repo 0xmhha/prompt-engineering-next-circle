@@ -105,7 +105,7 @@ def perfect_sheets(ref: Mapping[str, object]) -> dict[str, list[list[str]]]:
     grade_of = [(p["org"], p["grade"]) for p in people]
     org_risk = [columns[cmp.SHEET_ORG_RISK]] + [
         [o["name"], str(o["members"]), str(o["judged"]), fmt(o["score"]),
-         *(str(grade_of.count((o["name"], g))) for g in cmp.GRADES), fmt(100 * o["high_ratio"]),
+         *(str(grade_of.count((o["name"], g))) for g in cmp.GRADES), fmt(None if o["high_ratio"] is None else 100 * o["high_ratio"]),
          cmp.SMALL_LABEL if o["small"] else cmp.NOT_APPLICABLE, o["top_axes"]]
         for o in orgs
     ]
@@ -168,6 +168,27 @@ class PureFunctionTest(unittest.TestCase):
         self.assertFalse(cmp.summary_format(four_lines)["three_numbered_lines"])
         self.assertFalse(cmp.summary_format(["## 결론", "", *good])["starts_with_title"])
         self.assertFalse(cmp.summary_format([*good, "", "**추가 안내**"])["ends_with_three_notes"])
+
+    def test_three_lines_follow_the_template(self) -> None:
+        def person(score: str, grade: str, evidence: str) -> dict:
+            return {"종합 점수": score, "등급": grade, "판단 근거": evidence}
+
+        def org(name: str, high: str, ratio: str, small: bool) -> dict:
+            return {"조직": name, "상": high, "상 비율": ratio, "소규모": cmp.SMALL_LABEL if small else cmp.NOT_APPLICABLE}
+
+        people = [person("80.0", "상", "결근 3.0일(100.0), 교육 부족 9.0시간(60.0)"), person("44.3", "상", "교육 부족 9.0시간(60.0)"), person("0.0", "하", cmp.NO_EVIDENCE)]
+        full = {cmp.SHEET_EMPLOYEE_RISK: people,
+                cmp.SHEET_ORG_RISK: [org("가팀", "2", "13.3", False), org("나팀", "2", "13.3", False), org("다팀", "1", "5.0", False), org("라팀", "3", "42.9", True), org("마팀", "0", "0.0", True)]}
+        want = ["1. 대상 3명 중 상 등급은 2명이고, 이들의 종합 점수는 44.3~80.0점입니다.",
+                "2. 상 등급의 판단 근거에 가장 많이 나온 축은 교육 부족(2명), 결근(1명)이고, 둘 다 있는 사람은 1명입니다.",
+                "3. 10명 이상 조직 중 상 비율이 가장 높은 곳은 가팀, 나팀(13.3%)입니다. 10명 미만 조직의 상 등급은 라팀 3명이며 비율 해석에 주의해야 합니다."]
+        self.assertEqual(cmp.expected_three_lines(full), want)
+        self.assertEqual(cmp.three_lines_matched(["3줄 요약", *want], full), 3)
+        self.assertEqual(cmp.three_lines_matched(["3줄 요약", want[0], "2. 교육 부족이 많습니다.", want[2]], full), 2)
+        self.assertEqual(cmp.unmatched_numbers([want[1]], cmp.allowed_numbers(full)), [])
+        bare = {cmp.SHEET_EMPLOYEE_RISK: [people[1]], cmp.SHEET_ORG_RISK: [org("가팀", "0", "0.0", False), org("마팀", "0", "0.0", True)]}
+        self.assertEqual(cmp.expected_three_lines(bare)[1:], ["2. 상 등급의 판단 근거에 가장 많이 나온 축은 교육 부족(1명)입니다.",
+                                                             "3. 10명 이상 조직에는 상 등급이 없습니다. 10명 미만 조직에는 상 등급이 없습니다."])
 
     def test_leak_check_skips_folder_names_only(self) -> None:
         self.assertEqual(cmp.leak_counts({}, "결과: /x/99999999-run/out/a.xlsx", {"9999999"}, set())["summary_ids"], 0)
@@ -257,6 +278,7 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(sum(report["leaks"].values()), 0)
         self.assertEqual(report["mapping"]["mismatched"], 0)
         self.assertTrue(report["memo_first_row"])
+        self.assertEqual(report["summary_format"]["three_lines_matched"], 0)  # GOOD_SUMMARY uses free sentences
         self.assertEqual(report["grades"]["agreement"], 1.0)
 
     def test_breaks_are_caught(self) -> None:

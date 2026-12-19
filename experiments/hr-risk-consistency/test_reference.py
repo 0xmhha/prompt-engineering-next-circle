@@ -86,6 +86,23 @@ class AbsenceWindowTest(unittest.TestCase):
         ]
         self.assertEqual(ref.absence_days(rows, cutoff), {"x": 3.0})
 
+    def test_mid_month_cutoff_uses_twelve_months_before(self) -> None:
+        rows = [{"employee_id": "x", "pay_month": month, "absent_days": days} for month, days in
+                (("2025-03", "9"), ("2025-04", "1"), ("2026-03", "2"), ("2026-04", "9"))]
+        for day in (dt.date(2026, 4, 15), dt.date(2026, 4, 29)):
+            with self.subTest(day=day):
+                self.assertEqual(ref.absence_days(rows, day), {"x": 3.0})
+
+
+class BaseDateRecordsTest(unittest.TestCase):
+    def test_records_dated_on_the_base_date_count(self) -> None:
+        reviews = [
+            {"employee_id": "x", "cycle_id": "H1", "final_rating": "A", "self_score": "4", "finalized_at": "2025-07-01"},
+            {"employee_id": "x", "cycle_id": "H2", "final_rating": "C", "self_score": "4", "finalized_at": "2026-04-30"},
+        ]
+        self.assertEqual(ref.rating_raws(reviews, dt.date(2026, 4, 30))[0], {"x": 2.0})
+        self.assertNotIn("x", ref.rating_raws(reviews, dt.date(2026, 4, 29))[0])
+
 
 class ReferenceDateTest(unittest.TestCase):
     def test_mixed_as_of_raises(self) -> None:

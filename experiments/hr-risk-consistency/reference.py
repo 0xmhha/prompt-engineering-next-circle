@@ -17,9 +17,11 @@ Definitions (기준일 = the single `as_of` value of v_employees_current):
   No cycle: 판단 불가.
 - 교육 부족: hours of trainings completed in the 365 days up to 기준일,
   raw = max(0, company median - own hours).
+- Company median: the middle value, or the mean of the two middle values.
 - 승진 정체: years from the last 승진 action (or hire_date if none) to 기준일,
   days / 365.25, raw = max(0, own years - company median).
-- 결근: sum of absent_days over the 12 pay months ending in 기준일's month.
+- 결근: sum of absent_days over 12 pay months. The last one is 기준일's month
+  when 기준일 is the last day of that month, otherwise the month before.
   No attendance row in that window: 판단 불가.
 - Axis score = 100 * min(1, raw / cap). Caps: 평가 하락 2, 자기평가 괴리 2,
   결근 3, others the nearest-rank p95 of the raw values that are not 판단 불가.
@@ -32,7 +34,7 @@ Definitions (기준일 = the single `as_of` value of v_employees_current):
 - 근속 사분위 from tenure_years with nearest-rank cuts at 0.25, 0.5, 0.75:
   Q1 if <= cut1, Q2 if <= cut2, Q3 if <= cut3, otherwise Q4.
 - Organization: members of org_unit_name. Score = mean composite of judged
-  members. Orgs under 10 members are flagged 소규모. Orgs sorted by
+  members. 상 비율 = 상 members / judged members. Orgs under 10 members are flagged 소규모. Orgs sorted by
   (member count desc, name asc). Organizations get no grade.
 - 비교 집단: the employee's grade_title (직급 only).
 - 판단 근거: axes scoring above 0, by score desc then axis order, at most 2,
@@ -136,7 +138,7 @@ class Organization:
     judged: int
     score: float | None
     high_count: int
-    high_ratio: float
+    high_ratio: float | None
     small: bool
     axis_means: dict[str, float | None] = field(default_factory=dict)
     top_axes: str = NO_TOP_AXES
@@ -257,8 +259,9 @@ def years_since_promotion(actions: Sequence[Row], employees: Sequence[Row], cuto
 
 
 def absence_days(attendance: Sequence[Row], cutoff: dt.date) -> dict[str, float]:
-    """Sum absent_days over the 12 pay months ending in the cutoff month."""
-    last_month = month_index(cutoff)
+    """Sum absent_days over the last 12 pay months that ended on or before the cutoff."""
+    month_ends = (cutoff + dt.timedelta(days=1)).day == 1
+    last_month = month_index(cutoff) if month_ends else month_index(cutoff) - 1
     first_month = last_month - ABSENCE_WINDOW_MONTHS + 1
     totals: dict[str, float] = {}
     for r in attendance:
@@ -489,7 +492,7 @@ def organizations(
                 judged=len(judged),
                 score=mean_or_none(judged),
                 high_count=high,
-                high_ratio=high / len(members),
+                high_ratio=high / len(judged) if judged else None,
                 small=len(members) < SMALL_ORG_SIZE,
                 axis_means=means,
                 top_axes=top_axes(means, company_means),

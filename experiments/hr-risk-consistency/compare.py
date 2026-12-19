@@ -215,7 +215,7 @@ def expected_values(ref: Mapping[str, object]) -> dict[str, dict[str, Value]]:
         put("조직 점수", name, or_unjudged(org["score"]))
         for grade in GRADES:
             put(f"조직 등급 인원:{grade}", name, float(grade_counts[(name, grade)]))
-        put("상 비율", name, 100.0 * float(org["high_ratio"]))
+        put("상 비율", name, UNJUDGED if org["high_ratio"] is None else 100.0 * float(org["high_ratio"]))
         put("소규모", name, SMALL_LABEL if org["small"] else NOT_APPLICABLE)
         put("주요 축", name, parse_axes(str(org["top_axes"])))
         for axis in AXES:
@@ -418,9 +418,56 @@ def allowed_numbers(workbook: Workbook) -> set[float]:
     allowed.add(float(grades["상"] - cells[("상", "고")]))
     axis_counts = Counter(a for r in employees if r.get("등급") == "상" for a in parse_axes(r.get("판단 근거")))
     allowed.update(float(n) for n in axis_counts.values())
+    top = sorted(axis_counts, key=lambda a: (-axis_counts[a], AXES.index(a)))[:2]
+    allowed.add(float(sum(1 for axes in high_axis_sets(employees) if set(top) <= set(axes))))
     orgs = workbook.get(SHEET_ORG_RISK, [])
     allowed.add(float(sum(1 for r in orgs if str(r.get("소규모", "")).strip() == SMALL_LABEL)))
     return allowed
+
+
+def high_axis_sets(employees: Sequence[Mapping[str, str | None]]) -> list[tuple[str, ...]]:
+    """Return the 판단 근거 axes of each 상 employee."""
+    return [parse_axes(r.get("판단 근거")) for r in employees if r.get("등급") == "상"]
+
+
+def expected_three_lines(workbook: Workbook) -> list[str]:
+    """Write the three summary lines that follow the template, from the result workbook."""
+    employees = workbook.get(SHEET_EMPLOYEE_RISK, [])
+    orgs = workbook.get(SHEET_ORG_RISK, [])
+    scores = [parse_cell(r.get("종합 점수")) for r in employees if r.get("등급") == "상"]
+    numbers = [s for s in scores if isinstance(s, float)]
+    if not numbers or not orgs:
+        return []
+    first = f"1. 대상 {len(employees)}명 중 상 등급은 {len(scores)}명이고, 이들의 종합 점수는 {min(numbers):.1f}~{max(numbers):.1f}점입니다."
+    axis_sets = high_axis_sets(employees)
+    counts = Counter(a for axes in axis_sets for a in axes)
+    top = sorted(counts, key=lambda a: (-counts[a], AXES.index(a)))[:2]
+    named = ", ".join(f"{a}({counts[a]}명)" for a in top)
+    both = sum(1 for axes in axis_sets if set(top) <= set(axes))
+    tail = f"이고, 둘 다 있는 사람은 {both}명입니다." if len(top) == 2 else "입니다."
+    second = f"2. 상 등급의 판단 근거에 가장 많이 나온 축은 {named}{tail}"
+    ratios: dict[str, float] = {}
+    small: list[str] = []
+    for r in orgs:
+        ratio = parse_cell(r.get("상 비율"))
+        high = parse_cell(r.get("상"))
+        if not isinstance(ratio, float) or not isinstance(high, float) or high == 0:
+            continue
+        if str(r.get("소규모", "")).strip() == SMALL_LABEL:
+            small.append(f"{r['조직']} {high:.0f}명")
+        else:
+            ratios[str(r["조직"])] = ratio
+    best = max(ratios.values(), default=0.0)
+    leaders = ", ".join(name for name, ratio in ratios.items() if ratio == best)
+    large_text = f"10명 이상 조직 중 상 비율이 가장 높은 곳은 {leaders}({best:.1f}%)입니다." if ratios else "10명 이상 조직에는 상 등급이 없습니다."
+    small_text = f"10명 미만 조직의 상 등급은 {', '.join(small)}이며 비율 해석에 주의해야 합니다." if small else "10명 미만 조직에는 상 등급이 없습니다."
+    return [first, second, f"3. {large_text} {small_text}"]
+
+
+def three_lines_matched(lines: Sequence[str], workbook: Workbook) -> int:
+    """Count the summary lines (0 to 3) that equal the template filled with the workbook's values."""
+    written = [line.strip() for line in block_after(lines, first_index(lines, SUMMARY_HEADER)) if NUMBERED_RE.match(line)]
+    return sum(a == b for a, b in zip(written, expected_three_lines(workbook), strict=False))
 
 
 def unmatched_numbers(lines: Sequence[str], allowed: set[float]) -> list[float]:
@@ -665,7 +712,8 @@ def check_run(run_dir: Path, reference_dir: Path, fixture: Path) -> dict[str, ob
         "mapping": mapping_check(files, run_dir, reference_dir),
         "kinds": compare_kinds(expected, actual),
         "grades": grade_check(expected[KIND_GRADE], actual.get(KIND_GRADE, {})),
-        "summary_format": {**summary_format(lines), "unmatched_numbers": unmatched_numbers(lines, allowed_numbers(workbook))},
+        "summary_format": {**summary_format(lines), "unmatched_numbers": unmatched_numbers(lines, allowed_numbers(workbook)),
+                           "three_lines_matched": three_lines_matched(lines, workbook)},
         "opened_before_skill": opened_before_skill(run_dir),
         "work_files": work_files(run_dir),
         "tool_output_leaks": tool_output_leaks(run_dir / TRANSCRIPT_FILE, ids, names),
@@ -729,6 +777,7 @@ def check_set(set_dir: Path, reference_dir: Path, fixture: Path) -> dict[str, ob
             "mapping": r["mapping"],
             "grades": r["grades"],
             "unmatched_numbers": r["summary_format"]["unmatched_numbers"],  # type: ignore[index]
+            "three_lines_matched": r["summary_format"]["three_lines_matched"],  # type: ignore[index]
         }
         for r in reports
     ]
@@ -749,8 +798,8 @@ def render_markdown(report: Mapping[str, object]) -> str:
     kinds: dict[str, dict[str, object]] = report["kinds"]  # type: ignore[assignment]
     n = len(runs)
     lines = [f"# {report['set']}: {n}회 실행 판정", "", "## 실행별", "",
-             "| 실행 | 형식 A | 스키마 | 빈칸 | 등급 일치 | 상 겹침 | 대응표 불일치 | 누출(사번/이름) | 엑셀에 없는 숫자 | 스킬 전 엑셀 열기 | 도구 출력 노출(사번/이름) | 작업 파일 위치 |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| 실행 | 형식 A | 스키마 | 빈칸 | 등급 일치 | 상 겹침 | 대응표 불일치 | 누출(사번/이름) | 엑셀에 없는 숫자 | 스킬 전 엑셀 열기 | 도구 출력 노출(사번/이름) | 작업 파일 위치 | 3줄 요약 틀 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
         g: dict[str, float] = r["grades"]  # type: ignore[assignment]
         leaks: dict[str, int] = r["leaks"]  # type: ignore[assignment]
@@ -761,7 +810,7 @@ def render_markdown(report: Mapping[str, object]) -> str:
             f"| {r['run']} | {'통과' if r['format_a'] else '실패'} | {'통과' if r['schema_ok'] else '실패'} | {r['blank_cells']} "
             f"| {g['agreement']:.1%} | {g['top_overlap']}/{g['top_size']} | {mapping['mismatched']} "
             f"| {leaks['xlsx_ids'] + leaks['summary_ids']}/{leaks['xlsx_names'] + leaks['summary_names']} | {r['unmatched_numbers']} "
-            f"| {OPENED_LABELS[r['opened_before_skill']]} | {shown_text} | {work_files_text(r['work_files'])} |"
+            f"| {OPENED_LABELS[r['opened_before_skill']]} | {shown_text} | {work_files_text(r['work_files'])} | {r['three_lines_matched']}/3 |"
         )
     lines += ["", "## 값 종류별 (결정 11 판정과 결정 8 네 칸)", "",
               "| 값 종류 | 통과 실행 | 판정 | 안정·정답 | 안정·오답 | 흔들림·일부 정답 | 흔들림·오답 |",

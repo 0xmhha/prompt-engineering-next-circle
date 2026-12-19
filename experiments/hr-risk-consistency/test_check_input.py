@@ -133,7 +133,8 @@ CASES: list[tuple[str, Callable[[Sheets], None], str, str]] = [
     ("blank self score", put(REVIEWS, 0, "self_score", None), "확인 필요", "그 직원 1명의 자기평가 괴리"),
     ("absence 1 typed as 11", put(ATTENDANCE, 0, "absent_days", 11), "확인 필요", "근무 예정일에서"),
     ("hours 16 typed as 160", put(TRAINING, 0, "hours", 160), "확인 필요", "0.5~40 밖의 값"),
-    ("attendance of the base month missing", lambda s: s.update({ATTENDANCE: [r for r in s[ATTENDANCE] if r["pay_month"] != "2026-04"]}), "확인 필요", "속한 달(2026-04)의 근태가 없다"),
+    ("attendance of the base month missing", lambda s: s.update({ATTENDANCE: [r for r in s[ATTENDANCE] if r["pay_month"] != "2026-04"]}), "확인 필요", "마지막으로 쓸 급여월(2026-04)의 근태가 없다"),
+    ("mid-month base date leaves that month out", put_all(STAFF, "as_of", serial("2026-04-15")), "통과", "2026-03 급여월 뒤의 기록 8건"),
     ("blank as_of", put(STAFF, 0, "as_of", None), "확인 필요", "기준일: 정할 수 없음"),
     ("mixed as_of", put(STAFF, 0, "as_of", serial("2026-03-31")), "확인 필요", "기준일: 정할 수 없음"),
 ]
