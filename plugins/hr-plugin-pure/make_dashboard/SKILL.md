@@ -40,7 +40,7 @@ python3 <이 스킬 폴더>/scripts/make_dashboard.py \
 | 파일 | 누가 보나 | 내용 |
 |---|---|---|
 | `dashboard.html` | HR 담당자 | 첫 화면(요약, 먼저 만날 사람, 조직 비교), 등급·직원·조직 상세 화면, 직원 전체 목록과 필터, HR 기록 |
-| `dashboard_share.html` | 공유 대상 | 핵심 요약, 부서별 요약, 부서별 축 평균 점수. 개인별 행과 10명 미만 조직의 개별 숫자는 없다 |
+| `dashboard_share.html` | HR 밖의 공유 대상 | 핵심 요약, 부서별 요약, 부서별 축 평균 점수. 개인별 행과 10명 미만 조직의 개별 숫자는 없다 |
 
 ### 화면 구성 (`dashboard.html`)
 
@@ -66,7 +66,7 @@ python3 <이 스킬 폴더>/scripts/make_dashboard.py \
 
 - 두 파일의 경로
 - 기준일, 총인원, 상/중/하/판단 불가 인원
-- 공유할 때는 `dashboard_share.html`만 보낸다는 점
+- HR 밖에는 `dashboard_share.html`만 보내고, `dashboard.html`과 결과 엑셀은 HR 안에서만 본다는 점
 - 위험 점수는 퇴사 확률이 아니라 HR이 먼저 확인할 순서라는 점
 
 ## 규칙
