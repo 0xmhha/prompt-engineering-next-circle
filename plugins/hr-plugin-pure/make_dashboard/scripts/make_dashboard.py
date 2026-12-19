@@ -302,20 +302,20 @@ def merge_small(orgs: list[dict]) -> tuple[list[dict], dict | None]:
 def share_data(data: dict) -> dict:
     """Department-level view only: no per-employee rows, pseudonyms, memo, survey, or numbers of a small team."""
     shown, merged = merge_small(data["orgs"])
-    shown = [{**{key: value for key, value in o.items() if key not in ("survey", "main")}, "main_axes": ", ".join(o["main"]) or NOT_APPLICABLE} for o in shown]
-    return {**{key: data[key] for key in ("ref_date", "total", "tier_counts", "axes", "company", "notice")}, "orgs": shown, "merged": merged}
+    shown = [{key: value for key, value in o.items() if key not in ("survey", "main")} for o in shown]
+    return {**{key: data[key] for key in ("ref_date", "total", "tier_counts", "axes", "company")}, "orgs": shown, "merged": merged}
 
 
 def build(result_path: Path, out_dir: Path) -> tuple[Path, Path, dict]:
     """Write both pages and return their paths and the data shown."""
     data = load_result(result_path)
-    share_html = embed(SHARE_TEMPLATE, share_data(data))
-    if ANON_ID_RE.search(share_html):
+    shared = share_data(data)
+    if ANON_ID_RE.search(json.dumps(shared, ensure_ascii=False)):  # the data only: font bytes can look like an ID
         raise InputError("공유용 파일에 순번 ID가 들어가 생성을 중단합니다")
     out_dir.mkdir(parents=True, exist_ok=True)
     dashboard, share = out_dir / "dashboard.html", out_dir / "dashboard_share.html"
     dashboard.write_text(embed(TEMPLATE, data), encoding="utf-8")
-    share.write_text(share_html, encoding="utf-8")
+    share.write_text(embed(SHARE_TEMPLATE, shared), encoding="utf-8")
     return dashboard, share, data
 
 

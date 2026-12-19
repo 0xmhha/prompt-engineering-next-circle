@@ -49,7 +49,7 @@ python3 <이 스킬 폴더>/scripts/make_dashboard.py \
 | 파일 | 누가 보나 | 내용 |
 |---|---|---|
 | `dashboard.html` | HR 담당자 | 첫 화면(요약, 먼저 만날 사람, 조직 비교), 등급·직원·조직 상세 화면, 직원 전체 목록과 필터, HR 기록 |
-| `dashboard_share.html` | HR 밖의 공유 대상 | 핵심 요약, 부서별 요약, 부서별 축 평균 점수. 개인별 행과 10명 미만 조직의 개별 숫자는 없다 |
+| `dashboard_share.html` | HR 밖의 공유 대상 | 한 문장 결론, 등급별 인원, 조직 비교표, 신호의 뜻과 할 일. 개인별 행과 10명 미만 조직의 개별 숫자는 없다 |
 
 화면 구성을 묻거나 화면을 고쳐 달라고 하면 [DASHBOARD_PLAN.md](DASHBOARD_PLAN.md)를 읽는다.
 

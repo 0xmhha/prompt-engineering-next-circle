@@ -119,7 +119,8 @@ class DashboardTest(unittest.TestCase):
 
     def pages(self, sizes: dict[str, int]) -> tuple[dict, str]:
         self.assertEqual(self.run_main(result_sheets(sizes)), (0, ""))
-        return embedded((self.dir / "dashboard.html").read_text("utf-8")), (self.dir / "dashboard_share.html").read_text("utf-8")
+        share = (self.dir / "dashboard_share.html").read_text("utf-8")
+        return embedded((self.dir / "dashboard.html").read_text("utf-8")), re.sub(r"base64,[^)]+", "", share)  # fonts are not text
 
     def assert_stops(self, sheets: Sheets | None, *words: str) -> None:
         code, err = self.run_main(sheets)
@@ -250,6 +251,19 @@ class DashboardTest(unittest.TestCase):
         self.assertNotIn("employees", embedded(share))
         self.assertNotIn("memo", embedded(share))
         self.assertNotIn("roster", embedded(share))
+
+    def test_share_page_holds_only_the_agreed_values(self) -> None:
+        data, share = self.pages({"가팀": 12, "나팀": 4, "다팀": 8})
+        shared = embedded(share)
+        self.assertEqual(set(shared), {"ref_date", "total", "tier_counts", "axes", "company", "orgs", "merged"})
+        self.assertEqual(set(shared["orgs"][0]), {"org", "n", "judged", "score", "counts", "high_ratio", "small", "axes"})
+        self.assertEqual(set(shared["merged"]), {"names", "n", "counts"})
+        self.assertEqual([o["org"] for o in shared["orgs"]], [o["org"] for o in data["orgs"] if not o["small"]])  # workbook order, not by score
+
+    def test_both_pages_use_the_same_style_values_and_actions(self) -> None:
+        hr, share = (path.read_text("utf-8") for path in (md.TEMPLATE, md.SHARE_TEMPLATE))
+        for pattern in (r":root\{\n.*?\}", r"const ACTION = (\[.*?\]);"):
+            self.assertEqual(re.search(pattern, hr, re.S).group(0), re.search(pattern, share, re.S).group(0))
 
     def test_id_list_folder_is_the_one_hr_risk_writes_to(self) -> None:
         folder = "out/hr-plugin/hr-risk-private"
