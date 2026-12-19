@@ -43,33 +43,53 @@ def write_xlsx(path: Path, sheets: Sheets) -> None:
         archive.writestr("xl/_rels/workbook.xml.rels", f"<Relationships>{rels}</Relationships>")
 
 
+def average(cells: list[str]) -> str:
+    numbers = [float(c) for c in cells if c != md.UNJUDGED]
+    return f"{sum(numbers) / len(numbers):.1f}" if numbers else md.UNJUDGED
+
+
+def recount(sheets: Sheets) -> Sheets:
+    """Rebuild the organization and definition sheets from the employee rows, as hr-risk does."""
+    header, *rows = sheets[md.SHEET_EMPLOYEES]
+    people = [dict(zip(header, row)) for row in rows]
+    company = {a: average([p[a] for p in people]) for a in md.AXES}
+    orgs, org_axes = [[*md.REQUIRED[md.SHEET_ORGS]]], [["조직", *md.AXES, "설문", "응답자 수", "응답률", "설문 관리자", "설문 성장"]]
+    for org in dict.fromkeys(p["조직"] for p in people):
+        own = [p for p in people if p["조직"] == org]
+        tiers = [p["등급"] for p in own]
+        judged = len(own) - tiers.count(md.UNJUDGED)
+        means = {a: average([p[a] for p in own]) for a in md.AXES}
+        above = [a for a in md.AXES if md.UNJUDGED not in (means[a], company[a]) and float(means[a]) > float(company[a])][:2]
+        ratio = f"{100 * tiers.count('상') / judged:.1f}" if judged else md.UNJUDGED
+        orgs.append([org, str(len(own)), str(judged), average([p["종합 점수"] for p in own]), *(str(tiers.count(t)) for t in md.TIERS), ratio, "소규모, 해석 주의" if len(own) < 10 else "해당 없음", ", ".join(above) or "해당 없음"])
+        org_axes.append([org, *means.values(), "S-1", "4", "40.0", "표시 안 함", "62.5"])
+    definitions = [[*md.REQUIRED[md.SHEET_DEFINITIONS]]]
+    for a, unit, base in zip(md.AXES, ["단계", "점", "시간", "년", "일"], ["해당 없음", "해당 없음", "10.0", "1.2", "해당 없음"]):
+        cells = [p[a] for p in people]
+        definitions.append([a, unit, "2.0", base, company[a], str(cells.count("0.0")), str(cells.count("100.0")), str(cells.count(md.UNJUDGED))])
+    return {**sheets, md.SHEET_ORGS: orgs, md.SHEET_ORG_AXES: org_axes, md.SHEET_DEFINITIONS: definitions}
+
+
 def result_sheets(sizes: dict[str, int]) -> Sheets:
-    """Build a result workbook with the given organization sizes. The first person is 상, the last 판단 불가."""
-    axes = list(md.AXES)
+    """Build a result workbook with the given organization sizes. The last person is 판단 불가."""
     employees = [[*md.REQUIRED[md.SHEET_EMPLOYEES]]]
-    raw = [["순번ID", *axes]]
+    raw = [[*md.REQUIRED[md.SHEET_RAW]]]
     members = [org for org, n in sizes.items() for _ in range(n)]
-    tiers = ["상"] + ["하"] * (len(members) - 2) + [md.UNJUDGED]
+    tiers = [t for t, n in zip(md.TIERS, md.expected_tiers(len(members) - 1)) for _ in range(n)] + [md.UNJUDGED]
     for i, (org, tier) in enumerate(zip(members, tiers), 1):
         person, unjudged = f"E{i:03d}", tier == md.UNJUDGED
         scores = [md.UNJUDGED] * 3 + ["0.0", "0.0"] if unjudged else ["50.0", "0.0", "100.0", "0.0", "33.3"]
-        employees.append([person, "본부", org, "L3", md.UNJUDGED if unjudged else "36.7", tier, *scores, "고", "Q1", "교육 부족 10.0시간(100.0)"])
-        raw.append([person, *([md.UNJUDGED] * 3 + ["0.0", "0.0"] if unjudged else ["1.0", "0.0", "10.0", "0.0", "1.0"])])
-    orgs, org_axes = [[*md.REQUIRED[md.SHEET_ORGS]]], [["조직", *axes, "설문", "응답자 수", "응답률", "설문 관리자", "설문 성장"]]
-    for org, n in sizes.items():
-        own = [t for o, t in zip(members, tiers) if o == org]
-        high = own.count("상")
-        orgs.append([org, str(n), str(n - own.count(md.UNJUDGED)), "36.7", str(high), "0", str(own.count("하")), f"{100 * high / n:.1f}", "소규모, 해석 주의" if n < 10 else "해당 없음", "교육 부족"])
-        org_axes.append([org, "50.0", "0.0", "100.0", "0.0", "33.3", "S-1", "4", "40.0", "표시 안 함", "62.5"])
-    units = ["단계", "점", "시간", "년", "일"]
-    return {
+        reason = "해당 신호 없음" if unjudged else "교육 부족 10.0시간(100.0), 평가 하락 1.0단계(50.0)"
+        employees.append([person, "본부", org, "L3", md.UNJUDGED if unjudged else "36.7", tier, *scores, "고", "Q1", reason])
+        raw.append([person, *([md.UNJUDGED] * 3 + ["0.0", "0.0"] if unjudged else ["1.0", "0.0", "10.0", "0.0", "1.0"]), "예" if i == 1 else "아니오", "7" if i == 2 else "12"])
+    return recount({
         md.SHEET_EMPLOYEES: employees,
         md.SHEET_RAW: raw,
-        md.SHEET_ORGS: orgs,
-        md.SHEET_ORG_AXES: org_axes,
-        md.SHEET_DEFINITIONS: [["축", "단위", "회사 평균 점수"], *([a, u, "12.3"] for a, u in zip(axes, units))],
+        md.SHEET_ORGS: [],
+        md.SHEET_ORG_AXES: [],
+        md.SHEET_DEFINITIONS: [],
         md.SHEET_MEMO: [["단계", "내용"], ["재사용", "기준일 2026-03-31. 원본 sample.xlsx"]],
-    }
+    })
 
 
 def embedded(html: str) -> dict:
@@ -122,7 +142,7 @@ class DashboardTest(unittest.TestCase):
     def test_unjudged_stays_a_label_and_is_counted(self) -> None:
         data, _ = self.pages({"가팀": 12})
         self.assertEqual(data["employees"][-1]["score"], md.UNJUDGED)
-        self.assertEqual(data["tier_counts"], {"상": 1, "중": 0, "하": 10, md.UNJUDGED: 1})
+        self.assertEqual(data["tier_counts"], {"상": 1, "중": 3, "하": 7, md.UNJUDGED: 1})
 
     def test_every_missing_column_and_sheet_stops_with_its_name(self) -> None:
         good = result_sheets({"가팀": 12})
@@ -147,6 +167,74 @@ class DashboardTest(unittest.TestCase):
                 sheets[sheet][row][column] = value
                 self.assert_stops(sheets)
 
+    def test_main_signals_are_the_workbook_answer(self) -> None:
+        """The rounded scores say 평가 하락 comes first, but hr-risk ranked the unrounded ones."""
+        sheets = result_sheets({"가팀": 12, "나팀": 11})
+        sheets[md.SHEET_EMPLOYEES][1][-1] = "결근 1.0일(33.3), 교육 부족 10.0시간(100.0)"
+        sheets[md.SHEET_ORGS][1][-1] = "승진 정체, 결근"
+        self.assertEqual(self.run_main(sheets), (0, ""))
+        data = embedded((self.dir / "dashboard.html").read_text("utf-8"))
+        self.assertEqual(data["employees"][0]["main"], ["결근", "교육 부족"])
+        self.assertEqual(data["orgs"][0]["main"], ["승진 정체", "결근"])
+        self.assertEqual(data["employees"][-1]["main"], [])
+
+    def test_leave_and_attendance_months_reach_only_the_hr_page(self) -> None:
+        data, share = self.pages({"가팀": 12})
+        self.assertEqual([e["on_leave"] for e in data["employees"][:2]], [True, False])
+        self.assertEqual([e["months"] for e in data["employees"][:3]], [12.0, 7.0, 12.0])
+        for word in ("on_leave", "휴직", "months"):
+            self.assertNotIn(word, share)
+
+    def test_scoring_rules_are_read(self) -> None:
+        rules = self.pages({"가팀": 12})[0]["rules"]
+        self.assertEqual(rules["교육 부족"], {"cap": 2.0, "base": 10.0, "zero": 0.0, "full": 11.0, "unknown": 1.0})
+        self.assertIsNone(rules["결근"]["base"])
+
+    def test_sheets_that_contradict_each_other_stop(self) -> None:
+        for label, sheet, row, column, value, word in [
+            ("score above 100", md.SHEET_EMPLOYEES, 1, 4, "136.7", "0~100"),
+            ("infinite score", md.SHEET_EMPLOYEES, 1, 4, "inf", "숫자도"),
+            ("tier without score", md.SHEET_EMPLOYEES, 1, 4, md.UNJUDGED, "판단 불가"),
+            ("higher tier with lower score", md.SHEET_EMPLOYEES, 1, 4, "1.0", "등급 순서"),
+            ("unknown performance", md.SHEET_EMPLOYEES, 1, 11, "최고", "성과 3구간"),
+            ("unreadable reason", md.SHEET_EMPLOYEES, 1, 13, "연봉 1.0(10.0)", "판단 근거"),
+            ("reason with a zero axis", md.SHEET_EMPLOYEES, 1, 13, "승진 정체 0.0년(0.0)", "판단 근거"),
+            ("blank organization", md.SHEET_EMPLOYEES, 1, 2, "", "빈칸"),
+            ("raw value missing", md.SHEET_RAW, 1, 1, md.UNJUDGED, "원값"),
+            ("leave is not yes or no", md.SHEET_RAW, 1, 6, "휴직", "휴직 여부"),
+            ("more than twelve months", md.SHEET_RAW, 1, 7, "13", "근태 개월 수"),
+            ("absence score without attendance", md.SHEET_RAW, 1, 7, "0", "결근 점수"),
+            ("wrong organization size", md.SHEET_ORGS, 1, 1, "13", "가팀"),
+            ("wrong organization tier count", md.SHEET_ORGS, 1, 4, "2", "가팀"),
+            ("wrong organization score", md.SHEET_ORGS, 1, 3, "40.0", "가팀"),
+            ("wrong company average", md.SHEET_DEFINITIONS, 1, 4, "12.0", "평가 하락"),
+            ("wrong unjudged count", md.SHEET_DEFINITIONS, 1, 7, "0", "평가 하락"),
+        ]:
+            with self.subTest(label):
+                sheets = result_sheets({"가팀": 12})
+                sheets[sheet][row][column] = value
+                self.assert_stops(sheets, word)
+
+    def test_tier_sizes_follow_the_hr_risk_rule(self) -> None:
+        for judged, expected in [(186, (19, 55, 112)), (5, (1, 1, 3)), (4, (0, 2, 2)), (0, (0, 0, 0))]:
+            with self.subTest(judged=judged):
+                self.assertEqual(md.expected_tiers(judged), expected)
+
+    def test_forty_percent_read_as_the_size_of_the_middle_tier_stops(self) -> None:
+        """One real hr-risk run gave 중 40% of the people instead of ending it at 40%."""
+        sheets = result_sheets({"가팀": 21})
+        for row in sheets[md.SHEET_EMPLOYEES][3:11]:
+            row[5] = "중"
+        self.assert_stops(recount(sheets), "2/8/10명", "2/6/12명")
+
+    def test_roster_changes_only_when_the_ids_could_mean_other_people(self) -> None:
+        first = self.pages({"가팀": 12, "나팀": 11})[0]["roster"]
+        rescored = result_sheets({"가팀": 12, "나팀": 11})
+        rescored[md.SHEET_EMPLOYEES][1][4] = "50.0"
+        self.assertEqual(self.run_main(recount(rescored)), (0, ""))
+        self.assertEqual(embedded((self.dir / "dashboard.html").read_text("utf-8"))["roster"], first)
+        self.assertNotEqual(self.pages({"가팀": 11, "나팀": 12})[0]["roster"], first)
+
     def test_missing_or_broken_file_stops(self) -> None:
         self.assert_stops(None, "찾을 수 없습니다")
         self.result.write_text("not a workbook", "utf-8")
@@ -157,10 +245,11 @@ class DashboardTest(unittest.TestCase):
         self.assertNotRegex(share, r"E\d{3,}")
         self.assertNotIn("employees", embedded(share))
         self.assertNotIn("memo", embedded(share))
+        self.assertNotIn("roster", embedded(share))
 
     def test_survey_is_shown_as_written_and_kept_out_of_the_share_page(self) -> None:
         data, share = self.pages({"가팀": 12, "나팀": 11})
-        self.assertEqual(data["orgs"][0]["survey"], {"n": "4", "rate": "40.0", "dims": {"관리자": "표시 안 함", "성장": 62.5}})
+        self.assertEqual(data["orgs"][0]["survey"], {"id": "S-1", "n": "4", "rate": "40.0", "dims": {"관리자": "표시 안 함", "성장": 62.5}})
         self.assertNotIn("survey", share)
         self.assertNotIn("62.5", share)
 

@@ -14,10 +14,13 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+import hashlib
 import json
+import math
 import re
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 from xlsx_read import read_workbook
@@ -25,7 +28,16 @@ from xlsx_read import read_workbook
 TIERS = ("상", "중", "하")
 UNJUDGED = "판단 불가"
 AXES = ("평가 하락", "자기평가 괴리", "교육 부족", "승진 정체", "결근")
-NOT_SMALL = "해당 없음"
+NOT_APPLICABLE = "해당 없음"
+NO_SIGNAL = "해당 신호 없음"
+PERFORMANCE = ("고", "중", "저", "없음")
+TENURE = ("Q1", "Q2", "Q3", "Q4", UNJUDGED)
+MAX_SCORE = 100
+TIER_ENDS = (10, 40)  # hr-risk: the first 10% are 상, everyone up to 40% is at least 중
+ON_LEAVE = {"예": True, "아니오": False}
+ABSENCE = "결근"
+ABSENCE_MONTHS = 12  # pay months the 결근 axis looks at
+ROUNDING = 0.11  # averages of values already rounded to one decimal may differ this much
 SHARE_MIN_PEOPLE = 10  # same limit as 소규모 in hr-risk
 SHARE_MIN_ORGS = 2  # one merged organization could be found by subtracting the rest from the total
 SHEET_EMPLOYEES = "직원별_위험"
@@ -36,10 +48,10 @@ SHEET_DEFINITIONS = "지표_정의"
 SHEET_MEMO = "분석메모"
 REQUIRED = {
     SHEET_EMPLOYEES: ("순번ID", "본부", "조직", "비교 집단", "종합 점수", "등급", *AXES, "성과 3구간", "근속 사분위", "판단 근거"),
-    SHEET_RAW: ("순번ID", *AXES),
+    SHEET_RAW: ("순번ID", *AXES, "휴직 여부", "근태 개월 수"),
     SHEET_ORGS: ("조직", "인원", "판단 대상", "조직 점수", *TIERS, "상 비율", "소규모", "주요 축"),
     SHEET_ORG_AXES: ("조직", *AXES),
-    SHEET_DEFINITIONS: ("축", "단위", "회사 평균 점수"),
+    SHEET_DEFINITIONS: ("축", "단위", "상한", "회사 기준값", "회사 평균 점수", "0점 인원", "100점 인원", "판단 불가 인원"),
     SHEET_MEMO: ("단계", "내용"),
 }
 REF_DATE_RE = re.compile(r"기준일 (\d{4})-(\d{2})-(\d{2})")
@@ -65,9 +77,12 @@ def number(row: Row, column: str, sheet: str) -> float | str:
     if text == UNJUDGED:
         return UNJUDGED
     try:
-        return float(text)
+        value = float(text)
     except ValueError:
-        raise InputError(f"`{sheet}` 시트의 `{column}` 열에 숫자도 `{UNJUDGED}`도 아닌 값이 있습니다") from None
+        value = math.nan
+    if not math.isfinite(value):
+        raise InputError(f"`{sheet}` 시트의 `{column}` 열에 숫자도 `{UNJUDGED}`도 아닌 값이 있습니다")
+    return value
 
 
 def check_columns(book: dict[str, list[Row]]) -> None:
@@ -92,6 +107,84 @@ def keyed(rows: list[Row], key: str, expected: list[str | None], sheet: str) -> 
     return index
 
 
+def main_axes(text: str | None, nothing: str, sheet: str, column: str) -> list[str]:
+    """Return the axis names in the order hr-risk wrote them.
+
+    The dashboard must not pick them again: hr-risk ranks unrounded scores, so
+    ranking the rounded ones in the workbook can give a different answer.
+    """
+    if text == nothing:
+        return []
+    names = [next((a for a in AXES if part == a or part.startswith(a + " ")), None) for part in (text or "").split(", ")]
+    if None in names:
+        raise InputError(f"`{sheet}` 시트의 `{column}` 열을 읽을 수 없습니다")
+    return [n for n in names if n]
+
+
+def expected_tiers(judged: int) -> tuple[int, int, int]:
+    """Return how many people hr-risk's rule puts in 상, 중 and 하. Halves round up."""
+    high, high_or_mid = ((judged * share + 50) // 100 for share in TIER_ENDS)
+    return high, high_or_mid - high, judged - high_or_mid
+
+
+def check_values(data: dict) -> None:
+    """Stop when the sheets contradict each other, because one of two numbers on screen would be wrong."""
+    people, problems = data["employees"], []
+
+    def known(values: list[float | str]) -> list[float]:
+        return [v for v in values if isinstance(v, float)]
+
+    def differs(shown: float | str, values: list[float | str]) -> bool:
+        numbers = known(values)
+        if not numbers or not isinstance(shown, float):
+            return bool(numbers) or isinstance(shown, float)
+        return abs(sum(numbers) / len(numbers) - shown) > ROUNDING
+
+    def count(label: str, wrong: int) -> None:
+        if wrong:
+            problems.append(f"{label} {wrong}건")
+
+    count("빈칸인 순번ID·본부·조직·비교 집단", sum(not e[k] for e in people for k in ("id", "division", "org", "grade")))
+    count("정해진 값이 아닌 성과 3구간", sum(e["performance"] not in PERFORMANCE for e in people))
+    count("정해진 값이 아닌 근속 사분위", sum(e["tenure"] not in TENURE for e in people))
+    count("예나 아니오가 아닌 휴직 여부", sum(e["on_leave"] is None for e in people))
+    count("0~12의 정수가 아닌 근태 개월 수", sum(e["months"] not in range(ABSENCE_MONTHS + 1) for e in people))
+    count("근태 기록이 없는데 결근 점수가 있는 직원", sum(e["months"] == 0 and e["axes"][ABSENCE] != UNJUDGED for e in people))
+    count("0~100을 벗어난 점수", sum(not 0 <= v <= MAX_SCORE for e in people for v in known([e["score"], *e["axes"].values()])))
+    count("등급과 종합 점수의 판단 불가가 어긋난 직원", sum((e["tier"] == UNJUDGED) != (e["score"] == UNJUDGED) for e in people))
+    count("축 점수와 원값의 판단 불가가 어긋난 값", sum((e["axes"][a] == UNJUDGED) != (e["raw"][a] == UNJUDGED) for e in people for a in AXES))
+    count("0점이거나 판단 불가인 축이 판단 근거에 있는 직원", sum(any(e["axes"][a] in (0.0, UNJUDGED) for a in e["main"]) for e in people))
+    ranges = [known([e["score"] for e in people if e["tier"] == t]) for t in TIERS]
+    ranges = [r for r in ranges if r]
+    count("등급 순서와 어긋난 종합 점수", sum(min(upper) < max(lower) for upper, lower in zip(ranges, ranges[1:])))
+    found = tuple(data["tier_counts"][t] for t in TIERS)
+    if found != (expected := expected_tiers(sum(found))):
+        problems.append("상/중/하 인원이 hr-risk 기준(앞 10%, 40%까지, 나머지)과 다름: {}/{}/{}명, 기준은 {}/{}/{}명".format(*found, *expected))
+    members: dict[str, list[dict]] = {}
+    for e in people:
+        members.setdefault(e["org"], []).append(e)
+    count("두 시트 중 한쪽에만 있는 조직", len(set(members) ^ {o["org"] for o in data["orgs"]}))
+    for o in data["orgs"]:
+        own = members.get(o["org"], [])
+        tiers = Counter(e["tier"] for e in own)
+        if o["n"] != len(own) or o["judged"] != len(own) - tiers[UNJUDGED] or any(o["counts"][t] != tiers[t] for t in TIERS):
+            problems.append(f"직원 시트와 인원이 다른 조직 `{o['org']}`")
+        if differs(o["score"], [e["score"] for e in own]) or any(differs(o["axes"][a], [e["axes"][a] for e in own]) for a in AXES):
+            problems.append(f"직원 시트와 평균 점수가 다른 조직 `{o['org']}`")
+    for a in AXES:
+        values = [e["axes"][a] for e in people]
+        if differs(data["company"][a], values) or data["rules"][a]["unknown"] != values.count(UNJUDGED):
+            problems.append(f"직원 시트와 회사 평균 또는 판단 불가 인원이 다른 축 `{a}`")
+    if problems:
+        raise InputError("결과 엑셀의 값이 서로 맞지 않습니다. " + " / ".join(problems))
+
+
+def roster_key(employees: list[dict]) -> str:
+    """Identify who each 순번ID stands for. When people join or leave, the IDs shift and this changes."""
+    rows = sorted((e["id"], e["division"], e["org"], e["grade"]) for e in employees)
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
 def survey(row: Row) -> dict | None:
     """Return the survey cells as written, or None when the workbook has no survey. Never part of a score."""
     prefix = "설문 "
@@ -99,7 +192,7 @@ def survey(row: Row) -> dict | None:
     if not dims:
         return None
     numbers = {name: float(v) if re.fullmatch(r"\d+(\.\d+)?", v) else v for name, v in dims.items()}
-    return {"n": row.get("응답자 수") or "0", "rate": row.get("응답률") or UNJUDGED, "dims": numbers}
+    return {"id": row.get("설문") or "", "n": row.get("응답자 수") or "0", "rate": row.get("응답률") or UNJUDGED, "dims": numbers}
 
 
 def load_result(path: Path) -> dict:
@@ -122,9 +215,11 @@ def load_result(path: Path) -> dict:
             "tier": r["등급"],
             "axes": {a: number(r, a, SHEET_EMPLOYEES) for a in AXES},
             "raw": {a: number(raw[r["순번ID"]], a, SHEET_RAW) for a in AXES},
+            "on_leave": ON_LEAVE.get((raw[r["순번ID"]]["휴직 여부"] or "").strip()),
+            "months": number(raw[r["순번ID"]], "근태 개월 수", SHEET_RAW),
             "performance": r["성과 3구간"],
             "tenure": r["근속 사분위"],
-            "reason": r["판단 근거"],
+            "main": main_axes(r["판단 근거"], NO_SIGNAL, SHEET_EMPLOYEES, "판단 근거"),
         }
         for r in book[SHEET_EMPLOYEES]
     ]
@@ -138,14 +233,14 @@ def load_result(path: Path) -> dict:
             "score": number(r, "조직 점수", SHEET_ORGS),
             "counts": {t: number(r, t, SHEET_ORGS) for t in TIERS},
             "high_ratio": number(r, "상 비율", SHEET_ORGS),
-            "small": r["소규모"] != NOT_SMALL,
-            "main_axes": r["주요 축"],
+            "small": r["소규모"] != NOT_APPLICABLE,
+            "main": main_axes(r["주요 축"], NOT_APPLICABLE, SHEET_ORGS, "주요 축"),
             "axes": {a: number(org_axes[r["조직"]], a, SHEET_ORG_AXES) for a in AXES},
             "survey": survey(org_axes[r["조직"]]),
         }
         for r in book[SHEET_ORGS]
     ]
-    return {
+    data = {
         "ref_date": dt.date(*map(int, match.groups())).isoformat(),
         "total": len(employees),
         "tier_counts": {t: sum(e["tier"] == t for e in employees) for t in (*TIERS, UNJUDGED)},
@@ -155,8 +250,21 @@ def load_result(path: Path) -> dict:
         "axes": list(AXES),
         "units": {a: (definitions[a]["단위"] or "").split(" (")[0] for a in AXES},
         "company": {a: number(definitions[a], "회사 평균 점수", SHEET_DEFINITIONS) for a in AXES},
+        "rules": {
+            a: {
+                "cap": number(definitions[a], "상한", SHEET_DEFINITIONS),
+                "base": None if definitions[a]["회사 기준값"] == NOT_APPLICABLE else number(definitions[a], "회사 기준값", SHEET_DEFINITIONS),
+                "zero": number(definitions[a], "0점 인원", SHEET_DEFINITIONS),
+                "full": number(definitions[a], "100점 인원", SHEET_DEFINITIONS),
+                "unknown": number(definitions[a], "판단 불가 인원", SHEET_DEFINITIONS),
+            }
+            for a in AXES
+        },
+        "roster": roster_key(employees),
         "notice": SCORE_NOTICE,
     }
+    check_values(data)
+    return data
 
 
 def embed(template: Path, data: dict) -> str:
@@ -193,7 +301,7 @@ def merge_small(orgs: list[dict]) -> tuple[list[dict], dict | None]:
 def share_data(data: dict) -> dict:
     """Department-level view only: no per-employee rows, pseudonyms, memo, survey, or numbers of a small team."""
     shown, merged = merge_small(data["orgs"])
-    shown = [{key: value for key, value in o.items() if key != "survey"} for o in shown]
+    shown = [{**{key: value for key, value in o.items() if key not in ("survey", "main")}, "main_axes": ", ".join(o["main"]) or NOT_APPLICABLE} for o in shown]
     return {**{key: data[key] for key in ("ref_date", "total", "tier_counts", "axes", "company", "notice")}, "orgs": shown, "merged": merged}
 
 
