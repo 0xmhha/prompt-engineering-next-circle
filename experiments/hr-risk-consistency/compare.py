@@ -28,7 +28,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
-XLSX_READER_DIR = REPO_ROOT / "plugins" / "hr-plugin-pure" / "make_dashboard" / "scripts"
+XLSX_READER_DIR = REPO_ROOT / "plugins" / "hr-plugin" / "make_dashboard" / "scripts"
 DEFAULT_REFERENCE = REPO_ROOT.parent / ".workspace" / "hr-plugin" / "hr-risk" / "reference"
 DEFAULT_FIXTURE = REPO_ROOT / "assets" / "hr-plugin" / "hr_fixture_2026-04-30.xlsx"
 

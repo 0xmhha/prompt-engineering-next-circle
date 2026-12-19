@@ -67,7 +67,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-XLSX_READER_DIR = REPO_ROOT / "plugins" / "hr-plugin-pure" / "make_dashboard" / "scripts"
+XLSX_READER_DIR = REPO_ROOT / "plugins" / "hr-plugin" / "make_dashboard" / "scripts"
 DEFAULT_OUT = REPO_ROOT.parent / ".workspace" / "hr-plugin" / "hr-risk" / "reference"
 
 EXCEL_EPOCH = dt.date(1899, 12, 30)
