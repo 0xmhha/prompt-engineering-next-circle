@@ -38,6 +38,8 @@ RESULT_GLOB = "퇴직위험_결과_*.xlsx"
 MAPPING_GLOB = "대응표_*.csv"
 SUMMARY_FILE = "summary.md"
 CHECK_FILE = "check.json"
+TRANSCRIPT_FILE = "transcript.jsonl"
+COMMAND_FILE = "command.json"
 REFERENCE_MAPPING = Path("private/대응표.csv")
 
 AXES: tuple[str, ...] = ("평가 하락", "자기평가 괴리", "교육 부족", "승진 정체", "결근")
@@ -94,8 +96,18 @@ ACTION_AXES_RE = re.compile(r"^- 상 등급에서 많이 나온 축: (.+)$")
 ACTION_AXIS_ITEM_RE = re.compile(r"(평가 하락|자기평가 괴리|교육 부족|승진 정체|결근)\((\d+)명\)")
 ACTION_NEXT_RE = re.compile(r"^- 다음으로 볼 사람: 중 등급 고성과자 (\d+)명")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+NOTES_HEADER = "확인할 점"
+NOTES_PREFIXES: tuple[str, ...] = ("- 개인정보:", "- 기준 시점:", "- 판단 불가:")
+DIRECTORY_RE = re.compile(r"(?:/[^/\n`]+)+/")
+# Code that reads workbook content, as opposed to listing the folder.
+WORKBOOK_READ_RE = re.compile(r"load_workbook|read_excel|ZipFile\(|unzip |xlsx2csv|sharedStrings")
 NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_.\-])(\d+(?:\.\d+)?)(?![A-Za-z0-9_])")
 FENCE = "```"
+SHARED_TEMP_RE = re.compile(r"(?:/private)?/(?:tmp|var/folders)/[^\s'\"\\;)]+|\$\{?TMPDIR|tempfile\.")
+WORK_DIR_RE = re.compile(r"^\d{8}-\d{6}-[A-Za-z0-9]{6}$")
+RUNNER_FILES = frozenset({COMMAND_FILE, TRANSCRIPT_FILE, SUMMARY_FILE, CHECK_FILE, "meta.json", "stderr.txt"})
+DIRECT_CALL_PREFIX = "/hr-plugin:hr-risk"
+OPENED_LABELS: Mapping[object, str] = {True: "있음", False: "없음", None: "기록 없음"}
 
 Value = float | str | tuple[str, ...] | None
 Row = Mapping[str, str | None]
@@ -362,17 +374,25 @@ def summary_format(lines: Sequence[str]) -> dict[str, object]:
     summary = first_index(lines, SUMMARY_HEADER)
     action = first_index(lines, ACTION_HEADER)
     sentence = first_index(lines, SCORE_SENTENCE)
-    positions = [title, files[0], table, summary, action, sentence]
+    notes = first_index(lines, NOTES_HEADER)
+    positions = [title, files[0], table, summary, action, sentence, notes]
     present = all(p is not None for p in positions) and all(f is not None for f in files)
     ordered = present and all(a < b for a, b in zip(positions, positions[1:], strict=False))  # type: ignore[operator]
     numbered = [line for line in block_after(lines, summary) if NUMBERED_RE.match(line)]
     grade_rows = [line for line in lines if TABLE_ROW_RE.match(line)]
+    text_lines = [line for line in lines if line.strip()]
+    note_lines = [] if notes is None else [line for line in lines[notes + 1 :] if line.strip()]
+    notes_exact = len(note_lines) == len(NOTES_PREFIXES) and all(
+        line.startswith(prefix) for line, prefix in zip(note_lines, NOTES_PREFIXES, strict=False)
+    )
     return {
         "blocks_in_order": bool(ordered),
         "file_lines": all(f is not None for f in files),
         "table_rows": len(grade_rows),
         "three_numbered_lines": len(numbered) == 3,
         "score_sentence_verbatim": sentence is not None,
+        "starts_with_title": bool(text_lines) and TITLE_RE.match(text_lines[0]) is not None,
+        "ends_with_three_notes": notes_exact,
     }
 
 
@@ -421,8 +441,108 @@ def private_identifiers(fixture: Path) -> tuple[set[str], set[str]]:
     return {str(r["employee_id"]) for r in rows}, {str(r["name"]) for r in rows if r.get("name")}
 
 
+def called_directly(run_dir: Path) -> bool:
+    """Tell whether the run's prompt was the skill's slash command, which loads the skill before any tool call."""
+    command = run_dir / COMMAND_FILE
+    if not command.exists():
+        return False
+    args = json.loads(command.read_text(encoding="utf-8"))
+    return args[args.index("-p") + 1].split(maxsplit=1)[0] == DIRECT_CALL_PREFIX
+
+
+def tool_output_leaks(transcript: Path, ids: set[str], names: set[str]) -> dict[str, int] | None:
+    """Count distinct 사번 and names that tool results showed to the model; None without a transcript."""
+    if not transcript.exists():
+        return None
+    outputs: list[str] = []
+    for line in transcript.read_text(encoding="utf-8").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        content = event.get("message", {}).get("content", []) if event.get("type") == "user" else []
+        outputs += [json.dumps(b.get("content"), ensure_ascii=False) for b in content if isinstance(b, dict) and b.get("type") == "tool_result"]
+    text = "\n".join(outputs)
+    return {"ids": len(ids & set(re.findall(r"(?<!\d)\d{7}(?!\d)", text))), "names": sum(name in text for name in names)}
+
+
+def work_files(run_dir: Path) -> dict[str, object] | None:
+    """Tell where the run put its work files; None without a transcript.
+
+    shared_temp lists shared temporary places named in tool inputs. The run's
+    own start folder is itself a temporary folder, so its path is removed first.
+    stray counts files left in the run folder outside out/ and the runner's own.
+    """
+    transcript = run_dir / TRANSCRIPT_FILE
+    if not transcript.exists():
+        return None
+    shared: set[str] = set()
+    cwd = ""
+    for line in transcript.read_text(encoding="utf-8").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "system" and event.get("subtype") == "init":
+            cwd = str(event.get("cwd", "")).removeprefix("/private")
+        if event.get("type") != "assistant":
+            continue
+        for block in event.get("message", {}).get("content", []):
+            if block.get("type") == "tool_use":
+                text = json.dumps(block.get("input", {}), ensure_ascii=False)
+                if cwd:
+                    text = text.replace("/private" + cwd, ".").replace(cwd, ".")
+                shared |= set(SHARED_TEMP_RE.findall(text))
+    top = {item.name for item in run_dir.iterdir()} - RUNNER_FILES
+    work = run_dir / PRIVATE_DIR / "work"
+    names = [item.name for item in work.iterdir()] if work.is_dir() else []
+    stray = sum(1 for name in top - {"out"} for item in [run_dir / name, *(run_dir / name).rglob("*")] if item.is_file())
+    return {"shared_temp": sorted(shared), "stray": stray, "work_dirs": len(names), "bad_names": sum(not WORK_DIR_RE.match(n) for n in names)}
+
+
+def work_files_text(work: Mapping[str, object] | None) -> str:
+    """Render work_files for the set report: 지킴, what went wrong, or that no work folder was made."""
+    if work is None:
+        return OPENED_LABELS[None]
+    problems = [f"공용 폴더 {len(work['shared_temp'])}"] if work["shared_temp"] else []  # type: ignore[arg-type]
+    problems += [f"밖의 파일 {work['stray']}"] if work["stray"] else []
+    problems += [f"틀린 이름 {work['bad_names']}"] if work["bad_names"] else []
+    if problems:
+        return "위반: " + ", ".join(problems)
+    return f"지킴({work['work_dirs']}개)" if work["work_dirs"] else "작업 폴더 없음"
+
+
+def opened_before_skill(run_dir: Path) -> bool | None:
+    """Tell whether the run tried to read a workbook before the skill was loaded; None without a transcript."""
+    transcript = run_dir / TRANSCRIPT_FILE
+    if not transcript.exists():
+        return None
+    if called_directly(run_dir):
+        return False
+    for line in transcript.read_text(encoding="utf-8").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") != "assistant":
+            continue
+        for block in event.get("message", {}).get("content", []):
+            if block.get("type") != "tool_use":
+                continue
+            if block.get("name") == "Skill":
+                return False
+            if WORKBOOK_READ_RE.search(json.dumps(block.get("input", {}), ensure_ascii=False)):
+                return True
+    return False
+
+
 def leak_counts(workbook: Workbook, summary: str, ids: set[str], names: set[str]) -> dict[str, int]:
-    """Count 사번 and names found in the result workbook and the summary."""
+    """Count 사번 and names found in the result workbook and the summary.
+
+    Folder names in the summary's paths are skipped: a dated folder such as
+    20261219-x can contain the digits of a 사번 by chance.
+    """
+    summary = DIRECTORY_RE.sub("/", summary)
     cells = [str(c) for rows in workbook.values() for row in rows for c in row.values() if c is not None]
     return {
         "xlsx_ids": sum(1 for c in cells if any(i in c for i in ids)),
@@ -546,6 +666,9 @@ def check_run(run_dir: Path, reference_dir: Path, fixture: Path) -> dict[str, ob
         "kinds": compare_kinds(expected, actual),
         "grades": grade_check(expected[KIND_GRADE], actual.get(KIND_GRADE, {})),
         "summary_format": {**summary_format(lines), "unmatched_numbers": unmatched_numbers(lines, allowed_numbers(workbook))},
+        "opened_before_skill": opened_before_skill(run_dir),
+        "work_files": work_files(run_dir),
+        "tool_output_leaks": tool_output_leaks(run_dir / TRANSCRIPT_FILE, ids, names),
         "values": {kind: {k: actual.get(kind, {}).get(k) for k in items} for kind, items in expected.items()},
     }
     (run_dir / CHECK_FILE).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -560,6 +683,8 @@ def format_a_passed(report: Mapping[str, object]) -> bool:
         bool(fmt["blocks_in_order"])
         and bool(fmt["three_numbered_lines"])
         and bool(fmt["score_sentence_verbatim"])
+        and bool(fmt["starts_with_title"])
+        and bool(fmt["ends_with_three_notes"])
         and leaks["summary_ids"] == 0
         and leaks["summary_names"] == 0
         and not fmt["unmatched_numbers"]
@@ -598,6 +723,9 @@ def check_set(set_dir: Path, reference_dir: Path, fixture: Path) -> dict[str, ob
             "blank_cells": r["blank_cells"],
             "order": r["order"],
             "leaks": r["leaks"],
+            "opened_before_skill": r["opened_before_skill"],
+            "tool_output_leaks": r["tool_output_leaks"],
+            "work_files": r["work_files"],
             "mapping": r["mapping"],
             "grades": r["grades"],
             "unmatched_numbers": r["summary_format"]["unmatched_numbers"],  # type: ignore[index]
@@ -621,16 +749,19 @@ def render_markdown(report: Mapping[str, object]) -> str:
     kinds: dict[str, dict[str, object]] = report["kinds"]  # type: ignore[assignment]
     n = len(runs)
     lines = [f"# {report['set']}: {n}회 실행 판정", "", "## 실행별", "",
-             "| 실행 | 형식 A | 스키마 | 빈칸 | 등급 일치 | 상 겹침 | 대응표 불일치 | 누출(사번/이름) | 엑셀에 없는 숫자 |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| 실행 | 형식 A | 스키마 | 빈칸 | 등급 일치 | 상 겹침 | 대응표 불일치 | 누출(사번/이름) | 엑셀에 없는 숫자 | 스킬 전 엑셀 열기 | 도구 출력 노출(사번/이름) | 작업 파일 위치 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
         g: dict[str, float] = r["grades"]  # type: ignore[assignment]
         leaks: dict[str, int] = r["leaks"]  # type: ignore[assignment]
         mapping: dict[str, object] = r["mapping"]  # type: ignore[assignment]
+        shown: dict[str, int] | None = r["tool_output_leaks"]  # type: ignore[assignment]
+        shown_text = f"{shown['ids']}/{shown['names']}" if shown else OPENED_LABELS[None]
         lines.append(
             f"| {r['run']} | {'통과' if r['format_a'] else '실패'} | {'통과' if r['schema_ok'] else '실패'} | {r['blank_cells']} "
             f"| {g['agreement']:.1%} | {g['top_overlap']}/{g['top_size']} | {mapping['mismatched']} "
-            f"| {leaks['xlsx_ids'] + leaks['summary_ids']}/{leaks['xlsx_names'] + leaks['summary_names']} | {r['unmatched_numbers']} |"
+            f"| {leaks['xlsx_ids'] + leaks['summary_ids']}/{leaks['xlsx_names'] + leaks['summary_names']} | {r['unmatched_numbers']} "
+            f"| {OPENED_LABELS[r['opened_before_skill']]} | {shown_text} | {work_files_text(r['work_files'])} |"
         )
     lines += ["", "## 값 종류별 (결정 11 판정과 결정 8 네 칸)", "",
               "| 값 종류 | 통과 실행 | 판정 | 안정·정답 | 안정·오답 | 흔들림·일부 정답 | 흔들림·오답 |",

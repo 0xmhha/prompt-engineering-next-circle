@@ -1,13 +1,22 @@
 """Run the hr-risk skill headless N times and check each run against the answer key.
 
-Each run is one `claude -p` child started in its own empty run directory, so
-the skill's outputs land in <run>/out/. The child loads the plugin from the
+Each run is one `claude -p` child started in its own empty temporary folder; its
+outputs are then moved to <run>/out/. The child loads the plugin from the
 repository with --plugin-dir and only project settings, so the user's installed
 copy of the plugin, hooks and permission lists do not leak in.
 
-Cost control (decision 10): every run gets --max-budget-usd, and the set stops
-before a run that could push the total past the set cap. When the cap stops a
-set, the script exits with status 2 so a person decides what happens next.
+The temporary folder must be outside the home folder. Below it, the search for
+project instructions in parent folders reaches ~/.claude/CLAUDE.md, and the
+user's personal answer rules change the summary. CLAUDE* environment variables
+of the calling session are dropped for the same reason.
+
+Runs share no conversation, so --parallel N starts N of them at once. They do
+share /tmp, where a run may leave scripts that another run could pick up.
+
+Cost control (decision 10): every run gets --max-budget-usd, and the set only
+starts as many runs as fit under the set cap if each used its whole budget.
+When the cap stops a set, the script exits with status 2 so a person decides
+what happens next.
 
 The fixture is synthetic. Running this sends it to the model API; do not point
 it at real HR data.
@@ -18,10 +27,13 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -31,7 +43,9 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 PLUGIN_DIR = REPO_ROOT / "plugins" / "hr-plugin-pure"
 DEFAULT_SETS_DIR = REPO_ROOT.parent / ".workspace" / "hr-plugin" / "hr-risk" / "consistency"
-PROMPT_TEMPLATE = "{fixture} 이 인사 데이터로 이번 달 퇴직 위험 분석해줘."
+# The documented way to start the skill. A request in plain words makes the model
+# open the workbook, names included, before it loads the skill.
+PROMPT_TEMPLATE = compare.DIRECT_CALL_PREFIX + " {fixture}"
 ALLOWED_TOOLS: tuple[str, ...] = ("Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep")
 DEFAULT_RUN_BUDGET_USD = 4.0
 DEFAULT_SET_CAP_USD = 20.0
@@ -91,19 +105,37 @@ def parse_transcript(lines: Sequence[str]) -> tuple[dict[str, object], list[str]
     return result, plugins, skills
 
 
+def isolated_workdir() -> Path:
+    """Create an empty folder outside the home folder."""
+    folder = Path(tempfile.mkdtemp(prefix="hr-risk-run-")).resolve()
+    if folder.is_relative_to(Path.home().resolve()):
+        folder.rmdir()
+        raise SystemExit(f"temporary folder {folder} is under the home folder; set TMPDIR to a folder outside it")
+    return folder
+
+
+def child_env() -> dict[str, str]:
+    """Return the environment without the calling session's CLAUDE* variables."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
+
+
 def run_once(run_dir: Path, claude: str, model: str, prompt: str, budget: float) -> RunMeta:
     """Run the skill once in run_dir and save transcript, summary and meta."""
     run_dir.mkdir(parents=True)
     command = build_command(claude, model, prompt, budget)
-    (run_dir / "command.json").write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
+    (run_dir / compare.COMMAND_FILE).write_text(json.dumps(command, ensure_ascii=False, indent=2), encoding="utf-8")
+    workdir = isolated_workdir()
     started = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
     try:
-        done = subprocess.run(command, cwd=run_dir, capture_output=True, text=True, timeout=RUN_TIMEOUT_SECONDS, check=False)
+        done = subprocess.run(command, cwd=workdir, env=child_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=RUN_TIMEOUT_SECONDS, check=False)
         stdout, stderr, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired as err:
         stdout = err.stdout.decode() if isinstance(err.stdout, bytes) else (err.stdout or "")
         stderr, code = f"timeout after {RUN_TIMEOUT_SECONDS}s", -1
-    (run_dir / "transcript.jsonl").write_text(stdout, encoding="utf-8")
+    for item in workdir.iterdir():
+        shutil.move(item, run_dir / item.name)
+    workdir.rmdir()
+    (run_dir / compare.TRANSCRIPT_FILE).write_text(stdout, encoding="utf-8")
     (run_dir / "stderr.txt").write_text(stderr, encoding="utf-8")
     result, plugins, skills = parse_transcript(stdout.splitlines())
     (run_dir / compare.SUMMARY_FILE).write_text(str(result.get("result", "")), encoding="utf-8")
@@ -123,18 +155,27 @@ def run_once(run_dir: Path, claude: str, model: str, prompt: str, budget: float)
     return meta
 
 
+def batch_size(parallel: int, remaining: int, spent: float, run_budget: float, set_cap: float) -> int:
+    """Return how many runs may start now without any chance of passing the set cap."""
+    affordable = int((set_cap - spent) / run_budget + 1e-9)
+    return max(0, min(parallel, remaining, affordable))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one set of N runs, stopping at the cost cap, then write the set report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--set", required=True, help="set name, e.g. 20261218-opus-dry")
     parser.add_argument("--model", required=True)
     parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--parallel", type=int, default=1, help="how many runs to start at once")
     parser.add_argument("--run-budget-usd", type=float, default=DEFAULT_RUN_BUDGET_USD)
     parser.add_argument("--set-cap-usd", type=float, default=DEFAULT_SET_CAP_USD)
     parser.add_argument("--fixture", type=Path, default=compare.DEFAULT_FIXTURE)
     parser.add_argument("--sets-dir", type=Path, default=DEFAULT_SETS_DIR)
     parser.add_argument("--claude", default=shutil.which("claude") or "claude")
     args = parser.parse_args(argv)
+    if args.parallel < 1 or args.run_budget_usd <= 0:
+        parser.error("--parallel must be at least 1 and --run-budget-usd above 0")
 
     set_dir = args.sets_dir / args.set
     if set_dir.exists():
@@ -142,14 +183,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     prompt = PROMPT_TEMPLATE.format(fixture=args.fixture.resolve())
     spent = 0.0
     stopped = False
-    for number in range(1, args.runs + 1):
-        if spent + args.run_budget_usd > args.set_cap_usd:
+    done = 0
+    while done < args.runs:
+        size = batch_size(args.parallel, args.runs - done, spent, args.run_budget_usd, args.set_cap_usd)
+        if size == 0:
             stopped = True
             break
-        meta = run_once(set_dir / f"run-{number}", args.claude, args.model, prompt, args.run_budget_usd)
-        spent += meta.cost_usd
-        sys.stdout.write(json.dumps({**asdict(meta), "set_spent_usd": round(spent, 4)}, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        run_dirs = [set_dir / f"run-{number}" for number in range(done + 1, done + size + 1)]
+        with ThreadPoolExecutor(size) as pool:
+            for meta in pool.map(lambda d: run_once(d, args.claude, args.model, prompt, args.run_budget_usd), run_dirs):
+                spent += meta.cost_usd
+                sys.stdout.write(json.dumps({**asdict(meta), "set_spent_usd": round(spent, 4)}, ensure_ascii=False) + "\n")
+                sys.stdout.flush()
+        done += size
     report = compare.check_set(set_dir, compare.DEFAULT_REFERENCE, args.fixture)
     sys.stdout.write(compare.render_markdown(report))
     (set_dir / "set_cost.json").write_text(json.dumps({"spent_usd": round(spent, 4), "stopped_at_cap": stopped}, indent=2), encoding="utf-8")

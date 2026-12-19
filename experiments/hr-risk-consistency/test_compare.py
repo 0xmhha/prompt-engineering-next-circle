@@ -44,6 +44,11 @@ HR 조치 방향
 - 다음으로 볼 사람: 중 등급 고성과자 {중고}명.
 
 ※ 종합 점수는 퇴사 확률(%)이 아니라 HR이 먼저 확인할 순서입니다.
+
+확인할 점
+- 개인정보: 결과 엑셀에 남은 이름 0건, 사번 0건. 사번은 대응표에만 있습니다.
+- 기준 시점: 2026-04-30까지의 기록으로 계산했습니다. 그 뒤의 변화는 반영하지 않았습니다.
+- 판단 불가: 종합 점수 {판단불가}명, 축별로는 없음.
 """
 
 
@@ -161,6 +166,65 @@ class PureFunctionTest(unittest.TestCase):
         self.assertFalse(cmp.summary_format(no_sentence)["score_sentence_verbatim"])
         four_lines = [*good[: good.index("3줄 요약") + 4], "4. 하나 더", *good[good.index("3줄 요약") + 4 :]]
         self.assertFalse(cmp.summary_format(four_lines)["three_numbered_lines"])
+        self.assertFalse(cmp.summary_format(["## 결론", "", *good])["starts_with_title"])
+        self.assertFalse(cmp.summary_format([*good, "", "**추가 안내**"])["ends_with_three_notes"])
+
+    def test_leak_check_skips_folder_names_only(self) -> None:
+        self.assertEqual(cmp.leak_counts({}, "결과: /x/99999999-run/out/a.xlsx", {"9999999"}, set())["summary_ids"], 0)
+        self.assertEqual(cmp.leak_counts({}, "1. 사번 9999999 확인", {"9999999"}, set())["summary_ids"], 1)
+
+    def test_opened_before_skill(self) -> None:
+        def call(name: str, **args: str) -> str:
+            return json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": args}]}})
+
+        cases = [([call("Bash", command="ls -la x.xlsx"), call("Skill", skill="hr-risk"), call("Bash", command="zipfile.ZipFile(p)")], False),
+                 ([call("Bash", command="import openpyxl; print(openpyxl.__version__)"), call("Skill", skill="hr-risk")], False),
+                 ([call("Bash", command="openpyxl.load_workbook(p)"), call("Skill", skill="hr-risk")], True)]
+        with tempfile.TemporaryDirectory() as folder:
+            run_dir = Path(folder)
+            path = run_dir / cmp.TRANSCRIPT_FILE
+            self.assertIsNone(cmp.opened_before_skill(run_dir))
+            for lines, want in cases:
+                with self.subTest(want=want):
+                    path.write_text("\n".join(lines), encoding="utf-8")
+                    self.assertEqual(cmp.opened_before_skill(run_dir), want)
+            # The last case reads the workbook first; as a direct call the skill is already loaded.
+            for prompt, want in [("/hr-plugin:hr-risk /x.xlsx", False), ("/x.xlsx 분석해줘", True)]:
+                with self.subTest(prompt=prompt):
+                    (run_dir / cmp.COMMAND_FILE).write_text(json.dumps(["claude", "-p", prompt]), encoding="utf-8")
+                    self.assertEqual(cmp.opened_before_skill(run_dir), want)
+
+    def test_work_files(self) -> None:
+        def call(command: str) -> str:
+            return json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]}})
+
+        init = json.dumps({"type": "system", "subtype": "init", "cwd": "/private/var/folders/a/T/run-x"})
+        with tempfile.TemporaryDirectory() as folder:
+            run_dir = Path(folder)
+            self.assertIsNone(cmp.work_files(run_dir))
+            log = run_dir / cmp.TRANSCRIPT_FILE
+            log.write_text(init, encoding="utf-8")
+            self.assertEqual(cmp.work_files_text(cmp.work_files(run_dir)), "작업 폴더 없음")
+            (run_dir / cmp.PRIVATE_DIR / "work" / "20261219-162836-liGkPD").mkdir(parents=True)
+            log.write_text(init + "\n" + call("cd /var/folders/a/T/run-x/out && ls"), encoding="utf-8")
+            self.assertEqual(cmp.work_files_text(cmp.work_files(run_dir)), "지킴(1개)")
+            log.write_text(init + "\n" + call("mkdir /tmp/hrw; cat > $TMPDIR/x.py"), encoding="utf-8")
+            (run_dir / "work").mkdir()
+            (run_dir / "work" / "run.py").touch()
+            (run_dir / cmp.PRIVATE_DIR / "work" / "mine").mkdir()
+            self.assertEqual(cmp.work_files_text(cmp.work_files(run_dir)), "위반: 공용 폴더 2, 밖의 파일 1, 틀린 이름 1")
+
+    def test_tool_output_leaks(self) -> None:
+        def result(content: object) -> str:
+            return json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "content": content}]}})
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / cmp.TRANSCRIPT_FILE
+            self.assertIsNone(cmp.tool_output_leaks(path, {"9999999"}, {"가나다"}))
+            path.write_text(result("rows 186"), encoding="utf-8")
+            self.assertEqual(cmp.tool_output_leaks(path, {"9999999"}, {"가나다"}), {"ids": 0, "names": 0})
+            path.write_text(result("id\n9999999") + "\n" + result([{"type": "text", "text": "가나다"}]), encoding="utf-8")
+            self.assertEqual(cmp.tool_output_leaks(path, {"9999999"}, {"가나다"}), {"ids": 1, "names": 1})
 
 
 @unittest.skipUnless(HAS_REFERENCE, "reference.json or fixture missing")
