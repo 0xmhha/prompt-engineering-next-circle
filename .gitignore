@@ -43,9 +43,7 @@ reports/
 # ---------------------------------------------------------------------------
 # Agent tooling (local, per-user)
 # ---------------------------------------------------------------------------
-.claude/settings.local.json
-.claude/.cc-writes/
-.claude/worktrees/
+.claude/
 .codex/
 .gemini/settings.local.json
 
