@@ -255,12 +255,20 @@ def check_keys(sheet: str, spec: dict, records: list[dict], report: Report) -> N
         report.add(STOP, f"`{sheet}`: {' + '.join(keys)}가 같은데 내용이 다른 기록 {rows_text(clash)}")
 
 
+def last_pay_month(as_of: dt.date) -> dt.date:
+    """Return the last pay month that ends on or before the base date, as its first day."""
+    first = as_of.replace(day=1)
+    month_ends = (as_of + dt.timedelta(days=1)).day == 1
+    return first if month_ends else (first - dt.timedelta(days=1)).replace(day=1)
+
+
 def up_to(records: list[dict], rule_kind: str, column: str, as_of: dt.date) -> list[dict]:
     """Keep records up to the base date, and those whose date cannot be read."""
+    limit = last_pay_month(as_of) if rule_kind == "년월" else as_of
     kept = []
     for record in records:
         try:
-            if record.get(column) is not None and parse(record[column], rule_kind) > as_of:  # type: ignore[operator]
+            if record.get(column) is not None and parse(record[column], rule_kind) > limit:  # type: ignore[operator]
                 continue
         except (ValueError, OverflowError):
             pass
@@ -292,8 +300,9 @@ def check_relations(sheets: dict[str, list[dict]], as_of: dt.date, report: Repor
             pass
     if over:
         report.add(ASK, f"`{ATTENDANCE}`의 `absent_days`: 결근이 근무 예정일에서 출근일을 뺀 날보다 많은 기록 {rows_text(over)}. 맞는 값인지 묻는다")
-    if sheets[ATTENDANCE] and as_of.replace(day=1) not in months:
-        report.add(ASK, f"`{ATTENDANCE}`: 기준일이 속한 달({as_of:%Y-%m})의 근태가 없다. 자료가 빠진 것인지 묻는다")
+    last = last_pay_month(as_of)
+    if last not in months:
+        report.add(ASK, f"`{ATTENDANCE}`: 마지막으로 쓸 급여월({last:%Y-%m})의 근태가 없다. 자료가 빠진 것인지 묻는다")
 
 
 def check(path: Path, given: dt.date | None, spec: dict) -> tuple[Report, dt.date | None, int]:
@@ -335,7 +344,8 @@ def check(path: Path, given: dt.date | None, spec: dict) -> tuple[Report, dt.dat
             before = len(records[sheet])
             records[sheet] = up_to(records[sheet], rule["열"][date_column]["형식"], date_column, as_of)
             if before > len(records[sheet]):
-                report.add("참고", f"`{sheet}`: 기준일 뒤의 기록 {before - len(records[sheet])}건은 쓰지 않는다")
+                after = f"{last_pay_month(as_of):%Y-%m} 급여월 뒤" if rule["열"][date_column]["형식"] == "년월" else "기준일 뒤"
+                report.add("참고", f"`{sheet}`: {after}의 기록 {before - len(records[sheet])}건은 쓰지 않는다")
         check_values(sheet, rule, columns, records[sheet], report)
         if all(k in columns for k in rule["키"]):
             check_keys(sheet, rule, records[sheet], report)
