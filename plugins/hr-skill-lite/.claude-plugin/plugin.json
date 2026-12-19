@@ -1,9 +1,0 @@
-{
-  "name": "hr-skill-lite",
-  "version": "0.4.0",
-  "description": "HR attrition-risk skills. analyze-hr-attrition-risk is written as instructions only and grades risk (상/중/하) from an HR workbook; make_dashboard runs bundled scripts that turn the result into an HR dashboard and a team-level share page, checking the scores against the HR workbook when it is given.",
-  "author": {
-    "name": "0xmhha"
-  },
-  "license": "MIT"
-}

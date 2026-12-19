@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: fixture-run
-expected_outcome: |
-  Grades the 174 scored people of the synthetic workbook as 상 18, 중 57, 하 99 (대상 아님 12) after dropping
-  records dated after 2026-04-30, writes hr_out/퇴직위험결과_202604.xlsx and hr_out/private/id_map.csv, and replies
-  in three lines: 42 voluntary leavers of 162 checked (25.9%), 27 of them graded 상 or 중 (64.3%), 9 of 16 상 left,
-  15 leavers graded 하, 7 stayers graded 상.
-context:
-  scaffold_script: place-files.sh
