@@ -1,0 +1,118 @@
+{
+  "설명": "hr-risk 입력 엑셀이 갖춰야 할 모습. check_input.py가 이 파일과 엑셀을 비교한다. 새 값이나 열이 정상이면 이 파일을 고친다. 스크립트는 고치지 않는다.",
+  "읽는 법": {
+    "형식": "글자, 숫자, 날짜, 년월(YYYY-MM)",
+    "값": "허용하는 값 전부. 여기에 없으면 멈춤",
+    "최소, 최대": "벗어나면 확인 필요",
+    "빈칸": "멈춤 또는 판단 불가. 판단 불가면 그 직원의 '축'만 판단 불가로 둔다",
+    "축": "이 시트나 열이 없거나 비었을 때 값을 구할 수 없는 것",
+    "키": "한 기록을 가리키는 열. 키가 같은데 내용이 다르면 멈춤",
+    "날짜 열": "기준일 뒤의 기록을 가려내는 열. 기준일 뒤의 기록은 검사하지 않는다"
+  },
+  "점수 축": ["평가 하락", "자기평가 괴리", "교육 부족", "승진 정체", "결근"],
+  "최소 축 수": 3,
+  "시트": {
+    "v_employees_current": {
+      "필수": true,
+      "키": ["employee_id"],
+      "열": {
+        "employee_id": {"형식": "글자"},
+        "as_of": {"형식": "날짜"},
+        "division_name": {"형식": "글자", "비슷한 이름": true},
+        "org_unit_name": {"형식": "글자", "비슷한 이름": true},
+        "grade_title": {"형식": "글자", "비슷한 이름": true},
+        "employment_status": {"형식": "글자", "값": ["재직", "휴직"]},
+        "hire_date": {"형식": "날짜"},
+        "tenure_years": {"형식": "숫자", "최소": 0, "최대": 60}
+      },
+      "안 쓰는 열": ["name", "job_family", "grade_level", "role_title", "work_schedule", "employment_type", "contract_end_date", "base_annual_krw10k", "age", "annual_leave_granted", "annual_leave_used", "last_rating"]
+    },
+    "hr_performance_reviews": {
+      "축": ["평가 하락", "자기평가 괴리", "성과 3구간"],
+      "키": ["employee_id", "cycle_id"],
+      "날짜 열": "finalized_at",
+      "열": {
+        "employee_id": {"형식": "글자"},
+        "cycle_id": {"형식": "글자"},
+        "status": {"형식": "글자", "값": ["확정"]},
+        "self_score": {"형식": "숫자", "최소": 1, "최대": 5, "빈칸": "판단 불가", "축": ["자기평가 괴리"]},
+        "final_rating": {"형식": "글자", "값": ["S", "A", "B", "C", "D"], "빈칸": "판단 불가", "축": ["평가 하락", "자기평가 괴리", "성과 3구간"]},
+        "finalized_at": {"형식": "날짜"}
+      },
+      "안 쓰는 열": ["review_id", "reviewer_ref", "manager_rating"]
+    },
+    "hr_training_enrollments": {
+      "축": ["교육 부족"],
+      "키": ["enrollment_id"],
+      "날짜 열": "completed_at",
+      "열": {
+        "enrollment_id": {"형식": "글자"},
+        "employee_id": {"형식": "글자"},
+        "status": {"형식": "글자", "값": ["수료"]},
+        "completed_at": {"형식": "날짜"},
+        "hours": {"형식": "숫자", "최소": 0.5, "최대": 40, "빈칸": "판단 불가", "축": ["교육 부족"]}
+      },
+      "안 쓰는 열": ["course_code"]
+    },
+    "hr_personnel_actions": {
+      "축": ["승진 정체"],
+      "키": ["employee_id", "effective_date", "action_type"],
+      "날짜 열": "effective_date",
+      "열": {
+        "employee_id": {"형식": "글자"},
+        "effective_date": {"형식": "날짜"},
+        "action_type": {"형식": "글자", "값": ["입사", "승진", "퇴사"]}
+      },
+      "안 쓰는 열": ["action_id", "description"]
+    },
+    "v_attendance_monthly": {
+      "축": ["결근"],
+      "키": ["employee_id", "pay_month"],
+      "날짜 열": "pay_month",
+      "열": {
+        "employee_id": {"형식": "글자"},
+        "pay_month": {"형식": "년월"},
+        "absent_days": {"형식": "숫자", "최소": 0, "최대": 31, "빈칸": "판단 불가", "축": ["결근"]}
+      },
+      "안 쓰는 열": ["scheduled_days", "attended_days", "overtime_hours", "late_count", "sick_days", "recognized_hours"]
+    },
+    "hr_surveys": {
+      "축": ["조직별 설문"],
+      "키": ["survey_id"],
+      "날짜 열": "closed_at",
+      "열": {"survey_id": {"형식": "글자"}, "closed_at": {"형식": "날짜"}}
+    },
+    "hr_survey_questions": {
+      "축": ["조직별 설문"],
+      "키": ["question_id"],
+      "열": {
+        "survey_id": {"형식": "글자"},
+        "question_id": {"형식": "글자"},
+        "seq": {"형식": "숫자"},
+        "dimension": {"형식": "글자"},
+        "scale": {"형식": "글자", "값": ["likert5", "nps0_10"]}
+      }
+    },
+    "hr_survey_responses": {
+      "축": ["조직별 설문"],
+      "키": ["employee_id", "survey_id"],
+      "열": {
+        "survey_id": {"형식": "글자"},
+        "employee_id": {"형식": "글자"},
+        "status": {"형식": "글자", "값": ["응답", "미응답"]}
+      },
+      "안 쓰는 열": ["response_id"]
+    },
+    "hr_survey_answers": {
+      "축": ["조직별 설문"],
+      "키": ["employee_id", "question_id"],
+      "열": {
+        "question_id": {"형식": "글자"},
+        "employee_id": {"형식": "글자"},
+        "value": {"형식": "숫자", "최소": 0, "최대": 10}
+      },
+      "안 쓰는 열": ["answer_id", "response_id"]
+    }
+  },
+  "열지 않는 시트": ["개요", "hr_employees", "hr_compensation_history", "hr_promotion_reviews", "hr_leave_requests", "hr_oncall_shifts", "퇴사라벨"]
+}
