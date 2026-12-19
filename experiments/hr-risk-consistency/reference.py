@@ -33,6 +33,8 @@ Definitions (기준일 = the single `as_of` value of v_employees_current):
 - 성과 3구간 from the latest rating: S/A 고, B 중, C/D 저, no rating 없음.
 - 근속 사분위 from tenure_years with nearest-rank cuts at 0.25, 0.5, 0.75:
   Q1 if <= cut1, Q2 if <= cut2, Q3 if <= cut3, otherwise Q4.
+- 휴직 여부: 예 when employment_status is 휴직, 아니오 when it is 재직. Never scored.
+- 근태 개월 수: pay months in the 결근 window that hold an absent_days value.
 - Organization: members of org_unit_name. Score = mean composite of judged
   members. 상 비율 = 상 members / judged members. Orgs under 10 members are flagged 소규모. Orgs sorted by
   (member count desc, name asc). Organizations get no grade.
@@ -77,6 +79,7 @@ RATING_POINTS: Mapping[str, int] = {"S": 5, "A": 4, "B": 3, "C": 2, "D": 1}
 PERFORMANCE_BAND: Mapping[str, str] = {"S": "고", "A": "고", "B": "중", "C": "저", "D": "저"}
 NO_RATING_BAND = "없음"
 PROMOTION_ACTION = "승진"
+LEAVE_LABEL: Mapping[str, str] = {"재직": "아니오", "휴직": "예"}
 
 AXIS_RATING_DROP = "평가 하락"
 AXIS_SELF_GAP = "자기평가 괴리"
@@ -127,6 +130,8 @@ class Employee:
     peer_group: str
     evidence: str
     division: str = ""
+    on_leave: str = ""
+    attendance_months: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,18 +263,34 @@ def years_since_promotion(actions: Sequence[Row], employees: Sequence[Row], cuto
     return result
 
 
-def absence_days(attendance: Sequence[Row], cutoff: dt.date) -> dict[str, float]:
-    """Sum absent_days over the last 12 pay months that ended on or before the cutoff."""
+def absence_window(cutoff: dt.date) -> range:
+    """Return the month indexes of the last 12 pay months that ended on or before the cutoff."""
     month_ends = (cutoff + dt.timedelta(days=1)).day == 1
     last_month = month_index(cutoff) if month_ends else month_index(cutoff) - 1
-    first_month = last_month - ABSENCE_WINDOW_MONTHS + 1
+    return range(last_month - ABSENCE_WINDOW_MONTHS + 1, last_month + 1)
+
+
+def absence_days(attendance: Sequence[Row], cutoff: dt.date) -> dict[str, float]:
+    """Sum absent_days over the absence window."""
+    window = absence_window(cutoff)
     totals: dict[str, float] = {}
     for r in attendance:
         month = to_date(r["pay_month"])
-        if month is not None and first_month <= month_index(month) <= last_month:
+        if month is not None and month_index(month) in window:
             eid = str(r["employee_id"])
             totals[eid] = totals.get(eid, 0.0) + (to_float(r["absent_days"]) or 0.0)
     return totals
+
+
+def attendance_months(attendance: Sequence[Row], cutoff: dt.date) -> dict[str, int]:
+    """Count the pay months in the absence window that hold an absent_days value."""
+    window = absence_window(cutoff)
+    months: dict[str, set[int]] = defaultdict(set)
+    for r in attendance:
+        month = to_date(r["pay_month"])
+        if month is not None and month_index(month) in window and to_float(r["absent_days"]) is not None:
+            months[str(r["employee_id"])].add(month_index(month))
+    return {eid: len(found) for eid, found in months.items()}
 
 
 def gap_from_median(values: Mapping[str, float], ids: Sequence[str], higher_is_risk: bool) -> tuple[dict[str, float], float]:
@@ -401,6 +422,8 @@ def compute(workbook: Mapping[str, Sequence[Row]]) -> tuple[dict[str, object], d
     training_gap, training_median = gap_from_median(training_hours(workbook["hr_training_enrollments"], cutoff), ids, higher_is_risk=False)
     promo_gap, promo_median = gap_from_median(years_since_promotion(workbook["hr_personnel_actions"], employees, cutoff), ids, higher_is_risk=True)
     absences = absence_days(workbook["v_attendance_monthly"], cutoff)
+    months = attendance_months(workbook["v_attendance_monthly"], cutoff)
+    leave_of = {str(r["employee_id"]): LEAVE_LABEL[str(r["employment_status"])] for r in employees}
 
     raw_by_axis: dict[str, Callable[[str], float | None]] = {
         AXIS_RATING_DROP: drop.get,
@@ -441,6 +464,8 @@ def compute(workbook: Mapping[str, Sequence[Row]]) -> tuple[dict[str, object], d
             peer_group=peer_of[e],
             evidence=evidence_text(raws[e], scores[e]),
             division=division_of[e],
+            on_leave=leave_of[e],
+            attendance_months=months.get(e, 0),
         )
         for e in sorted(ids, key=lambda x: seq[x])
     ]

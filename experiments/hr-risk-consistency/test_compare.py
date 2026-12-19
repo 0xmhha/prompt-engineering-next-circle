@@ -99,7 +99,7 @@ def perfect_sheets(ref: Mapping[str, object]) -> dict[str, list[list[str]]]:
         for p in people
     ]
     raw = [columns[cmp.SHEET_EMPLOYEE_RAW]] + [
-        [p["seq_id"], *(fmt(p["raw"][a]) for a in cmp.AXES)] for p in sorted(people, key=lambda p: p["seq_id"])
+        [p["seq_id"], *(fmt(p["raw"][a]) for a in cmp.AXES), p["on_leave"], str(p["attendance_months"])] for p in sorted(people, key=lambda p: p["seq_id"])
     ]
     orgs: list[dict] = ref["조직"]  # type: ignore[assignment]
     grade_of = [(p["org"], p["grade"]) for p in people]

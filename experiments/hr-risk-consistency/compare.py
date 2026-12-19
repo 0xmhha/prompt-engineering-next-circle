@@ -205,6 +205,8 @@ def expected_values(ref: Mapping[str, object]) -> dict[str, dict[str, Value]]:
         put("비교 집단", seq, str(p["peer_group"]))
         put("조직", seq, str(p["org"]))
         put("본부", seq, str(p["division"]))
+        put("휴직 여부", seq, str(p["on_leave"]))
+        put("근태 개월 수", seq, float(p["attendance_months"]))  # type: ignore[arg-type]
         put("판단 근거 축", seq, parse_axes(str(p["evidence"])))
 
     grade_counts: Counter[tuple[str, str]] = Counter((str(p["org"]), str(p["grade"])) for p in people)
@@ -260,7 +262,7 @@ def expected_columns(ref: Mapping[str, object]) -> dict[str, list[str]]:
     survey_columns = [k for k in ref["조직"][0]["survey"] if k.startswith(SURVEY_PREFIX)]  # type: ignore[index]
     return {
         SHEET_EMPLOYEE_RISK: ["순번ID", "본부", "조직", "비교 집단", "종합 점수", "등급", *AXES, "성과 3구간", "근속 사분위", "판단 근거"],
-        SHEET_EMPLOYEE_RAW: ["순번ID", *AXES],
+        SHEET_EMPLOYEE_RAW: ["순번ID", *AXES, "휴직 여부", "근태 개월 수"],
         SHEET_ORG_RISK: ["조직", "인원", "판단 대상", "조직 점수", "상", "중", "하", "상 비율", "소규모", "주요 축"],
         SHEET_ORG_METRICS: ["조직", *AXES, "설문", "응답자 수", "응답률", *survey_columns],
         SHEET_DEFINITIONS: ["축", "단위", "상한", "회사 기준값", "회사 평균 점수", "0점 인원", "100점 인원", "판단 불가 인원"],
@@ -292,6 +294,8 @@ def actual_values(workbook: Workbook) -> dict[str, dict[str, Value]]:
     for seq, row in keyed(workbook.get(SHEET_EMPLOYEE_RAW, []), "순번ID").items():
         for axis in AXES:
             put(f"축 원값:{axis}", seq, parse_cell(row.get(axis)))
+        put("휴직 여부", seq, parse_cell(row.get("휴직 여부")))
+        put("근태 개월 수", seq, parse_cell(row.get("근태 개월 수")))
 
     for name, row in keyed(workbook.get(SHEET_ORG_RISK, []), "조직").items():
         for kind, column in (("인원", "인원"), ("판단 대상", "판단 대상"), ("조직 점수", "조직 점수"), ("상 비율", "상 비율"),

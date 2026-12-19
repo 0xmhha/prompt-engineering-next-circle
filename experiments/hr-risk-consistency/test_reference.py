@@ -92,6 +92,12 @@ class AbsenceWindowTest(unittest.TestCase):
         for day in (dt.date(2026, 4, 15), dt.date(2026, 4, 29)):
             with self.subTest(day=day):
                 self.assertEqual(ref.absence_days(rows, day), {"x": 3.0})
+                self.assertEqual(ref.attendance_months(rows, day), {"x": 2})
+
+    def test_attendance_months_counts_each_month_with_a_value_once(self) -> None:
+        rows = [{"employee_id": eid, "pay_month": month, "absent_days": days} for eid, month, days in
+                (("x", "2026-04", "0"), ("x", "2026-04", "0"), ("x", "2026-03", None), ("x", "2025-04", "1"), ("y", "2025-04", "1"))]
+        self.assertEqual(ref.attendance_months(rows, dt.date(2026, 4, 30)), {"x": 1})
 
 
 class BaseDateRecordsTest(unittest.TestCase):
