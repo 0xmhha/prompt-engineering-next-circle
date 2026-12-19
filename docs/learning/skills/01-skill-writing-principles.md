@@ -217,7 +217,8 @@ name / description        ← 원칙 1
   https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills
 - Anthropic, Effective context engineering for AI agents (2025-09-29):
   https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
-- Anthropic, Skill authoring best practices: [best-practices.md](best-practices.md)
+- Anthropic, Skill authoring best practices:
+  https://platform.claude.com/docs/ko/agents-and-tools/agent-skills/best-practices
 - OpenAI, Build skills (Codex): https://learn.chatgpt.com/docs/build-skills
 - OpenAI, GPT-5 prompting guide: https://cookbook.openai.com/examples/gpt-5/gpt-5_prompting_guide
 - Google, Antigravity Agent skills: https://antigravity.google/docs/skills
