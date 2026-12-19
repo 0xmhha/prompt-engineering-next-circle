@@ -22,6 +22,7 @@ and matching or not matching the answer key.
 | `test_reference.py` | Unit tests for the rules (percentile, rounding, tie-breaks, windows) |
 | `compare.py` | Checks model runs against the answer key and against each other |
 | `test_compare.py` | Unit tests, plus end-to-end tests that build a perfect run and break it |
+| `test_check_input.py` | Tests for the skill's input check (`references/check_input.py`) on an invented four-person workbook with one fault at a time |
 | `run.py` | Runs the skill headless N times in isolated folders, with a cost cap |
 | `test_run.py` | Unit tests for the runner's command, isolation and transcript parsing |
 
@@ -29,7 +30,7 @@ and matching or not matching the answer key.
 
 ```
 python3 reference.py ../../assets/hr-plugin/hr_fixture_2026-04-30.xlsx
-python3 -m unittest test_reference test_compare test_run
+python3 -m unittest test_reference test_compare test_run test_check_input
 ```
 
 Output goes to `../.workspace/hr-plugin/hr-risk/reference/`, outside the
