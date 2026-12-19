@@ -53,6 +53,6 @@ repository. Runs of successive skill versions accumulate there and can be compar
 Pass it as the skill's output location; a plugin's own default (such as `out/<skill>/`)
 stays as it is for end users.
 
-Before adopting a change to a skill, compare it with the version before the change
-using `tools/skill-ab` (see its README): snapshot the plugin first, edit, then run
-the experiment with the case the change is meant to fix as `--target`.
+Before editing a skill, snapshot its plugin with `tools/skill-ab` (see its README).
+Before adopting the change, run the tests in `experiments/<plugin>/<skill>/`. When
+that folder has an answer key, also run the skill and compare its result with the key.
