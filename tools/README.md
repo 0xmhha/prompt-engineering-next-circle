@@ -1,7 +1,7 @@
 # tools
 
-Shared tools used by more than one practice project, for example a masking tool
-that removes personal data before analysis.
+Shared tools used by more than one practice project, for example a tool
+that compares two versions of a skill.
 
 One directory per tool. Each tool's README states:
 

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퇴직 위험 요약 (공유용)</title>
+<style>
+@font-face{font-family:"Pretendard";src:url(data:font/woff2;base64,__FONT_400__) format("woff2");font-weight:400}
+@font-face{font-family:"Pretendard";src:url(data:font/woff2;base64,__FONT_600__) format("woff2");font-weight:600}
+@font-face{font-family:"Pretendard";src:url(data:font/woff2;base64,__FONT_700__) format("woff2");font-weight:700}
+/* Design tokens, the same as in template.html. */
+:root{
+--t-num:72px;--t-head:40px;--t-title:26px;--t-sub:20px;--t-body:16px;--t-cap:14px;
+--w-text:400;--w-mid:600;--w-bold:700;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+--ink:#10292d;--ink2:#4c6365;--line:#dfe7e5;--ctl:#758a88;--bg:#fff;--wash:#f2f6f4;--pick:#e2ebe8;--mute:#b4c3c1;
+--field:#10292d;--on:#eef5f2;--on2:#a5c0be;--on-line:#2b4c50;--on-ctl:#6f9396;
+--risk:#c03f14;--hi:#c03f14;--mi:#c98a1c;--lo:#4a868b;--d-hi:#f2683a;--d-mi:#e3b04a;--d-lo:#4a8f96;
+--r:8px}
+*{box-sizing:border-box;margin:0}
+body{font:var(--w-text) var(--t-body)/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;word-break:keep-all;background:var(--bg);color:var(--ink)}
+ul{padding:0;list-style:none}table{border-collapse:collapse;width:100%}
+h1{font-size:var(--t-head);line-height:1.25;font-weight:var(--w-bold);letter-spacing:-.03em;text-wrap:balance}h2{font-size:var(--t-title);line-height:1.35;font-weight:var(--w-bold);letter-spacing:-.03em}
+b{font-weight:var(--w-bold)}.cap,small{font-size:var(--t-cap);line-height:1.5;color:var(--ink2)}
+.w{max-width:1424px;margin:0 auto;padding:0 var(--s6)}.b{padding-top:var(--s7)}.b .cap{margin:var(--s1) 0 var(--s4)}main{padding-bottom:var(--s8)}
+/* result */
+.field{background:var(--field);color:var(--on);padding-bottom:var(--s6)}.field .cap{color:var(--on2)}
+.bar{display:flex;align-items:center;gap:var(--s2) var(--s5);min-height:64px;flex-wrap:wrap}.bar span{color:var(--on2)}
+.lead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--s8);padding:var(--s5) 0 var(--s7);align-items:end}.lead li{padding:var(--s2) 0;border-top:1px solid var(--on-line)}.lead li:last-child{border-bottom:1px solid var(--on-line)}
+.tiers{display:flex;gap:2px;margin-bottom:var(--s4)}.tiers div{min-width:96px;border-top:10px solid var(--on-ctl);padding-top:var(--s2)}.tiers b{display:block;font-size:var(--t-head);line-height:1.2;letter-spacing:-.04em}
+.tiers .hi{border-color:var(--d-hi)}.tiers .mi{border-color:var(--d-mi)}.tiers .lo{border-color:var(--d-lo)}
+/* organizations */
+.sc{overflow-x:auto}.ot{table-layout:fixed}.ot th{font-size:var(--t-cap);font-weight:var(--w-mid);color:var(--ink2);padding:0 var(--s1) var(--s2);text-align:center;vertical-align:bottom;line-height:1.4}.ot th small{display:block;font-weight:var(--w-text)}.ot td{border-top:1px solid var(--line);height:48px;text-align:center;padding:0 var(--s1)}
+.ot th:first-child,.ot td:first-child{width:220px;text-align:left;padding-left:0}.ot td:first-child small{margin-left:var(--s2)}.ot .s{font-size:var(--t-sub);font-weight:var(--w-bold)}.ot .mix{width:150px}.ot td small{white-space:nowrap}
+.c{display:block;margin:0 auto;padding:var(--s1) 0}.sum td{border-top:2px solid var(--ink);padding-block:var(--s2)}.sum td:first-child small{display:block;margin:0;white-space:normal}.sum .no{color:var(--ink2);font-size:var(--t-cap)}
+/* signals */
+.sg{border-top:1px solid var(--line);padding:var(--s3) 0;display:grid;grid-template-columns:140px minmax(0,1fr) minmax(0,1.2fr);gap:var(--s1) var(--s5)}
+@media screen and (max-width:1000px){.lead{grid-template-columns:minmax(0,1fr);gap:var(--s5)}.ot{min-width:860px}.ot th:first-child,.ot td:first-child{position:sticky;left:0;width:160px;background:var(--bg)}.ot td:first-child small{display:block;margin:0}}
+@media screen and (max-width:760px){:root{--t-head:28px;--t-title:22px}.w{padding:0 var(--s4)}.sg{grid-template-columns:minmax(0,1fr)}}
+.swipe{display:none}@media screen and (max-width:930px){.swipe{display:inline}}
+@media print{@page{size:A4 landscape;margin:10mm}body{zoom:.68;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sc{overflow:visible}.b{padding-top:var(--s5)}.lead{padding:0 0 var(--s5)}.field{padding-bottom:var(--s4)}.ot td{height:38px}.signals{break-before:page}tr,.sg,.signals{break-inside:avoid}main{padding-bottom:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const num = v => typeof v === "number" ? v : null; // 판단 불가 becomes null and is drawn as "?"
+  const f0 = v => v === null ? "?" : String(Math.round(v));
+  const AXES = D.axes, COMPANY = AXES.map(a => num(D.company[a])), TIERS = ["상", "중", "하"], UNJUDGED = "판단 불가";
+  // Texts per signal, in the order of D.axes. ACTION is the same as in template.html.
+  const MEANING = ["최근 평가가 직전 평가보다 내려갔습니다", "본인이 매긴 점수가 최종 평가보다 높습니다", "최근 1년 교육 시간이 회사 중앙값보다 적습니다", "마지막 승진일(승진 기록이 없으면 입사일)부터 지난 기간이 회사 중앙값보다 깁니다", "최근 12개월에 결근이 있습니다"];
+  const ACTION = ["리더가 면담해 평가 근거를 설명하고 목표와 기대 수준을 다시 맞추도록 안내하세요", "평가 피드백 면담에서 본인이 본 성과와 평가 기준의 차이를 확인하세요", "직무 교육과 성장 계획을 함께 세우세요", "경력 경로와 다음 승진 요건을 함께 확인하세요", "업무 부담과 근무 여건을 확인하세요. 건강 사유는 묻거나 기록하지 마세요"];
+  const [year, month, day] = D.ref_date.split("-").map(Number);
+
+  const top = Math.max(...COMPANY.map(v => v ?? 0)), strongest = top > 0 ? AXES.filter((_, i) => COMPANY[i] === top) : [];
+  const unknown = COMPANY.every(v => v === null);
+  const title = strongest.length ? `회사 전체에서는 ${strongest.join(", ")} 신호가 가장 큽니다` : unknown ? "판단할 기록이 부족합니다" : "회사 전체에서 나타난 신호가 없습니다";
+  const lead = [
+    strongest.length && `${strongest.join(", ")}의 회사 평균은 ${top.toFixed(1)}점입니다. 신호마다 0~100점이고 높을수록 위험합니다.`,
+    "위험 점수는 퇴사 확률(%)이 아니라 HR이 먼저 확인할 순서입니다.",
+    "누구인지 추측하거나 불이익을 주는 근거로 쓰지 마세요.",
+  ].filter(Boolean);
+  const tiers = [["상", "hi"], ["중", "mi"], ["하", "lo"], [UNJUDGED, ""]].filter(([t]) => D.tier_counts[t])
+    .map(([t, c]) => `<div class="${c}" style="flex:${D.tier_counts[t]} 1 0"><b>${D.tier_counts[t]}명</b><span class="cap">${t === UNJUDGED ? t : `${t} 등급`}</span></div>`).join("");
+
+  // Same rule and colour as the organization table in template.html: 24 points above the average is the darkest cell.
+  const heat = (v, i) => `<span class="c"${v !== null && COMPANY[i] !== null && v - COMPANY[i] > 1 ? ` style="background:rgba(222,92,24,${(Math.min(1, (v - COMPANY[i]) / 24) * .5 + .07).toFixed(2)})"` : ""}>${f0(v)}</span>`;
+  const mix = c => TIERS.map(t => c[t]).join(" / ");
+  const ratio = v => num(v) === null ? "" : ` <small>${Math.round(v)}%</small>`;
+  const score = v => num(v) === null ? UNJUDGED : v.toFixed(1);
+  const rows = D.orgs.map(o => `<tr><td><b>${esc(o.org)}</b><small>${o.n}명</small></td><td class="s">${score(o.score)}</td>${AXES.map((a, i) => `<td>${heat(num(o.axes[a]), i)}</td>`).join("")}<td>${mix(o.counts)}${ratio(o.high_ratio)}</td></tr>`).join("");
+  const m = D.merged;
+  const sum = m ? `<tr class="sum"><td><b>작은 조직 합계</b> ${m.n}명<small>${m.names.map(esc).join(", ")}</small></td><td class="no" colspan="${AXES.length + 1}">개인을 짐작할 수 있어 합쳐서 보여 주고, 점수는 표시하지 않습니다</td><td>${mix(m.counts)}</td></tr>` : "";
+
+  document.getElementById("app").innerHTML = `<header class="field"><div class="w">
+    <div class="bar"><b>퇴직 위험 요약 (공유용)</b><span>${year}년 ${month}월 ${day}일 기준, 재직자 ${D.total}명</span></div>
+    <div class="lead"><h1>${title}</h1><ul>${lead.map(t => `<li>${t}</li>`).join("")}</ul></div>
+    <div class="tiers">${tiers}</div>
+    <p class="cap">위험 점수가 높은 순서로 앞 10%가 상, 그다음 30%가 중, 나머지가 하입니다. 정해진 점수를 넘은 사람이라는 뜻이 아닙니다.${D.tier_counts[UNJUDGED] ? " 판단 불가는 기록이 부족한 사람이고, 위험이 없다는 뜻이 아닙니다." : ""}</p>
+  </div></header>
+  <main class="w">
+    <section class="b"><h2>조직마다 무엇이 다른가요</h2><p class="cap">인원이 많은 순서입니다. 회사 평균보다 높은 칸만 칠했고, 차이가 클수록 진합니다. 개인별 정보는 이 파일에 없습니다.<span class="swipe"> 표를 옆으로 밀면 나머지가 보입니다.</span></p>
+      <div class="sc" tabindex="0" role="region" aria-label="조직 비교표"><table class="ot"><thead><tr><th>조직</th><th>위험 점수</th>${AXES.map((a, i) => `<th>${a}<small>회사 평균 ${f0(COMPANY[i])}</small></th>`).join("")}<th class="mix">상 / 중 / 하<small>상 비율</small></th></tr></thead><tbody>${rows}${sum}</tbody></table></div></section>
+    <section class="b signals"><h2>신호는 무슨 뜻이고, 무엇을 하면 되나요</h2><p class="cap">누가 해당하는지는 HR이 확인합니다. 팀 전체에 할 수 있는 일로 읽어 주세요.</p>
+      ${AXES.map((a, i) => `<div class="sg"><b>${a}</b><span>${MEANING[i]}</span><span>${ACTION[i]}</span></div>`).join("")}</section>
+  </main>`;
+})();
+</script>
+</body>
+</html>

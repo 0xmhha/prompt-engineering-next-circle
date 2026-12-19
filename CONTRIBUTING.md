@@ -18,8 +18,8 @@ to a note, a new prompt, or a fix to a plugin.
 commit messages.
 
 ```
-docs/hr-insight-spec
-feat/hr-insight-risk-skill
+docs/hr-plugin-spec
+feat/hr-risk-input-check
 fix/dashboard-filter-reset
 ```
 
@@ -39,12 +39,6 @@ fix/dashboard-filter-reset
 
 Keep the body short. List the key changes as bullets when there are several.
 
-## Spec-driven development
-
-Practice projects start from documents, not code. Each project gets a folder
-under [`docs/specs/`](docs/specs/) that records decisions, requirements and
-design before implementation begins. See that folder's README for the sequence.
-
 ## Writing conventions
 
 - **Language.** English by default. Korean is used only where intended, and
@@ -57,8 +51,7 @@ design before implementation begins. See that folder's README for the sequence.
 
 ## Data and secrets
 
-- Never commit real personal data. Use synthetic data, or mask real data with the
-  tools in [`tools/`](tools/) before it leaves your machine.
+- Never commit real personal data. Use synthetic data only.
 - Never commit credentials. Run a secret scanner (for example
   [gitleaks](https://github.com/gitleaks/gitleaks) or betterleaks) on staged files
   before committing.

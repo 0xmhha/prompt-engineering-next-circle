@@ -1,0 +1,6 @@
+# Data and generated files stay out of version control
+*.xlsx
+*.zip
+dashboard.html
+dashboard_share.html
+__pycache__/

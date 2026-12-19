@@ -4,8 +4,9 @@ Installable plugins in the Claude Code plugin format. One directory per plugin:
 
 ```
 plugins/<plugin-name>/
-├── .claude-plugin/plugin.json
-├── skills/<skill-name>/SKILL.md
+├── .claude-plugin/plugin.json        # lists the skill folders under "skills"
+├── .claude-plugin/marketplace.json   # lets this folder be added as a marketplace
+├── <skill-name>/SKILL.md
 ├── commands/          # optional
 ├── agents/            # optional
 └── README.md
@@ -14,5 +15,4 @@ plugins/<plugin-name>/
 A plugin is copied into Claude Code's cache on install, so it must be
 self-contained: no references to files outside its own directory.
 
-A marketplace manifest (`.claude-plugin/marketplace.json` at the repository
-root) is added with the first released plugin.
+Tests and experiment code stay in `experiments/<plugin-name>/<skill-name>/`.
