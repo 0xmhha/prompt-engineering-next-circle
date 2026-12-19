@@ -23,7 +23,8 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-from xlsx_read import read_workbook
+sys.dont_write_bytecode = True  # leave no __pycache__ in the installed plugin folder
+from xlsx_read import read_workbook  # noqa: E402 - the line above must run first
 
 TIERS = ("상", "중", "하")
 UNJUDGED = "판단 불가"
@@ -305,8 +306,8 @@ def share_data(data: dict) -> dict:
     return {**{key: data[key] for key in ("ref_date", "total", "tier_counts", "axes", "company", "notice")}, "orgs": shown, "merged": merged}
 
 
-def build(result_path: Path, out_dir: Path) -> tuple[Path, Path]:
-    """Write both pages and return their paths."""
+def build(result_path: Path, out_dir: Path) -> tuple[Path, Path, dict]:
+    """Write both pages and return their paths and the data shown."""
     data = load_result(result_path)
     share_html = embed(SHARE_TEMPLATE, share_data(data))
     if ANON_ID_RE.search(share_html):
@@ -315,7 +316,7 @@ def build(result_path: Path, out_dir: Path) -> tuple[Path, Path]:
     dashboard, share = out_dir / "dashboard.html", out_dir / "dashboard_share.html"
     dashboard.write_text(embed(TEMPLATE, data), encoding="utf-8")
     share.write_text(share_html, encoding="utf-8")
-    return dashboard, share
+    return dashboard, share, data
 
 
 def main() -> int:
@@ -324,7 +325,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, help="출력 폴더 (기본: 결과 엑셀이 있는 폴더)")
     args = parser.parse_args()
     try:
-        dashboard, share = build(args.result, (args.out or args.result.parent).resolve())
+        dashboard, share, data = build(args.result, (args.out or args.result.parent).resolve())
     except FileNotFoundError:
         print(f"[중단] 결과 엑셀을 찾을 수 없습니다: {args.result}", file=sys.stderr)
         return EXIT_BAD_INPUT
@@ -336,6 +337,8 @@ def main() -> int:
         return EXIT_BAD_INPUT
     print(f"dashboard: {dashboard}")
     print(f"share: {share}")
+    print(f"기준일: {data['ref_date']}")
+    print(f"대상: {data['total']}명 ({', '.join(f'{tier} {count}명' for tier, count in data['tier_counts'].items())})")
     return 0
 
 

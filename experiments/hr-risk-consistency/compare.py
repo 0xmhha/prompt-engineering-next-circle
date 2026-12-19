@@ -830,6 +830,7 @@ def render_markdown(report: Mapping[str, object]) -> str:
 
 def load_workbook(path: Path) -> dict[str, list[dict[str, str | None]]]:
     """Read a workbook with the plugin's standard-library reader."""
+    sys.dont_write_bytecode = True  # leave no __pycache__ in the plugin folder
     sys.path.insert(0, str(XLSX_READER_DIR))
     from xlsx_read import read_workbook  # noqa: PLC0415 - path is set just above
 

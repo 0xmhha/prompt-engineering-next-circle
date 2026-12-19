@@ -10,7 +10,10 @@ import contextlib
 import copy
 import io
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +22,7 @@ from pathlib import Path
 from unittest import mock
 from xml.sax.saxutils import escape
 
+sys.dont_write_bytecode = True  # leave no __pycache__ in the plugin folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugins/hr-plugin-pure/make_dashboard/scripts"))
 import make_dashboard as md  # noqa: E402
 
@@ -247,6 +251,14 @@ class DashboardTest(unittest.TestCase):
         self.assertNotIn("memo", embedded(share))
         self.assertNotIn("roster", embedded(share))
 
+    def test_id_list_folder_is_the_one_hr_risk_writes_to(self) -> None:
+        folder = "out/hr-plugin/hr-risk-private"
+        skill = Path(md.__file__).resolve().parents[2] / "hr-risk" / "SKILL.md"
+        self.assertIn(f"`{folder}/`에 저장한다", skill.read_text("utf-8"))
+        _, share = self.pages({"가팀": 12})
+        self.assertIn(folder, (self.dir / "dashboard.html").read_text("utf-8"))
+        self.assertNotIn(folder, share)
+
     def test_survey_is_shown_as_written_and_kept_out_of_the_share_page(self) -> None:
         data, share = self.pages({"가팀": 12, "나팀": 11})
         self.assertEqual(data["orgs"][0]["survey"], {"id": "S-1", "n": "4", "rate": "40.0", "dims": {"관리자": "표시 안 함", "성장": 62.5}})
@@ -258,6 +270,16 @@ class DashboardTest(unittest.TestCase):
         sheets[md.SHEET_ORG_AXES] = [row[:6] for row in sheets[md.SHEET_ORG_AXES]]
         self.assertEqual(self.run_main(sheets), (0, ""))
         self.assertIsNone(embedded((self.dir / "dashboard.html").read_text("utf-8"))["orgs"][0]["survey"])
+
+    def test_running_the_script_leaves_nothing_in_the_plugin(self) -> None:
+        scripts = self.dir / "scripts"
+        shutil.copytree(Path(md.__file__).parent, scripts, ignore=shutil.ignore_patterns("__pycache__"))
+        write_xlsx(self.dir / "result.xlsx", result_sheets({"가팀": 12}))
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+        command = [sys.executable, str(scripts / "make_dashboard.py"), "--result", str(self.dir / "result.xlsx")]
+        done = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+        self.assertIn("기준일: 2026-03-31\n대상: 12명 (상 1명, 중 3명, 하 7명, 판단 불가 1명)", done.stdout)
+        self.assertFalse((scripts / "__pycache__").exists())
 
     def test_page_is_one_file_that_needs_no_network(self) -> None:
         self.pages({"가팀": 12})
