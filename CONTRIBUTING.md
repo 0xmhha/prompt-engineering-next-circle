@@ -39,12 +39,6 @@ fix/dashboard-filter-reset
 
 Keep the body short. List the key changes as bullets when there are several.
 
-## Spec-driven development
-
-Practice projects start from documents, not code. Each project gets a folder
-under [`docs/specs/`](docs/specs/) that records decisions, requirements and
-design before implementation begins. See that folder's README for the sequence.
-
 ## Writing conventions
 
 - **Language.** English by default. Korean is used only where intended, and

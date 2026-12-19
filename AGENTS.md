@@ -12,8 +12,8 @@ plugins, skills, system prompts, and shared tools. See `README.md` for the layou
 ## Rules
 
 1. **Spec first.** For a practice project, do not write implementation code until
-   the relevant documents in `docs/specs/<project>/` are agreed. When a decision
-   is open, ask the user; do not pick a direction silently.
+   its plan in `plugins/<plugin>/PLAN.md` is agreed. When a decision is open, ask
+   the user; do not pick a direction silently.
 2. **Branches and pull requests.** Never commit to `main`. Work on
    `<type>/<description>` branches and open a pull request.
 3. **Commits.** Conventional Commits, English, concise. No tool attribution lines.
@@ -38,7 +38,7 @@ plugins, skills, system prompts, and shared tools. See `README.md` for the layou
 |---|---|
 | Study notes | `docs/learning/` |
 | Summaries of vendor guides | `docs/references/` |
-| Decisions, requirements, design for a project | `docs/specs/<project>/` |
+| Decisions, requirements, design for a plugin | `plugins/<plugin>/PLAN.md` |
 | Installable plugins | `plugins/<plugin>/` |
 | Standalone system prompts | `prompts/` |
 | Shared tools used by more than one project | `tools/<tool>/` |
