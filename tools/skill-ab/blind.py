@@ -1,4 +1,4 @@
-"""Blind comparison page and `reveal` (skill-ab D-03).
+"""Blind comparison page and `reveal`.
 
 build() writes <experiment>/blind.html from runs/: for each case and run number,
 the two arms' outputs go left and right in an order drawn from the seed in

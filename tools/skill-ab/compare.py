@@ -1,4 +1,4 @@
-"""Layer 1: run a plugin's scripts on fixed inputs and compare their output (skill-ab D-04).
+"""Layer 1: run a plugin's scripts on fixed inputs and compare their output.
 
 Only `result/` folders are read; a path with a `private` segment is refused, so
 names and the pseudonym map never reach a diff (R-10). Before comparison every

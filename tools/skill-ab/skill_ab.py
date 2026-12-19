@@ -1,7 +1,5 @@
 """skill-ab: compare two versions of a skill on the same eval cases.
 
-Specs: docs/specs/skill-ab/ (decisions D-01 to D-05, requirements, design, plan).
-
 Usage:
     python3 tools/skill-ab/skill_ab.py snapshot --plugin plugins/hr-plugin
     python3 tools/skill-ab/skill_ab.py run --plugin plugins/hr-plugin --skill hr-risk \

@@ -2,7 +2,7 @@
 
 Compares two versions of a skill (A: before a change, B: after) on the same eval
 cases, so a skill change is judged on data. Method: chapter 9 of the Week 2
-handbook, adapted as recorded in [`docs/specs/skill-ab/`](../../docs/specs/skill-ab/).
+handbook, adapted to this repository.
 
 ## Workflow
 
@@ -34,13 +34,13 @@ snapshot id or a plugin folder (a folder is snapshotted first).
 ## What `run` does
 
 1. Snapshots both sides under `../.workspace/<plugin>/_snapshots/<version>_<hash8>/`
-   (D-02) and copies them to two arm folders with random names. Both arms get B's
+   and copies them to two arm folders with random names. Both arms get B's
    eval cases, graders, and fixtures, so the expected results are the same.
-2. Layer 1 (D-04), when `targets/<plugin>.json` exists: runs the scripts twice per
+2. Layer 1, when `targets/<plugin>.json` exists: runs the scripts twice per
    arm on fixed inputs. If an arm's two runs differ, the comparison stops there.
    Otherwise it lists where A's and B's `result/` files differ (file, place, count;
    no values). Pseudonyms and version tags are masked first.
-3. Layer 2 (D-01): one `claude plugin eval` per arm, `--runs` runs per case. Each
+3. Layer 2: one `claude plugin eval` per arm, `--runs` runs per case. Each
    run is a fresh `claude` child with its own temporary home and config, no
    installed plugins, no CLAUDE.md or memory, and an OS sandbox around its working
    folder. Each run's trace, final reply, and written files (never a `private/`

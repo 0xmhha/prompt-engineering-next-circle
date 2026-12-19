@@ -1,4 +1,4 @@
-"""Tests for compare.py (layer 1, skill-ab D-04).
+"""Tests for compare.py (layer 1).
 
 Run from tools/skill-ab: python3 -B -m unittest discover -s tests -v
 """

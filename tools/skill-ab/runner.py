@@ -1,7 +1,7 @@
-"""Layer 2: run the eval cases on one arm with `claude plugin eval`, then collect each run (skill-ab D-01).
+"""Layer 2: run the eval cases on one arm with `claude plugin eval`, then collect each run.
 
 Every run is a separate claude child with its own temporary home, config, and
-working folder (verified in D-01). The command line always carries
+working folder. The command line always carries
 --no-publish and an --output-dir outside the arm. With --keep-temp the eval
 command keeps each run's folder sealed (mode 000, read-only); collect() opens it,
 copies the trace, the final reply, and the files the run wrote (never a

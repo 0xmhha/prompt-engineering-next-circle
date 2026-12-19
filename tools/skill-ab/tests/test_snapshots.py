@@ -1,4 +1,4 @@
-"""Tests for snapshots.py (skill-ab D-02).
+"""Tests for snapshots.py.
 
 Run from tools/skill-ab: python3 -B -m unittest discover -s tests -v
 """

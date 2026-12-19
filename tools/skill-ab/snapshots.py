@@ -1,4 +1,4 @@
-"""Freeze a plugin folder as a hash-named copy (skill-ab D-02).
+"""Freeze a plugin folder as a hash-named copy.
 
 A snapshot lives at <workspace>/<plugin name>/_snapshots/<version>_<hash8>/:
 
