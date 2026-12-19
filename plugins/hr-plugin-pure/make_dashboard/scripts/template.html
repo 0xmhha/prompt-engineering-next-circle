@@ -3,240 +3,391 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>퇴직 위험 대시보드</title>
+<title>퇴직 위험</title>
 <style>
-  :root { --bg:#1c1d1f; --panel:#26282b; --line:#3a3d42; --text:#e6e6e6; --muted:#9aa0a6;
-          --hi:#e5534b; --mid:#d29922; --lo:#57ab5a; --accent:#6cb6ff; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
-  header { padding:20px 24px 8px; } h1 { margin:0; font-size:20px; } .muted { color:var(--muted); }
-  .notice { margin:8px 24px; padding:8px 12px; border-left:3px solid var(--mid); background:var(--panel); }
-  .filters { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; gap:8px; padding:12px 24px; background:var(--bg); border-bottom:1px solid var(--line); }
-  select, input, button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
-  button { cursor:pointer; } button:hover { border-color:var(--accent); }
-  section { margin:16px 24px; padding:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
-  h2 { margin:0 0 12px; font-size:16px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
-  .kpi { padding:12px; border:1px solid var(--line); border-radius:8px; } .kpi b { display:block; font-size:24px; }
-  table { width:100%; border-collapse:collapse; } th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
-  th { color:var(--muted); font-weight:600; position:sticky; top:52px; background:var(--panel); }
-  .scroll { max-height:480px; overflow:auto; }
-  .tier { display:inline-block; min-width:24px; text-align:center; border-radius:4px; padding:0 6px; color:#111; font-weight:700; }
-  .tier-상 { background:var(--hi); } .tier-중 { background:var(--mid); } .tier-하 { background:var(--lo); }
-  .reason-empty { color:var(--muted); font-style:italic; }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:16px; }
-  .missing { padding:24px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:8px; }
-  svg text { fill:var(--muted); font-size:11px; }
-  details summary { cursor:pointer; font-weight:600; }
-  .note input, .note select { width:100%; padding:3px 4px; }
+@font-face{font-family:"Pretendard";src:url(data:font/woff2;base64,__FONT_400__) format("woff2");font-weight:400}
+@font-face{font-family:"Pretendard";src:url(data:font/woff2;base64,__FONT_600__) format("woff2");font-weight:600}
+@font-face{font-family:"Pretendard";src:url(data:font/woff2;base64,__FONT_700__) format("woff2");font-weight:700}
+/* Design tokens. Every size and color in the dashboard comes from this block. */
+:root{
+--t-num:72px;--t-head:40px;--t-title:26px;--t-sub:20px;--t-body:16px;--t-cap:14px;
+--w-text:400;--w-mid:600;--w-bold:700;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+--ink:#10292d;--ink2:#4c6365;--line:#dfe7e5;--ctl:#758a88;--bg:#fff;--wash:#f2f6f4;--pick:#e2ebe8;--mute:#b4c3c1;
+--field:#10292d;--on:#eef5f2;--on2:#a5c0be;--on-line:#2b4c50;--on-ctl:#6f9396;
+--risk:#c03f14;--hi:#c03f14;--mi:#c98a1c;--lo:#4a868b;--d-hi:#f2683a;--d-mi:#e3b04a;--d-lo:#4a8f96;
+--r:8px}
+*{box-sizing:border-box;margin:0}html{scroll-padding-top:var(--s5)}
+body{font:var(--w-text) var(--t-body)/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;word-break:keep-all;background:var(--bg);color:var(--ink)}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit;letter-spacing:inherit}button{cursor:pointer;background:none;border:0}ul,ol{padding:0;list-style:none}table{border-collapse:collapse;width:100%}svg{display:block}svg text{font-family:inherit;font-size:var(--t-cap);fill:var(--ink2)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:2px}.field :focus-visible{outline-color:#fff}::selection{background:var(--ink);color:#fff}.field ::selection{background:var(--on);color:var(--field)}
+h1{font-size:var(--t-head);line-height:1.25;font-weight:var(--w-bold);letter-spacing:-.03em;text-wrap:balance}h2{font-size:var(--t-title);line-height:1.35;font-weight:var(--w-bold);letter-spacing:-.03em}h3{font-size:var(--t-sub);line-height:1.4;font-weight:var(--w-bold);letter-spacing:-.02em}
+b{font-weight:var(--w-bold)}.cap{font-size:var(--t-cap);line-height:1.5;color:var(--ink2)}.mut{color:var(--ink2)}
+.num{font-size:var(--t-num);line-height:1;font-weight:var(--w-bold);letter-spacing:-.04em;white-space:nowrap}
+.w{max-width:1424px;margin:0 auto;padding:0 var(--s6)}.field{background:var(--field);color:var(--on)}.field text{fill:var(--on2)}.field .cap{color:var(--on2)}
+.b{padding-top:var(--s8)}.b>h2,.b>h3{margin-bottom:var(--s4)}.b.first{padding-top:var(--s7)}.foot{margin:var(--s8) 0 var(--s6)}.after{margin-top:var(--s3)}.num.none{font-size:var(--t-head)}
+/* header and search */
+.bar{display:flex;align-items:center;gap:var(--s5);min-height:64px}.bar>a{font-weight:var(--w-bold);white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}.bar span{color:var(--on2)}.bar i{flex:1}.bar .nav{font-weight:var(--w-mid);text-decoration:underline;text-decoration-color:var(--on-ctl);text-underline-offset:5px}.bar .nav:hover{text-decoration-color:currentColor}
+.find{position:relative;display:flex;height:40px}.find input{width:200px;border:1px solid var(--on-ctl);border-right:0;border-radius:var(--r) 0 0 var(--r);padding:0 var(--s3);background:transparent}.find input::placeholder{color:var(--on2);opacity:1}.find button{border:1px solid var(--on-ctl);border-radius:0 var(--r) var(--r) 0;padding:0 var(--s4);font-weight:var(--w-mid);transition:background .15s}.find button:hover{background:var(--on-line)}.find p{position:absolute;top:46px;right:0;z-index:5;width:max-content;max-width:300px;background:#fff;color:var(--ink);padding:var(--s2) var(--s3);border-radius:var(--r);font-size:var(--t-cap);line-height:1.5;box-shadow:0 8px 24px rgb(16 41 45/.28)}
+/* controls: rounded means it can be pressed */
+.go{min-height:40px;padding:0 var(--s4);border-radius:var(--r);background:var(--ink);color:#fff;font-weight:var(--w-mid);white-space:nowrap;transition:background .15s}.go:hover{background:#28494e}.go:active{background:#000}.go:disabled{background:var(--pick);color:var(--ink2);cursor:not-allowed}
+.more,.lk{min-height:40px;display:inline-flex;align-items:center;font-weight:var(--w-mid);text-decoration:underline;text-decoration-color:var(--ctl);text-underline-offset:5px}.more:hover,.lk:hover{text-decoration-color:currentColor;text-decoration-thickness:2px}.ok{font-weight:var(--w-mid)}
+.note{display:flex;gap:var(--s3);align-items:flex-end;flex-wrap:wrap}.note label,.filters label{display:grid;gap:var(--s1);font-size:var(--t-cap);font-weight:var(--w-mid);color:var(--ink2)}.note input,.note select,.filters input,.filters select{height:40px;border:1px solid var(--ctl);border-radius:var(--r);padding:0 var(--s2);background:#fff;color:var(--ink);font-size:var(--t-body);font-weight:var(--w-text)}.note input[name=owner]{width:140px}.note span{display:flex;gap:var(--s4)}
+.filters{display:flex;gap:var(--s4);align-items:flex-end;flex-wrap:wrap;margin:var(--s5) 0}.ac{display:flex;gap:var(--s2) var(--s4);align-items:center;flex-wrap:wrap;margin-top:var(--s4)}.prose{max-width:68ch}#people>.cap{margin-bottom:var(--s4)}
+.tabs{display:flex;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s2)}.tabs button{min-height:40px;padding:0 var(--s4);border-radius:var(--r);font-weight:var(--w-mid);transition:background .15s}.tabs button:hover{background:var(--wash)}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+/* first screen */
+.lead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--s8);padding:var(--s5) 0 var(--s6);align-items:end}.lead li{padding:var(--s2) 0;border-top:1px solid var(--on-line)}.lead li:last-child{border-bottom:1px solid var(--on-line)}
+.sky{overflow:visible}.sky .big{fill:var(--on);font-size:var(--t-head);font-weight:var(--w-bold);letter-spacing:-.04em}.sky .big.sm{font-size:var(--t-title)}.sky .nm{fill:var(--on);font-size:var(--t-cap);font-weight:var(--w-mid)}.sky .hit{fill:transparent;cursor:pointer}.sky .hit:hover{fill:#fff;fill-opacity:.2}.sky .sel{fill:none;stroke:#fff;stroke-width:1.5}.sky .g-hi{fill:var(--d-hi)}.sky .g-mi{fill:var(--d-mi)}.sky .g-lo{fill:var(--d-lo)}.sky .g-no{fill:var(--on-ctl)}.sky .grid{stroke:var(--on-line)}.sky .unknown{stroke:var(--on-ctl)}
+.skf{display:flex;justify-content:space-between;align-items:center;gap:var(--s5);padding:var(--s3) 0 var(--s5);flex-wrap:wrap}.skf select{background:var(--field);border:1px solid var(--on-ctl);height:40px;border-radius:var(--r);padding:0 var(--s2);color:var(--on);margin-left:var(--s2)}
+.key{margin-left:auto}.ramp{display:inline-block;width:72px;height:10px;margin:0 var(--s2);background:linear-gradient(90deg,#1b3e42,#ff9a6c)}
+.tip{position:fixed;z-index:9;pointer-events:none;background:#fff;color:var(--ink);padding:var(--s2) var(--s3);border-radius:var(--r);box-shadow:0 8px 24px rgb(16 41 45/.28);font-size:var(--t-cap);line-height:1.5}.tip b{display:block;font-size:var(--t-body)}
+/* list and reason */
+.wk h2{margin-bottom:var(--s4)}.pn .t h2{margin:0}.wk{display:grid;grid-template-columns:minmax(0,1fr) 600px;gap:var(--s7);align-items:start}.li{max-height:560px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--mute) transparent}.gh{font-size:var(--t-cap);font-weight:var(--w-mid);color:var(--ink2);padding:var(--s4) var(--s3) var(--s2)}
+.r{display:grid;grid-template-columns:52px 104px minmax(0,1fr) 52px 76px;gap:var(--s3);width:100%;min-height:48px;text-align:left;padding:var(--s2) var(--s3);border-top:1px solid var(--line);align-items:center;transition:background .15s}.r:hover{background:var(--wash)}.r[aria-pressed=true]{background:var(--pick)}.r .s{font-size:var(--t-sub);line-height:1.4;font-weight:var(--w-bold);text-align:right;letter-spacing:-.02em}.r>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.r .st{font-size:var(--t-cap);color:var(--ink2);text-align:right}
+.pn{background:var(--wash);padding:var(--s5);position:sticky;top:var(--s4)}.pn .t{display:flex;justify-content:space-between;gap:var(--s4);align-items:flex-start}.pn .sc{font-size:var(--t-head);font-weight:var(--w-bold);letter-spacing:-.04em;line-height:1}.pn .sc.none{font-size:var(--t-title);white-space:nowrap}.pn .in{display:grid;grid-template-columns:224px minmax(0,1fr);gap:var(--s5);align-items:center;margin:var(--s3) 0}.pn .do{border-top:1px solid var(--mute);margin-top:var(--s4);padding-top:var(--s4)}
+.sg li{display:grid;grid-template-columns:86px minmax(0,1fr) 32px;gap:var(--s3);align-items:center;padding:var(--s2) 0;font-size:var(--t-cap)}.sg b{font-weight:var(--w-mid)}.sg .v{font-size:var(--t-body);font-weight:var(--w-bold);text-align:right}.br{display:block;height:8px;background:var(--line);position:relative}.br i{position:absolute;inset:0 auto 0 0;background:var(--mute)}.br i.x{background:var(--risk)}.br u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+/* shape */
+.poly{overflow:visible}.ring{fill:none;stroke:var(--line)}.pn .ring{stroke:#d3dedb}.ring.out{stroke:var(--mute)!important}.spoke{stroke:none}.poly .lb{font-size:var(--t-cap);font-weight:var(--w-mid);fill:var(--ink2)}.poly .lv{font-size:var(--t-body);font-weight:var(--w-bold);fill:var(--ink)}.me{fill:var(--risk);fill-opacity:.7;stroke:var(--risk);stroke-width:2;stroke-linejoin:round}.co{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 4}
+/* tables */
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2) var(--s5);margin-bottom:var(--s4);flex-wrap:wrap}
+.ot{table-layout:fixed}.ot th{font-size:var(--t-cap);font-weight:var(--w-mid);color:var(--ink2);padding:0 var(--s1) var(--s1);text-align:center;white-space:nowrap}.ot th:first-child{width:190px}.ot th button{min-height:32px;padding:0 var(--s1);border-radius:var(--r);font-weight:inherit}.ot th button:hover{background:var(--wash);color:var(--ink)}.ot th[aria-sort] button{color:var(--ink);font-weight:var(--w-bold)}.ot th:first-child,.ot td:first-child{text-align:left;padding-left:0}.ot td{border-top:1px solid var(--line);height:48px;text-align:center;padding:0 var(--s1);white-space:nowrap}.ot .r2{cursor:pointer}.ot .r2 td{transition:background .15s}.ot .r2:hover td{background:var(--wash)}.ot td a{font-weight:var(--w-bold);display:inline-flex;align-items:center;min-height:40px}.ot small{font-size:var(--t-cap);color:var(--ink2);margin-left:var(--s2)}.ot .s{font-size:var(--t-sub);font-weight:var(--w-bold);letter-spacing:-.02em}.ot .c{display:block;height:32px;line-height:32px;font-weight:var(--w-mid)}
+.ar{display:inline-block;margin-left:var(--s1);fill:currentColor}.ot .sep{height:56px;vertical-align:bottom;padding-bottom:var(--s2);font-size:var(--t-cap);color:var(--ink2);white-space:normal}
+/* detail pages */
+.bc{padding:var(--s4) 0 var(--s3);display:flex;gap:var(--s3);align-items:center;color:var(--ink2);font-size:var(--t-cap)}.bc a{min-height:32px;display:inline-flex;align-items:center;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:4px}.bc a:hover{color:var(--ink);text-decoration-color:currentColor}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s7);padding-bottom:var(--s5);border-bottom:2px solid var(--ink)}.facts{display:flex;gap:var(--s2) var(--s6);margin-top:var(--s4);flex-wrap:wrap}.facts dt{font-size:var(--t-cap);color:var(--ink2)}.facts dd{margin:0;font-weight:var(--w-mid)}
+.why>.poly{justify-self:center}.why{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:center;padding-top:var(--s5)}.wt th{font-size:var(--t-cap);color:var(--ink2);font-weight:var(--w-mid);text-align:left;padding:0 var(--s3) var(--s2) 0}.wt td{padding:var(--s3) var(--s3) var(--s3) 0;border-top:1px solid var(--line)}.wt td:first-child{font-weight:var(--w-mid);width:112px}.wt .v{font-size:var(--t-sub);font-weight:var(--w-bold);width:56px;letter-spacing:-.02em}.wt .br{height:14px;min-width:160px;background:var(--wash)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s7)}.two h3{margin-bottom:var(--s2)}.todo li{padding:var(--s1) 0}.sv{display:grid;grid-template-columns:repeat(3,1fr);gap:0 var(--s7)}.sv div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:var(--s2) 0}
+details summary{cursor:pointer;font-weight:var(--w-mid);min-height:40px;display:flex;align-items:center;gap:var(--s2)}details summary::-webkit-details-marker{display:none}summary svg{transition:transform .15s}details[open] summary svg{transform:rotate(90deg)}.memo{max-width:960px}.memo th,.memo td{text-align:left;vertical-align:top;padding:var(--s2) var(--s4) var(--s2) 0;border-top:1px solid var(--line)}.memo th{font-size:var(--t-cap);font-weight:var(--w-mid);color:var(--ink2);white-space:nowrap}.memo td{overflow-wrap:anywhere}
+/* charts */
+.strip circle{opacity:.35}.strip circle.on{opacity:1;stroke:#fff;stroke-width:1.5}.strip .g-hi{fill:var(--hi)}.strip .g-mi{fill:var(--mi)}.strip .g-lo{fill:var(--lo)}.strip .base{stroke:var(--ctl)}.strip .cut{stroke:var(--ctl);stroke-dasharray:3 3}
+.sc2{max-width:100%}
+@media screen and (max-width:1250px){.wk,.why,.lead{grid-template-columns:minmax(0,1fr);gap:var(--s5)}.pn{position:static}.why>:last-child{order:-1}.sc2{overflow-x:auto}.ot{min-width:860px}}
+@media screen and (max-width:760px){:root{--t-num:56px;--t-head:28px;--t-title:22px}.w{padding:0 var(--s4)}.bar{flex-wrap:wrap;gap:0 var(--s4);padding-bottom:var(--s3)}.bar span{display:none}.find{width:100%}.find input{flex:1;width:0}.pn .in{grid-template-columns:minmax(0,1fr);justify-items:center}.pn .sg{width:100%}.r{grid-template-columns:48px 1fr 48px}.r span:nth-child(2),.r .st{display:none}.two,.sv{grid-template-columns:minmax(0,1fr);gap:var(--s5)}.sv{gap:0}.top{display:block}.top .num{margin-top:var(--s4)}.wt .br{min-width:64px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{@page{size:A4 landscape;margin:10mm}body{zoom:.72;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sky,.strip{width:100%;height:auto}.find,.nav,.tabs,.more,.go,.lk,.filters,.skf label,.tip{display:none!important}.li{max-height:none;overflow:visible}.r{min-height:40px;padding-block:0}.pn{position:static}.b{break-inside:avoid;padding-top:var(--s6)!important}.b:has(.wk),.b:has(.ot){break-before:page}tr{break-inside:avoid}}
 </style>
 </head>
 <body>
-<header>
-  <h1>퇴직 위험 대시보드</h1>
-  <div class="muted" id="subtitle"></div>
-</header>
-<div class="notice" id="notice"></div>
-
-<div class="filters">
-  <select id="f-org"><option value="">전체 부서</option></select>
-  <input id="f-search" type="search" placeholder="순번 ID 또는 조직 검색">
-  <select id="f-tier"><option value="">전체 등급</option><option>상</option><option>중</option><option>하</option></select>
-  <select id="f-status"><option value="">전체 확인 상태</option><option>미확인</option><option>확인 중</option><option>완료</option></select>
-  <button id="btn-export">HR 기록 내보내기 (JSON)</button>
-  <button id="btn-import">HR 기록 가져오기</button>
-  <input id="file-import" type="file" accept="application/json" hidden>
-  <span class="muted" id="filter-count"></span>
-</div>
-
-<section><h2>1. 핵심 요약</h2><div class="kpis" id="kpis"></div></section>
-
-<section>
-  <h2>2. 직원별 현황</h2>
-  <div class="muted" id="avg-line" style="margin-bottom:8px"></div>
-  <div class="scroll"><table id="emp-table"><thead><tr>
-    <th>순번 ID</th><th>조직</th><th>등급</th><th>점수</th><th>신호별 점수</th><th>판단 근거</th><th>실제 지표 vs 회사 평균</th>
-    <th>담당자</th><th>확인 상태</th><th>다음 확인일</th>
-  </tr></thead><tbody></tbody></table></div>
-</section>
-
-<section>
-  <h2>3. 조직 단위 분석</h2>
-  <div class="grid2">
-    <div><div class="muted">부서별 HR 지표 히트맵</div><div id="heatmap"></div></div>
-    <div><div class="muted">부서별 등급 분포</div><div id="dist"></div></div>
-  </div>
-</section>
-
-<section><h2>4. 월간 변화 추이</h2><div class="muted">월 평균 초과근무 시간 (회사 전체와 선택한 부서)</div><div id="trend"></div></section>
-
-<section>
-  <details><summary>5. 상세 분석 정보 (가설, 검증, 한계)</summary><div id="memo" style="margin-top:12px"></div></details>
-</section>
-
+<div id="app"></div>
+<noscript>이 대시보드는 JavaScript가 켜져 있어야 보입니다.</noscript>
 <script type="application/json" id="data">__DATA__</script>
 <script>
 (() => {
-  const D = JSON.parse(document.getElementById("data").textContent);
-  const STORE_KEY = "hr-risk-notes:" + D.ref_date;
-  const STATUSES = ["미확인", "확인 중", "완료"];
-  const SIGNAL_SHORT = { "초과근무 증가": "초과근무", "평가 하락": "평가", "짧은 근속": "근속", "인상률 정체": "인상률" };
-  const NO_SOURCE = "원본 데이터 없음 (원본 인사데이터를 함께 넣으면 표시됩니다)";
-  const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text !== undefined) e.textContent = text; return e; };
-  const svgEl = (tag, attrs = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
-  const fmt = v => (v === null || v === undefined) ? "-" : String(v);
+"use strict";
+// ---------------------------------------------------------------- data
+// Every string from the workbook, the URL or a typed note is escaped before it
+// reaches innerHTML. Escaping once at load keeps the drawing code simple.
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const escAll = v => typeof v === "string" ? esc(v) : Array.isArray(v) ? v.map(escAll)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [esc(k), escAll(x)])) : v;
+const D = escAll(JSON.parse(document.getElementById("data").textContent));
 
-  let notes = {};
-  try { notes = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { notes = {}; }
-  const saveNotes = () => localStorage.setItem(STORE_KEY, JSON.stringify(notes));
-  const noteOf = id => notes[id] || { owner: "", status: "미확인", next: "" };
+const $ = s => document.querySelector(s);
+const AXES = D.axes, UNJUDGED = "판단 불가", NONE = "해당하는 사람이 없습니다.";
+const num = v => typeof v === "number" ? v : null; // 판단 불가 becomes null and is drawn as "?"
+const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+const known = l => l.filter(v => v !== null);
+const f1 = v => v === null ? UNJUDGED : v.toFixed(1);
+const f0 = v => v === null ? "?" : String(Math.round(v));
+const byScore = (a, b) => (b.score ?? -1) - (a.score ?? -1); // stable: ties keep the workbook order
 
-  document.getElementById("subtitle").textContent = `분석 기준일 ${D.ref_date} · 원본 ${D.source ? "포함" : "없음"}`;
-  document.getElementById("notice").textContent = D.notice + " 필터는 이미 계산된 결과를 좁혀 볼 뿐이며 점수와 등급은 바뀌지 않습니다.";
-  const orgs = [...new Set(D.employees.map(e => e.org))].sort();
-  const fOrg = document.getElementById("f-org");
-  orgs.forEach(o => fOrg.append(el("option", { value: o }, o)));
+const COMPANY = AXES.map(a => num(D.company[a]) ?? 0);
+const PEOPLE = D.employees.map(e => ({ ...e, score: num(e.score), axes: AXES.map(a => num(e.axes[a])), raw: AXES.map(a => num(e.raw[a])) })).sort(byScore);
+PEOPLE.forEach((p, i) => { p.rank = i + 1; });
+const ORGS = D.orgs.map(o => ({ ...o, score: num(o.score), axes: AXES.map(a => num(o.axes[a])) })).sort(byScore);
+const person = Object.fromEntries(PEOPLE.map(p => [p.id, p])), orgOf = Object.fromEntries(ORGS.map(o => [o.org, o]));
+const JUDGED = PEOPLE.filter(p => p.score !== null);
+const members = org => PEOPLE.filter(p => p.org === org), tier = t => PEOPLE.filter(p => p.tier === t);
+const GROUPS = [["상", "hi"], ["중", "mi"], ["하", "lo"], [UNJUDGED, "no"]].filter(([t]) => tier(t).length);
+const CLASS = Object.fromEntries(GROUPS);
+const FIRST = tier("상").filter(p => p.performance === "고"), REST = tier("상").filter(p => p.performance !== "고");
+const NEXT = tier("중").filter(p => p.performance === "고");
+const COMPANY_SCORE = mean(JUDGED.map(p => p.score));
+const TOP = Math.max(80, Math.ceil((JUDGED[0]?.score ?? 0) / 20) * 20); // top of the score scale
+const [YEAR, MONTH, DAY] = D.ref_date.split("-").map(Number);
 
-  const state = { org: "", q: "", tier: "", status: "" };
-  const visible = () => D.employees.filter(e =>
-    (!state.org || e.org === state.org) && (!state.tier || e.tier === state.tier) &&
-    (!state.status || noteOf(e.id).status === state.status) &&
-    (!state.q || (e.id + " " + e.org).toLowerCase().includes(state.q.toLowerCase())));
+// ---------------------------------------------------------------- words
+const josa = (word, withFinal, without) => word + ((word.charCodeAt(word.length - 1) - 44032) % 28 ? withFinal : without);
+const pair = l => l.length > 1 ? `${josa(AXES[l[0]], "과", "와")} ${AXES[l[1]]}` : AXES[l[0]];
+// Texts per axis, in the order of D.axes.
+const ALONE = ["평가가 내려갔습니다", "평가가 본인 생각보다 낮습니다", "교육이 적습니다", "승진이 늦습니다", "결근이 있습니다"];
+const LEAD = ["평가가 내려갔고", "평가가 본인 생각보다 낮고", "교육이 적고", "승진이 늦고", "결근이 있고"];
+const ALSO = ["평가도 내려갔습니다", "평가도 본인 생각보다 낮습니다", "교육도 적습니다", "승진도 늦습니다", "결근도 있습니다"];
+const CLEAR = ["평가가 내려가지 않았습니다", "자기평가가 최종 평가보다 높지 않습니다", "교육 시간이 회사 중앙값 이상입니다", "승진 간격이 회사 중앙값 이내입니다", "최근 12개월 결근이 없습니다"];
+const FACT = [v => `평가가 ${v} 내려갔습니다`, v => `자기평가가 최종 평가보다 ${v} 높습니다`, v => `교육이 회사 중앙값보다 ${v} 적습니다`, v => `승진(없으면 입사)한 지 중앙값보다 ${v} 더 지났습니다`, v => `최근 12개월 결근이 ${v}입니다`];
+// Same content as the action sentences in hr-risk, with a polite ending.
+const ACTION = ["리더가 면담해 평가 근거를 설명하고 목표와 기대 수준을 다시 맞추도록 안내하세요", "평가 피드백 면담에서 본인이 본 성과와 평가 기준의 차이를 확인하세요", "직무 교육과 성장 계획을 함께 세우세요", "경력 경로와 다음 승진 요건을 함께 확인하세요", "업무 부담과 근무 여건을 확인하세요. 건강 사유는 묻거나 기록하지 마세요"];
+const TENURE = { Q1: "짧은 쪽 25%", Q2: "중간보다 짧음", Q3: "중간보다 긺", Q4: "긴 쪽 25%" };
 
-  function renderKpis(rows) {
-    const box = document.getElementById("kpis"); box.replaceChildren();
-    const kpi = (label, value) => { const d = el("div", { class: "kpi" }); d.append(el("span", { class: "muted" }, label), el("b", {}, value)); box.append(d); };
-    kpi("분석 기준일", D.ref_date); kpi("총인원 (필터 적용)", `${rows.length} / ${D.total}명`);
-    ["상", "중", "하"].forEach(t => kpi(`${t} 등급`, `${rows.filter(e => e.tier === t).length}명`));
+const UNKNOWN = "판단할 기록이 부족합니다"; // missing records must never read as "no risk"
+// The two strongest signals, by the same rule as 판단 근거 in hr-risk.
+const strongest = p => p.axes.map((v, i) => [v ?? 0, i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 2).map(x => x[1]);
+const aboveCompany = axes => axes.map((v, i) => [v === null ? 0 : v - COMPANY[i], i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 2).map(x => x[1]);
+const headline = p => { const s = strongest(p); return s.length > 1 ? `${LEAD[s[0]]} ${ALSO[s[1]]}` : s.length ? ALONE[s[0]] : p.score === null ? UNKNOWN : "뚜렷한 신호가 없습니다"; };
+const fact = (p, i) => p.raw[i] === null ? "판단할 기록이 없습니다" : p.raw[i] > 0 ? FACT[i](p.raw[i] + D.units[AXES[i]]) : CLEAR[i];
+const todo = (l, score) => l.length ? `<ul class="todo">${l.map(i => `<li>${ACTION[i]}</li>`).join("")}</ul>` : `<p>${score === null ? "기록이 부족해 할 일을 제안하지 못했습니다. 문제가 없다는 뜻이 아닙니다." : "지금 따로 할 일은 없습니다."}</p>`;
+const tierName = t => t === UNJUDGED ? t : `${t} 등급`;
+
+// ---------------------------------------------------------------- HR notes, kept in this browser only
+const STORE_KEY = "hr-risk-notes:" + D.ref_date, STATUSES = ["미확인", "확인 중", "완료"], DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const cleanNote = n => ({ owner: String(n?.owner ?? "").trim().slice(0, 40), status: STATUSES.includes(n?.status) ? n.status : STATUSES[0], next: DATE_RE.test(n?.next ?? "") ? n.next : "" });
+const acceptNotes = o => Object.fromEntries(Object.entries(o ?? {}).filter(([id]) => person[id]).map(([id, n]) => [id, cleanNote(n)]));
+let notes = {}, message = "", editing = null;
+try { notes = acceptNotes(JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch { notes = {}; }
+const saveNotes = () => {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(notes)); message = ""; }
+  catch { message = "이 브라우저에 저장하지 못했습니다. HR 기록 내보내기로 파일에 남겨 주세요."; }
+};
+const statusOf = id => notes[id]?.status ?? STATUSES[0];
+const day = iso => `${+iso.slice(5, 7)}월 ${+iso.slice(8)}일`;
+const noteText = id => { const n = notes[id]; return [n.owner ? esc(n.owner) : "담당 미정", n.status, n.next && `다음 확인 ${day(n.next)}`].filter(Boolean).join(", "); };
+function noteBox(p) {
+  if (editing === p.id) {
+    const n = notes[p.id] ?? cleanNote();
+    return `<form class="note" data-note="${p.id}"><label>담당자<input name="owner" maxlength="40" value="${esc(n.owner)}" placeholder="인사 1팀"></label>
+      <label>확인 상태<select name="status">${STATUSES.map(s => `<option${s === n.status ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label>다음 확인일<input name="next" type="date" value="${n.next}"></label><span><button class="go">저장</button><button type="button" class="lk" data-cancel>취소</button></span></form>`;
   }
+  return notes[p.id] ? `<span class="ok">${noteText(p.id)}</span><button class="lk" data-edit="${p.id}">바꾸기</button>` : `<button class="go" data-edit="${p.id}">담당자 정하기</button>`;
+}
 
-  function renderAvgLine() {
-    const c = D.source && D.source.company;
-    document.getElementById("avg-line").textContent = c
-      ? `회사 평균: 최근 3개월 월 초과근무 ${fmt(c.overtime)}h · 근속 ${fmt(c.tenure)}년 · 최근 평가 C/D 비율 ${fmt(c.low_rating_pct)}% · 최근 정기인상률 ${fmt(c.raise_pct)}%`
-      : "회사 평균: " + NO_SOURCE;
-  }
+// ---------------------------------------------------------------- drawing parts
+const link = (kind, value) => `#/${kind}/${encodeURIComponent(value)}`;
+// One color rule everywhere: orange only above the company average, darker when further above.
+const isOver = (v, i) => v !== null && v - COMPANY[i] > 1;
+const heat = (v, i, full) => `<span class="c${v === null ? " mut" : ""}"${isOver(v, i) ? ` style="background:rgba(222,92,24,${(Math.min(1, (v - COMPANY[i]) / full) * .5 + .07).toFixed(2)})"` : ""}>${f0(v)}</span>`;
+const PERSON_FULL = 80, ORG_FULL = 24; // points above the average that give the darkest cell
+const bar = (v, i) => `<span class="br"><i class="${isOver(v, i) ? "x" : ""}" style="width:${v ?? 0}%"></i><u style="left:${COMPANY[i]}%"></u></span>`;
+const pageWidth = () => Math.round(Math.max(860, Math.min(1360, document.documentElement.clientWidth - (innerWidth <= 760 ? 32 : 64))));
 
-  function renderTable(rows) {
-    const tbody = document.querySelector("#emp-table tbody"); tbody.replaceChildren();
-    rows.forEach(e => {
-      const tr = el("tr"); const n = noteOf(e.id);
-      tr.append(el("td", {}, e.id), el("td", {}, e.org));
-      const tdTier = el("td"); tdTier.append(el("span", { class: "tier tier-" + e.tier }, e.tier)); tr.append(tdTier);
-      tr.append(el("td", {}, fmt(e.score)));
-      tr.append(el("td", {}, D.signals.map(s => `${SIGNAL_SHORT[s]} ${fmt(e.signals[s])}`).join(" · ")));
-      tr.append(el("td", e.reason === "해당 신호 없음" ? { class: "reason-empty" } : {}, e.reason));
-      tr.append(el("td", { class: "muted" }, "결과 엑셀에 직원별 실제 지표 값이 없어 비교할 수 없습니다. 판단 근거의 값을 위 회사 평균과 비교해 보세요."));
-      const owner = el("input", { value: n.owner, placeholder: "담당자" });
-      const status = el("select"); STATUSES.forEach(s => { const o = el("option", {}, s); if (s === n.status) o.selected = true; status.append(o); });
-      const next = el("input", { type: "date", value: n.next });
-      const save = () => { notes[e.id] = { owner: owner.value, status: status.value, next: next.value }; saveNotes(); if (state.status) render(); };
-      [owner, status, next].forEach(x => x.addEventListener("change", save));
-      [owner, status, next].forEach(x => { const td = el("td", { class: "note" }); td.append(x); tr.append(td); });
-      tbody.append(tr);
-    });
-    document.getElementById("filter-count").textContent = `${rows.length}명 표시 중`;
-  }
+function pentagon(values, size, labels) {
+  const n = AXES.length, c = size / 2, r = c * (labels ? .62 : .82);
+  const at = (i, v) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n; return [c + Math.cos(t) * r * v / 100, c + Math.sin(t) * r * v / 100]; };
+  const ring = f => AXES.map((_, i) => at(i, f(i)).map(x => x.toFixed(1)).join()).join(" ");
+  const text = !labels ? "" : AXES.map((a, i) => {
+    const t = -Math.PI / 2 + i * 2 * Math.PI / n, x = c + Math.cos(t) * (r + 13), y = c + Math.sin(t) * (r + 16), side = Math.abs(Math.cos(t)) < .2 ? "middle" : Math.cos(t) > 0 ? "start" : "end";
+    return `<text class="lb" x="${x}" y="${y - 2}" text-anchor="${side}">${a}</text><text class="lv" x="${x}" y="${y + 15}" text-anchor="${side}">${f0(values[i])}</text>`;
+  }).join("");
+  return `<svg class="poly" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${AXES.map((a, i) => `${a} ${f0(values[i])}`).join(", ")}">${[100, 75, 50, 25].map(v => `<polygon class="ring${v === 100 ? " out" : ""}" points="${ring(() => v)}"/>`).join("")}<polygon class="co" points="${ring(i => COMPANY[i])}"/><polygon class="me" points="${ring(i => Math.max(3, values[i] ?? 0))}"/>${text}</svg>`;
+}
 
-  function renderHeatmap(rows) {
-    const box = document.getElementById("heatmap"); box.replaceChildren();
-    if (!D.source) { box.append(el("div", { class: "missing" }, NO_SOURCE)); return; }
-    const shown = [...new Set(rows.map(e => e.org))].sort();
-    if (!shown.length) { box.append(el("div", { class: "missing" }, "필터 조건에 맞는 부서가 없습니다")); return; }
-    const cols = [["overtime", "초과근무(h)"], ["tenure", "근속(년)"], ["low_rating_pct", "평가 C/D(%)"], ["raise_pct", "인상률(%)"], ["high", "상 비율(%)"]];
-    const highOf = o => { const r = D.orgs.find(x => x.org === o); return r ? r.high_ratio : null; };
-    const val = (o, k) => k === "high" ? highOf(o) : (D.source.metrics[o] || {})[k];
-    const t = el("table"); const head = el("tr"); head.append(el("th", {}, "부서")); cols.forEach(([, l]) => head.append(el("th", {}, l))); t.append(head);
-    const ranges = {};
-    cols.forEach(([k]) => {
-      const vs = Object.keys(D.source.metrics).map(o => val(o, k)).filter(v => v !== null && v !== undefined);
-      ranges[k] = vs.length ? [Math.min(...vs), Math.max(...vs)] : [0, 0];
-    });
-    shown.forEach(o => {
-      const tr = el("tr"); tr.append(el("td", {}, o));
-      cols.forEach(([k]) => {
-        const v = val(o, k); const [lo, hi] = ranges[k]; const td = el("td", {}, fmt(v));
-        if (v !== null && v !== undefined && hi > lo) { const a = (v - lo) / (hi - lo); td.style.background = `rgba(229,83,75,${(0.1 + 0.6 * a).toFixed(2)})`; }
-        tr.append(td);
-      });
-      t.append(tr);
-    });
-    box.append(t, el("div", { class: "muted", style: "margin-top:6px" }, "색이 진할수록 해당 지표가 부서들 가운데 높습니다. 근속은 높을수록 안정적이라는 점에 유의하세요."));
-  }
-
-  function renderDist(rows) {
-    const box = document.getElementById("dist"); box.replaceChildren();
-    const by = {}; rows.forEach(e => { by[e.org] = by[e.org] || { 상: 0, 중: 0, 하: 0 }; by[e.org][e.tier]++; });
-    const list = Object.entries(by).sort((a, b) => (b[1].상 / (b[1].상 + b[1].중 + b[1].하)) - (a[1].상 / (a[1].상 + a[1].중 + a[1].하)));
-    if (!list.length) { box.append(el("div", { class: "missing" }, "필터 조건에 맞는 부서가 없습니다")); return; }
-    const W = 420, rowH = 22, left = 90, H = list.length * rowH + 20;
-    const svg = svgEl("svg", { width: "100%", viewBox: `0 0 ${W} ${H}` });
-    const colors = { 상: "#e5534b", 중: "#d29922", 하: "#57ab5a" };
-    list.forEach(([org, c], i) => {
-      const total = c.상 + c.중 + c.하; let x = left; const y = i * rowH + 4;
-      const label = svgEl("text", { x: 0, y: y + 13 }); label.textContent = org; svg.append(label);
-      ["상", "중", "하"].forEach(t => {
-        const w = (W - left - 40) * c[t] / total;
-        if (w > 0) { const r = svgEl("rect", { x, y, width: w, height: rowH - 6, fill: colors[t] }); const tt = svgEl("title"); tt.textContent = `${org} ${t} ${c[t]}명`; r.append(tt); svg.append(r); }
-        x += w;
-      });
-      const n = svgEl("text", { x: W - 34, y: y + 13 }); n.textContent = `${total}명`; svg.append(n);
-    });
-    box.append(svg);
-  }
-
-  function renderTrend() {
-    const box = document.getElementById("trend"); box.replaceChildren();
-    if (!D.source || !D.source.months.length) { box.append(el("div", { class: "missing" }, NO_SOURCE)); return; }
-    const months = D.source.months; const series = [["회사 전체", D.source.trend_company, "#9aa0a6"]];
-    if (state.org && D.source.trend[state.org]) series.push([state.org, D.source.trend[state.org], "#6cb6ff"]);
-    const vals = series.flatMap(([, s]) => months.map(m => s[m]).filter(v => v !== null && v !== undefined));
-    const max = Math.max(...vals, 1) * 1.1, W = 760, H = 220, L = 40, B = 30, T = 10, R = 120;
-    const x = i => L + (W - L - R) * (months.length === 1 ? 0.5 : i / (months.length - 1));
-    const y = v => T + (H - T - B) * (1 - v / max);
-    const svg = svgEl("svg", { width: "100%", viewBox: `0 0 ${W} ${H}` });
-    [0, 0.5, 1].forEach(f => { const v = max * f; svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#3a3d42" })); const t = svgEl("text", { x: 4, y: y(v) + 4 }); t.textContent = v.toFixed(0) + "h"; svg.append(t); });
-    months.forEach((m, i) => { const t = svgEl("text", { x: x(i) - 18, y: H - 8 }); t.textContent = m; svg.append(t); });
-    series.forEach(([name, s, color], k) => {
-      const pts = months.map((m, i) => s[m] === null || s[m] === undefined ? null : `${x(i)},${y(s[m])}`).filter(Boolean);
-      svg.append(svgEl("polyline", { points: pts.join(" "), fill: "none", stroke: color, "stroke-width": 2 }));
-      const t = svgEl("text", { x: W - R + 8, y: T + 14 + k * 16 }); t.textContent = name; t.setAttribute("style", `fill:${color}`); svg.append(t);
-    });
-    box.append(svg);
-    if (!state.org) box.append(el("div", { class: "muted" }, "상단에서 부서를 고르면 그 부서의 추이가 함께 표시됩니다."));
-  }
-
-  function renderMemo() {
-    const box = document.getElementById("memo"); const t = el("table");
-    D.memo.forEach(m => { const tr = el("tr"); tr.append(el("td", { class: "muted", style: "white-space:nowrap" }, m.step), el("td", {}, m.text)); t.append(tr); });
-    box.append(t);
-  }
-
-  function render() { const rows = visible(); renderKpis(rows); renderTable(rows); renderHeatmap(rows); renderDist(rows); renderTrend(); }
-
-  fOrg.addEventListener("change", e => { state.org = e.target.value; render(); });
-  document.getElementById("f-search").addEventListener("input", e => { state.q = e.target.value; render(); });
-  document.getElementById("f-tier").addEventListener("change", e => { state.tier = e.target.value; render(); });
-  document.getElementById("f-status").addEventListener("change", e => { state.status = e.target.value; render(); });
-  document.getElementById("btn-export").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify({ ref_date: D.ref_date, notes }, null, 2)], { type: "application/json" });
-    const a = el("a", { href: URL.createObjectURL(blob), download: `hr-notes_${D.ref_date}.json` }); a.click(); URL.revokeObjectURL(a.href);
+// The whole company in one picture: every bar is a person, the rows below are the signals.
+function skyline() {
+  const W = pageWidth(), left = 104, n = PEOPLE.length, w = (W - left) / n, gap = Math.min(1.4, w * .2), wide = w * n > 1100, base = 208, rows = base + 16, H = rows + AXES.length * 32 + 2;
+  const y = v => base - v / TOP * 120, x = i => left + i * w, picked = person[ui.picked], at = PEOPLE.indexOf(picked);
+  const rgb = v => `rgb(${[[27, 255], [62, 154], [66, 108]].map(([a, b]) => Math.round(a + (b - a) * Math.pow(v / 100, .85))).join()})`;
+  let s = `<svg class="sky" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="slider" aria-label="위험 점수 순서로 세운 직원 ${n}명. 왼쪽 오른쪽 화살표로 고릅니다" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${at + 1}" aria-valuetext="${picked.id} ${picked.org}, ${f1(picked.score)}, ${tierName(picked.tier)}">`, start = 0;
+  GROUPS.forEach(([t, c]) => {
+    const l = tier(t), x0 = x(start), span = Math.max(1, l.length * w - 3), tail = x0 > W - 96, tx = tail ? W : x0;
+    const limit = t === "하" ? `${f1(l[0].score)}점까지` : t === UNJUDGED ? "" : `${f1(l.at(-1).score)}점부터`;
+    s += `<a href="${link("tier", t)}" aria-label="${tierName(t)} ${l.length}명 보기"><rect class="g-${c}" x="${x0}" y="0" width="${span}" height="4"/><rect x="${x0}" y="4" width="${span}" height="66" fill="transparent"/><g${tail ? ' text-anchor="end"' : ""}><text class="big${wide ? "" : " sm"}" x="${tx}" y="44">${l.length}명</text><text x="${tx}" y="65">${tierName(t)}${span > 116 && limit ? ", " + limit : ""}</text></g></a>`;
+    start += l.length;
   });
-  const fileInput = document.getElementById("file-import");
-  document.getElementById("btn-import").addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", async () => {
-    const f = fileInput.files[0]; if (!f) return;
-    try {
-      const obj = JSON.parse(await f.text());
-      if (obj.ref_date !== D.ref_date) { document.getElementById("filter-count").textContent = `가져오기 중단: 기준일이 다릅니다 (${obj.ref_date})`; return; }
-      const ids = new Set(D.employees.map(e => e.id));
-      Object.entries(obj.notes || {}).forEach(([id, n]) => { if (ids.has(id) && STATUSES.includes(n.status)) notes[id] = { owner: String(n.owner || ""), status: n.status, next: String(n.next || "") }; });
-      saveNotes(); render();
-    } catch { document.getElementById("filter-count").textContent = "가져오기 실패: JSON 형식이 아닙니다"; }
-    fileInput.value = "";
+  [TOP / 2, TOP].forEach(v => { s += `<line class="grid" x1="${left}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${left - 10}" y="${y(v) + 5}" text-anchor="end">${v}</text>`; });
+  s += `<text class="nm" x="0" y="${base - 2}">위험 점수</text>` + AXES.map((a, k) => `<text class="nm" x="0" y="${rows + k * 32 + 17}">${a}</text>`).join("");
+  PEOPLE.forEach((p, i) => {
+    const dim = ui.org && p.org !== ui.org ? ' opacity=".16"' : "", mid = (x(i) + w / 2).toFixed(1);
+    s += `<g${dim}>` + (p.score === null ? "" : `<rect class="g-${CLASS[p.tier]}" x="${(x(i) + gap / 2).toFixed(1)}" y="${Math.min(base - 2, y(p.score)).toFixed(1)}" width="${(w - gap).toFixed(2)}" height="${Math.max(2, base - y(p.score)).toFixed(1)}"/>`);
+    p.axes.forEach((v, k) => { const top = rows + k * 32; s += v === null ? `<line class="unknown" x1="${mid}" x2="${mid}" y1="${top + 10}" y2="${top + 15}"/>` : `<rect x="${(x(i) + gap / 3).toFixed(1)}" y="${top}" width="${(w - gap * .7).toFixed(2)}" height="24" fill="${rgb(v)}"/>`; });
+    s += "</g>";
   });
+  s += PEOPLE.map((p, i) => `<rect class="hit" data-pick="${p.id}" x="${x(i).toFixed(1)}" y="78" width="${w.toFixed(2)}" height="${H - 80}"/>`).join("");
+  const top = y(picked.score ?? 0), end = at > n * .8;
+  return s + `<rect class="sel" x="${(x(at) - 1).toFixed(1)}" y="${(top - 5).toFixed(1)}" width="${(w + 2).toFixed(1)}" height="${(H - top + 3).toFixed(1)}"/><text class="nm" x="${(end ? x(at) - 6 : x(at) + w + 6).toFixed(1)}" y="${(top - 10).toFixed(1)}" text-anchor="${end ? "end" : "start"}">${picked.id}</text></svg>`;
+}
 
-  renderAvgLine(); renderMemo(); render();
+// Everyone on one score line; the people of this page stand out.
+function dots(isMine) {
+  const W = innerWidth > 760 ? Math.round((pageWidth() - 48) / 2) : pageWidth(), H = 130, x = v => 10 + v / (TOP + 2) * (W - 20), pile = {};
+  const marks = [...JUDGED].reverse().map(p => { const k = Math.round(p.score / TOP * 70); pile[k] = (pile[k] || 0) + 1; return `<circle class="g-${CLASS[p.tier]}${isMine(p) ? " on" : ""}" cx="${x(p.score).toFixed(1)}" cy="${(H - 26 - pile[k] * 5.4).toFixed(1)}" r="${isMine(p) ? 6 : 2.4}"/>`; }).join("");
+  const cuts = ["중", "상"].filter(t => CLASS[t]).map(t => { const v = tier(t).at(-1).score; return `<line class="cut" x1="${x(v) - 3}" x2="${x(v) - 3}" y1="4" y2="${H - 24}"/><text x="${x(v) + 3}" y="${H - 7}">${f1(v)}점부터 ${t}</text>`; }).join("");
+  return `<div class="sc2"><svg class="strip" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="전 직원의 위험 점수 분포와 이 화면의 사람">${marks}<line class="base" x1="10" x2="${W - 10}" y1="${H - 24}" y2="${H - 24}"/>${cuts}<text x="10" y="${H - 7}">0점</text></svg></div>`;
+}
+
+const SORT_ICON = '<svg class="ar" width="9" height="11" viewBox="0 0 9 11" aria-hidden="true"><path d="M3.7 0h1.6v7.2L7.9 4.7 9 5.8 4.5 10.6 0 5.8l1.1-1.1 2.6 2.5z"/></svg>';
+function orgTable() {
+  const value = o => ui.sort === "score" ? o.score : o.axes[ui.sort], order = (a, b) => (value(b) ?? -1) - (value(a) ?? -1);
+  const large = ORGS.filter(o => !o.small).sort(order), small = ORGS.filter(o => o.small).sort(order);
+  const th = (key, text) => `<th${ui.sort === key ? ' aria-sort="descending"' : ""}><button data-sort="${key}" aria-label="${text} 순서로 정렬">${text}${ui.sort === key ? SORT_ICON : ""}</button></th>`;
+  const row = o => `<tr class="r2" data-go="${link("org", o.org)}"><td><a href="${link("org", o.org)}">${o.org}</a><small>${o.n}명</small></td><td class="s">${f1(o.score)}</td>${o.axes.map((v, i) => `<td>${heat(v, i, ORG_FULL)}</td>`).join("")}<td>${o.counts["상"]}명</td></tr>`;
+  return `<div class="sc2"><table class="ot"><thead><tr><th>조직</th>${th("score", "위험 점수")}${AXES.map((a, i) => th(i, a)).join("")}<th>상 등급</th></tr></thead><tbody>${large.map(row).join("")}
+    <tr class="mut"><td>회사 전체</td><td class="s">${f1(COMPANY_SCORE)}</td>${COMPANY.map(v => `<td>${f0(v)}</td>`).join("")}<td>${tier("상").length}명</td></tr>
+    ${small.length ? `<tr><td class="sep" colspan="${AXES.length + 3}">10명 미만 조직: 한 명이 평균을 크게 바꾸므로 해석에 주의하세요</td></tr>${small.map(row).join("")}` : ""}</tbody></table></div>`;
+}
+
+function peopleTable(list, { org = true, note = false } = {}) {
+  if (!list.length) return `<p>${NONE}</p>`;
+  return `<div class="sc2"><table class="ot"><thead><tr><th>직원</th>${org ? "<th>조직</th>" : ""}<th>등급</th><th>위험 점수</th>${AXES.map(a => `<th>${a}</th>`).join("")}<th>성과</th><th>근속 구간</th>${note ? "<th>확인</th>" : ""}</tr></thead><tbody>${list.map(p =>
+    `<tr class="r2" data-go="${link("person", p.id)}"><td><a href="${link("person", p.id)}">${p.id}</a></td>${org ? `<td>${p.org}</td>` : ""}<td>${p.tier}</td><td class="${p.score === null ? "mut" : "s"}">${f1(p.score)}</td>${p.axes.map((v, i) => `<td>${heat(v, i, PERSON_FULL)}</td>`).join("")}<td>${p.performance}</td><td>${p.tenure}</td>${note ? `<td>${statusOf(p.id)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+}
+
+const whyTable = (values, why) => `<table class="wt"><thead><tr><th>신호</th><th>점수</th><th></th><th>근거</th></tr></thead><tbody>${AXES.map((a, i) => `<tr><td>${a}</td><td class="v">${f0(values[i])}</td><td>${bar(values[i], i)}</td><td>${why(i)}</td></tr>`).join("")}</tbody></table><p class="cap after">높을수록 위험합니다. 세로 선은 회사 평균이고, 평균보다 높으면 주황입니다. ?는 판단할 기록이 없다는 뜻입니다.</p>`;
+const signalCount = list => i => `신호가 있는 사람 ${list.filter(p => p.axes[i] > 0).length}/${list.length}명`;
+const facts = l => `<dl class="facts">${l.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+
+function panel(p) {
+  return `<aside class="pn" aria-live="polite"><div class="t"><div><h2>${headline(p)}</h2><p class="mut">${p.id}, ${p.org}, ${p.grade}, 성과 ${p.performance}, ${tierName(p.tier)}</p></div><span class="sc${p.score === null ? " none" : ""}">${f1(p.score)}</span></div>
+    <div class="in">${pentagon(p.axes, 224)}<ul class="sg">${AXES.map((a, i) => `<li><b>${a}</b>${bar(p.axes[i], i)}<span class="v">${f0(p.axes[i])}</span></li>`).join("")}</ul></div>
+    <p class="cap">높을수록 위험합니다. 점선과 세로 선은 회사 평균이고, 평균보다 높으면 주황입니다.</p>
+    <div class="do">${todo(strongest(p), p.score)}<div class="ac">${noteBox(p)}<a class="more" href="${link("person", p.id)}">자세히 보기</a></div></div></aside>`;
+}
+
+// ---------------------------------------------------------------- pages
+const ui = { picked: (FIRST[0] ?? PEOPLE[0]).id, list: 0, sort: "score", org: "", filter: { org: "", tier: "", performance: "", status: "", q: "" } };
+const header = `<div class="bar"><a href="#/">퇴직 위험</a><span>${YEAR}년 ${MONTH}월 ${DAY}일 기준, 재직자 ${D.total}명</span><i></i><a class="nav" href="#/people">직원 전체</a><form class="find"><input list="names" aria-label="직원 번호나 조직 이름" placeholder="번호 또는 조직 이름"><datalist id="names">${ORGS.map(o => `<option value="${o.org}">`).join("")}${PEOPLE.map(p => `<option value="${p.id}">`).join("")}</datalist><button>찾기</button></form></div>`;
+const NOTICE = `위험 점수는 결과 엑셀의 종합 점수입니다. ${D.notice}`;
+const page = (trail, body) => `<div class="field"><div class="w">${header}</div></div><main class="w"><p class="bc"><a href="#/">전체</a>${trail}</p>${body}<p class="cap foot">${NOTICE}</p></main>`;
+const title = (h1, list, big, none) => `<div class="top"><div><h1>${h1}</h1>${facts(list)}</div><span class="num${none ? " none" : ""}">${big}</span></div>`;
+const options = (list, value, all) => `<option value="">${all}</option>` + list.map(x => `<option value="${x}"${x === value ? " selected" : ""}>${x}</option>`).join("");
+const ORG_NAMES = ORGS.map(o => o.org).sort((a, b) => a.localeCompare(b, "ko"));
+
+const VIEW = {
+  home() {
+    const high = tier("상"), count = AXES.map((_, i) => [high.filter(p => strongest(p).includes(i)).length, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 2);
+    const worst = ORGS.find(o => !o.small && o.score !== null);
+    const lead = [
+      count.length && `상 등급에서 많이 나온 신호는 ${count.map(([n, i]) => `${AXES[i]} ${n}명`).join(", ")}입니다.`,
+      FIRST.length ? `먼저 만날 사람은 상 등급이면서 성과가 높은 ${FIRST.length}명입니다.` : high.length && "상 등급 가운데 성과가 높은 사람은 없습니다.",
+      CLASS[UNJUDGED] && `${tier(UNJUDGED).length}명은 기록이 부족해 판단하지 못했습니다. 위험이 없다는 뜻이 아닙니다.`,
+      worst && `10명 이상 조직 중에는 ${worst.org}의 평균 점수가 ${f1(worst.score)}점으로 가장 높습니다.`,
+    ].filter(Boolean);
+    const lists = [["상 등급", [...FIRST, ...REST]], ["중 등급 고성과자", NEXT]], shown = lists[ui.list][1];
+    const group = i => ui.list !== 0 ? "" : i === 0 && FIRST.length ? `<p class="gh">먼저 만날 ${FIRST.length}명, 성과가 높습니다</p>` : i === FIRST.length ? `<p class="gh">${FIRST.length ? "그다음" : "점수가 높은 순서로"} ${REST.length}명</p>` : "";
+    return `<div class="field"><div class="w">${header}<div class="lead"><h1>${count.length ? `상 등급 ${high.length}명은 ${pair(count.map(x => x[1]))} 신호가 큽니다` : high.length ? `상 등급은 ${high.length}명입니다` : "상 등급인 사람이 없습니다"}</h1><ol>${lead.map(t => `<li>${t}</li>`).join("")}</ol></div>
+      <div class="sc2">${skyline()}</div><div class="skf"><p class="cap">막대 하나가 한 사람입니다. 누르면 아래에 이유가 나옵니다.<br>${NOTICE}</p><p class="cap key">약한 신호<i class="ramp"></i>강한 신호</p><label class="cap">조직만 밝게<select data-light>${options(ORG_NAMES, ui.org, "전체")}</select></label></div></div></div>
+      <main class="w"><section class="b first"><div class="wk"><div><h2>누구부터 만날까요</h2><div class="tabs">${lists.map(([name, l], i) => `<button data-list="${i}" aria-pressed="${ui.list === i}">${name} ${l.length}명</button>`).join("")}</div>
+      <div class="li">${shown.map((p, i) => `${group(i)}<button class="r" data-pick="${p.id}" aria-pressed="${ui.picked === p.id}"><b>${p.id}</b><span>${p.org}</span><span>${headline(p)}</span><span class="s">${f1(p.score)}</span><span class="st">${statusOf(p.id)}</span></button>`).join("") || `<p class="gh">${NONE}</p>`}</div></div>${panel(person[ui.picked])}</div></section>
+      <section class="b"><div class="hd"><h2>조직마다 무엇이 다른가요</h2><p class="cap">회사 평균보다 높은 칸만 칠했고, 차이가 클수록 진합니다. 제목을 누르면 그 순서로 정렬합니다.</p></div>${orgTable()}</section>
+      <section class="b"><details><summary><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>어떻게 분석했나요 (가설, 검증, 한계)</summary><table class="memo">${D.memo.map((m, i) => `<tr><th>${m.step === D.memo[i - 1]?.step ? "" : m.step}</th><td>${m.text}</td></tr>`).join("")}</table></details></section></main>`;
+  },
+  person(id) {
+    const p = person[id], s = strongest(p), distance = q => mean(known(q.axes.map((v, i) => v === null || p.axes[i] === null ? null : (v - p.axes[i]) ** 2))) ?? Infinity;
+    const similar = JUDGED.filter(q => q !== p).map(q => [distance(q), q]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
+    return page(`<a href="${link("org", p.org)}">${p.org}</a>${id}`, title(headline(p), [["직원", id], ["등급", p.score === null ? UNJUDGED : `${p.tier}, ${JUDGED.length}명 중 ${p.rank}번째`], ["성과", p.performance], ["직급", p.grade], ["근속 구간", `${p.tenure} ${TENURE[p.tenure] ?? ""}`], ["본부", p.division]], f1(p.score), p.score === null)
+      + `<div class="why"><div>${whyTable(p.axes, i => fact(p, i))}</div>${pentagon(p.axes, 336, true)}</div>
+      <section class="b two"><div><h3>할 일</h3>${todo(s, p.score)}<div class="ac">${noteBox(p)}</div><p class="cap after">기록은 이 브라우저에만 저장됩니다. ${esc(message)}</p></div><div><h3>회사 안 위치</h3>${dots(q => q === p)}</div></section>
+      <section class="b"><h2>신호가 비슷한 사람</h2>${peopleTable(similar)}</section>`);
+  },
+  org(name) {
+    const o = orgOf[name], l = members(name), s = aboveCompany(o.axes), large = ORGS.filter(x => !x.small && x.score !== null), v = o.survey;
+    return page(name, title(`${name}, ${s.length ? `${josa(pair(s), "이", "가")} 회사 평균보다 높습니다` : o.score === null ? UNKNOWN : "모든 신호가 회사 평균 이하입니다"}`, [["인원", `${o.n}명${o.small ? ", 적어서 해석 주의" : ""}`], ...(o.small || o.score === null ? [] : [["위험 순위", `10명 이상 ${large.length}곳 중 ${large.indexOf(o) + 1}번째`]]), ["상 / 중 / 하", ["상", "중", "하"].map(t => o.counts[t]).join(" / ")], ...(o.n === o.judged ? [] : [[UNJUDGED, `${o.n - o.judged}명`]]), ["고성과자", `${l.filter(p => p.performance === "고").length}명`], ["본부", l[0]?.division ?? ""]], f1(o.score), o.score === null)
+      + `<div class="why"><div>${whyTable(o.axes, signalCount(l))}</div>${pentagon(o.axes, 336, true)}</div>
+      <section class="b two"><div><h3>조직에서 할 일</h3>${todo(s, o.score)}</div><div><h3>회사 안 위치</h3>${dots(p => p.org === name)}</div></section>
+      <section class="b"><h2>${name} ${l.length}명</h2>${peopleTable(l, { org: false, note: true })}</section>
+      ${v ? `<section class="b"><div class="hd"><h2>설문 만족도</h2><p class="cap">100점 만점이고 높을수록 만족합니다. ${v.n}명 응답, 응답률 ${v.rate}${v.rate === UNJUDGED ? "" : "%"}. 위험 점수에는 넣지 않습니다.</p></div><div class="sv">${Object.entries(v.dims).map(([k, x]) => `<div><span>${k}</span><b>${typeof x === "number" ? f0(x) : x}</b></div>`).join("")}</div></section>` : ""}`);
+  },
+  tier(t) {
+    const l = tier(t), name = tierName(t), list = `<section class="b"><h2>${name} 명단</h2>${peopleTable(l, { note: true })}</section>`;
+    if (t === UNJUDGED) return page(name, title("점수를 매길 기록이 부족합니다", [["뜻", "위험이 없다는 뜻이 아닙니다. 남은 신호만 보여 줍니다"]], `${l.length}명`) + list);
+    const axes = AXES.map((_, i) => mean(known(l.map(p => p.axes[i])))), s = aboveCompany(axes), count = k => l.filter(p => p.performance === k).length;
+    return page(name, title(s.length ? `${name}은 ${josa(pair(s), "이", "가")} 회사 평균보다 높습니다` : "모든 신호가 회사 평균 이하입니다", [["기준", { 상: "점수가 높은 앞 10%", 중: "그다음 30%", 하: "나머지 60%" }[t]], ["점수", `${f1(l.at(-1).score)}~${f1(l[0].score)}점`], ["성과 고 / 중 / 저 / 없음", ["고", "중", "저", "없음"].map(count).join(" / ")]], `${l.length}명`)
+      + `<div class="why"><div>${whyTable(axes, signalCount(l))}</div>${pentagon(axes, 336, true)}</div>${list}`);
+  },
+  people() {
+    const f = ui.filter, select = (key, label, list, all) => `<label>${label}<select data-filter="${key}">${options(list, f[key], all)}</select></label>`;
+    return page("직원 전체", `<h1>직원 전체</h1><div class="filters"><label>찾기<input type="search" data-filter="q" value="${f.q}" placeholder="번호나 조직"></label>${select("org", "조직", ORG_NAMES, "전체")}${select("tier", "등급", ["상", "중", "하", UNJUDGED], "전체")}${select("performance", "성과", ["고", "중", "저", "없음"], "전체")}${select("status", "확인 상태", STATUSES, "전체")}<button class="lk" data-reset>조건 지우기</button></div>
+      <div id="people">${filtered()}</div>
+      <section class="b"><h3>HR 기록 옮기기</h3><p class="prose">담당자, 확인 상태, 다음 확인일은 이 브라우저에만 저장됩니다. 다른 컴퓨터로 옮기거나 보관하려면 파일로 내보낸 뒤 그곳에서 가져오세요.</p><div class="ac"><button class="go" data-export>HR 기록 내보내기</button><button class="lk" data-import>HR 기록 가져오기</button><input id="file" type="file" accept="application/json,.json" hidden><span role="status">${esc(message)}</span></div></section>`);
+  },
+};
+function filtered() {
+  const f = ui.filter, q = f.q.toLowerCase();
+  const l = PEOPLE.filter(p => ["org", "tier", "performance"].every(k => !f[k] || p[k] === f[k]) && (!f.status || statusOf(p.id) === f.status) && (!q || `${p.id} ${p.org}`.toLowerCase().includes(q)));
+  return `<p class="cap" role="status">${l.length}/${PEOPLE.length}명. 조건은 명단만 좁히고 점수와 등급은 바꾸지 않습니다.</p>${peopleTable(l, { note: true })}`;
+}
+
+function draw(keep) {
+  let kind = "home", value = "";
+  try { [, kind = "home", value = ""] = location.hash.slice(1).split("/").map(decodeURIComponent); } catch { /* a broken link opens the first page */ }
+  const exists = kind === "people" || (kind === "person" && person[value]) || (kind === "org" && orgOf[value]) || (kind === "tier" && CLASS[value]);
+  const y = scrollY, list = keep ? $(".li")?.scrollTop : 0;
+  $("#app").innerHTML = VIEW[exists ? kind : "home"](value);
+  if (list && $(".li")) $(".li").scrollTop = list;
+  scrollTo(0, keep ? y : 0);
+  document.title = `${exists ? ($(".bc").lastChild.textContent) : "퇴직 위험"} (${YEAR}년 ${MONTH}월)`;
+}
+
+// ---------------------------------------------------------------- events
+const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; document.body.append(tip);
+addEventListener("hashchange", () => { editing = null; tip.hidden = true; draw(); });
+let timer; addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (!editing && !document.activeElement?.matches("input")) draw(true); }, 150); });
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-pick],[data-list],[data-sort],[data-edit],[data-cancel],[data-reset],[data-export],[data-import],[data-go]");
+  if (!b || (b.dataset.go && e.target.closest("a"))) return;
+  const d = b.dataset;
+  if (d.go) { location.hash = d.go; return; }
+  if ("export" in d) { exportNotes(); return; }
+  if ("import" in d) { $("#file").click(); return; }
+  if (d.pick) { ui.picked = d.pick; editing = null; }
+  if (d.list) ui.list = +d.list;
+  if (d.sort) ui.sort = d.sort === "score" ? "score" : +d.sort;
+  if (d.edit) editing = d.edit;
+  if ("cancel" in d) editing = null;
+  if ("reset" in d) Object.keys(ui.filter).forEach(k => { ui.filter[k] = ""; });
+  draw(true);
+  if (d.edit) $(".note input").focus();
+  else { const key = ["pick", "list", "sort"].find(k => d[k]); if (key) document.querySelector(`button[data-${key}="${d[key]}"]`)?.focus({ preventScroll: true }); }
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.dataset.note) {
+    const n = cleanNote({ owner: f.owner.value, status: f.status.value, next: f.next.value });
+    if (n.owner || n.next || n.status !== STATUSES[0]) notes[f.dataset.note] = n; else delete notes[f.dataset.note];
+    editing = null; saveNotes(); draw(true); return;
+  }
+  const input = f.querySelector("input"), typed = input.value.trim(), id = esc(typed.toUpperCase()), org = esc(typed);
+  f.querySelector("p")?.remove();
+  if (person[id]) location.hash = link("person", id);
+  else if (orgOf[org]) location.hash = link("org", org);
+  else {
+    const p = document.createElement("p"); p.setAttribute("role", "alert");
+    p.textContent = typed ? `"${typed}"에 맞는 직원이나 조직이 없습니다. E001처럼 번호를 넣거나 조직 이름을 넣어 주세요.` : "직원 번호나 조직 이름을 넣어 주세요.";
+    f.append(p); input.focus();
+  }
+});
+const onFilter = e => {
+  const key = e.target.dataset?.filter;
+  if (key) { ui.filter[key] = esc(e.target.value.trim()); $("#people").innerHTML = filtered(); }
+};
+document.addEventListener("input", onFilter);
+document.addEventListener("change", e => {
+  onFilter(e);
+  if ("light" in e.target.dataset) { ui.org = esc(e.target.value); draw(true); $("[data-light]").focus(); }
+  if (e.target.id === "file") importNotes(e.target.files[0]);
+});
+document.addEventListener("keydown", e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1, PageDown: 10, PageUp: -10 }[e.key];
+  if (!step || !e.target.matches(".sky")) return;
+  e.preventDefault();
+  ui.picked = PEOPLE[Math.max(0, Math.min(PEOPLE.length - 1, PEOPLE.indexOf(person[ui.picked]) + step))].id;
+  editing = null; draw(true); $(".sky").focus({ preventScroll: true });
+});
+document.addEventListener("pointermove", e => {
+  const bar = e.target.closest?.(".hit");
+  tip.hidden = !bar || e.pointerType === "touch";
+  if (tip.hidden) return;
+  const p = person[bar.dataset.pick];
+  tip.innerHTML = `<b>${p.id}, ${p.score === null ? UNJUDGED : f1(p.score) + "점"}</b>${p.org}, ${tierName(p.tier)}<br>${headline(p)}`;
+  tip.style.left = Math.min(innerWidth - tip.offsetWidth - 12, e.clientX + 14) + "px"; tip.style.top = e.clientY + 18 + "px";
+});
+
+function exportNotes() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ ref_date: D.ref_date, notes }, null, 2)], { type: "application/json" }));
+  a.download = `hr-notes_${D.ref_date}.json`; a.click(); URL.revokeObjectURL(a.href);
+}
+async function importNotes(file) {
+  if (!file) return;
+  try {
+    const o = JSON.parse(await file.text());
+    if (o.ref_date !== D.ref_date) message = `가져오지 않았습니다. 파일의 기준일(${o.ref_date ?? "없음"})이 이 대시보드와 다릅니다.`;
+    else { const got = acceptNotes(o.notes); Object.assign(notes, got); saveNotes(); message ||= `${Object.keys(got).length}명의 기록을 가져왔습니다.`; }
+  } catch { message = "가져오지 못했습니다. HR 기록 내보내기로 만든 파일인지 확인해 주세요."; }
+  draw(true); message = "";
+}
+draw();
 })();
 </script>
 </body>
