@@ -27,7 +27,7 @@ The repository has two tracks that grow together:
 ├── experiments/      # tests, answer keys and experiment code that is not shipped, one folder per plugin
 ├── plugins/          # installable plugins (Claude Code plugin format)
 ├── prompts/          # standalone system prompts, with English/Korean variants
-├── tools/            # shared tools used across projects (e.g. PII masking)
+├── tools/            # shared tools used across projects (e.g. skill A/B comparison)
 ├── AGENTS.md         # working rules for coding agents in this repository
 └── CLAUDE.md         # Claude Code entry point; imports AGENTS.md
 ```

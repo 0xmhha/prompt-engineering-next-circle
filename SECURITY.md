@@ -12,7 +12,7 @@ it. You should get a first response within 7 days.
 ## What counts as a security problem here
 
 - A plugin, skill or tool that sends data somewhere the user did not expect.
-- A masking tool that leaves personal data unmasked.
+- A skill output meant for sharing that still shows names or employee IDs.
 - Prompt-injection paths in a skill that let input data change the agent's
   instructions.
 - Committed credentials or personal data.
