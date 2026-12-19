@@ -24,10 +24,9 @@ The repository has two tracks that grow together:
 │   ├── learning/     # study notes on prompt engineering
 │   ├── references/   # summaries of official vendor guides, with source links
 │   └── specs/        # spec-driven development documents, one folder per project
-├── experiments/      # research and experiment code that is not shipped
+├── experiments/      # tests, answer keys and experiment code that is not shipped, one folder per plugin
 ├── plugins/          # installable plugins (Claude Code plugin format)
 ├── prompts/          # standalone system prompts, with English/Korean variants
-├── submissions/      # course submissions built from synthetic data, one folder per plugin version
 ├── tools/            # shared tools used across projects (e.g. PII masking)
 ├── AGENTS.md         # working rules for coding agents in this repository
 └── CLAUDE.md         # Claude Code entry point; imports AGENTS.md
@@ -39,13 +38,13 @@ Each directory has its own `README.md` that states what belongs there.
 
 | Project | Summary | Status |
 |---|---|---|
-| HR Insight | Finds employees and teams at high risk of leaving from HR data, and shows the result on a dashboard | Specification |
+| [hr-plugin](plugins/hr-plugin/) | Sorts employees by risk of leaving from a monthly HR workbook, and shows the result on a dashboard | In development |
 
 ## Using the plugins
 
-Plugins will be published through a Claude Code plugin marketplace defined in this
-repository. Installation instructions are added here when the first plugin is
-released.
+Each plugin folder holds its own marketplace manifest, so the folder itself can be
+added as a marketplace. See the plugin's README for the commands, for example
+[plugins/hr-plugin](plugins/hr-plugin/README.md) (Korean).
 
 ## Language policy
 

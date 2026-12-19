@@ -23,7 +23,7 @@ from unittest import mock
 from xml.sax.saxutils import escape
 
 sys.dont_write_bytecode = True  # leave no __pycache__ in the plugin folder
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plugins/hr-plugin/make_dashboard/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/hr-plugin/make_dashboard/scripts"))
 import make_dashboard as md  # noqa: E402
 
 Sheets = dict[str, list[list[str]]]

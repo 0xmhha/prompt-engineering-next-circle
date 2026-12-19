@@ -4,8 +4,8 @@ Specs: docs/specs/skill-ab/ (decisions D-01 to D-05, requirements, design, plan)
 
 Usage:
     python3 tools/skill-ab/skill_ab.py snapshot --plugin plugins/hr-plugin
-    python3 tools/skill-ab/skill_ab.py run --plugin plugins/hr-plugin --skill analyze-hr-attrition-risk \
-        --a 0.3.12_efc2ee85 [--b <snapshot id or dir>] --target monthly-run --runs 3 --dry-run
+    python3 tools/skill-ab/skill_ab.py run --plugin plugins/hr-plugin --skill hr-risk \
+        --a 0.1.0_cf8ae8e4 [--b <snapshot id or dir>] --target <case> --runs 3 --dry-run
     python3 tools/skill-ab/skill_ab.py reveal --experiment <experiment folder> --votes ~/Downloads/votes.csv
     python3 tools/skill-ab/skill_ab.py list --plugin hr-plugin
 """

@@ -29,7 +29,7 @@ and matching or not matching the answer key.
 ## Run
 
 ```
-python3 reference.py ../../assets/hr-plugin/hr_fixture_2026-04-30.xlsx
+python3 reference.py ../../../assets/hr-plugin/hr_fixture_2026-04-30.xlsx
 python3 -m unittest test_reference test_compare test_run test_check_input
 ```
 

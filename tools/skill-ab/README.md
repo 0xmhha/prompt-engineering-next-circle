@@ -9,7 +9,7 @@ handbook, adapted as recorded in [`docs/specs/skill-ab/`](../../docs/specs/skill
 From the repository root:
 
 ```bash
-# 1. Freeze the plugin before the edit. Prints an id such as 0.3.13_6f932f86.
+# 1. Freeze the plugin before the edit. Prints an id such as 0.1.0_cf8ae8e4.
 python3 tools/skill-ab/skill_ab.py snapshot --plugin plugins/hr-plugin
 
 # 2. Edit the skill. Add or fix the eval case that shows the problem, under
@@ -17,7 +17,7 @@ python3 tools/skill-ab/skill_ab.py snapshot --plugin plugins/hr-plugin
 
 # 3. See what would run and how many eval runs it costs, then run it.
 python3 tools/skill-ab/skill_ab.py run --plugin plugins/hr-plugin \
-    --skill analyze-hr-attrition-risk --a 0.3.13_6f932f86 \
+    --skill hr-risk --a 0.1.0_cf8ae8e4 \
     --target <case the edit fixes> --runs 3 --dry-run
 python3 tools/skill-ab/skill_ab.py run ...same arguments without --dry-run...
 

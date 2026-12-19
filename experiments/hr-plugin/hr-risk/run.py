@@ -40,7 +40,7 @@ from pathlib import Path
 import compare
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[1]
+REPO_ROOT = HERE.parents[2]
 PLUGIN_DIR = REPO_ROOT / "plugins" / "hr-plugin"
 DEFAULT_SETS_DIR = REPO_ROOT.parent / ".workspace" / "hr-plugin" / "hr-risk" / "consistency"
 # The documented way to start the skill. A request in plain words makes the model

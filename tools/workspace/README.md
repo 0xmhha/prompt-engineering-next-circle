@@ -12,7 +12,7 @@ tools/workspace/workspace.sh <plugin> <skill> [subfolder]
 - Finds the repository root with git, starting from the script's own folder. The
   path is the same from any current folder and on any machine.
 - Builds `<parent of the repository root>/.workspace/<plugin>/<skill>[/<subfolder>]`,
-  outside the repository (hr-plugin `DECISIONS.md`, "Output locations"), creates it, and prints its
+  outside the repository (`AGENTS.md`, "Where things go"), creates it, and prints its
   absolute path on stdout.
 - Exits 2, creating nothing, when an argument is empty or holds `/` (plugin, skill),
   `..`, or a leading `/` (subfolder); when the script is not in a git repository; or
@@ -24,7 +24,7 @@ It does not decide who calls it or when, and it never deletes anything.
 ## Install and run
 
 Nothing to install: bash and git. Use the printed path directly, for example
-`--out "$(tools/workspace/workspace.sh hr-plugin analyze-hr-attrition-risk)"`.
+`--out "$(tools/workspace/workspace.sh hr-plugin hr-risk)"`.
 
 ## Network
 

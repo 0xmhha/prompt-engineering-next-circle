@@ -18,7 +18,7 @@ from xml.sax.saxutils import escape
 
 import compare
 
-SKILL_REFERENCES = compare.HERE.parents[1] / "plugins" / "hr-plugin" / "hr-risk" / "references"
+SKILL_REFERENCES = compare.REPO_ROOT / "plugins" / "hr-plugin" / "hr-risk" / "references"
 SCRIPT = SKILL_REFERENCES / "check_input.py"
 PEOPLE = ("9000001", "9000002", "9000003", "9000004")
 NAMES = ("가나다", "라마바", "사아자", "차카타")

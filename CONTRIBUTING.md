@@ -18,8 +18,8 @@ to a note, a new prompt, or a fix to a plugin.
 commit messages.
 
 ```
-docs/hr-insight-spec
-feat/hr-insight-risk-skill
+docs/hr-plugin-spec
+feat/hr-risk-input-check
 fix/dashboard-filter-reset
 ```
 
