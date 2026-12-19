@@ -49,6 +49,9 @@ the way the plugin README tells users to. A request in plain words made the
 model try to print the first rows of every sheet, names included, before it
 loaded the skill (10 of 10 isolated runs), and changing the skill's description
 did not help. The direct call showed no name or employee ID in 3 of 3 runs.
+On 2026-12-19, after the sentence telling the skill to wait for a file path was
+removed from its description, 4 of 4 plain requests that gave a path loaded the
+skill before opening the workbook (claude-opus-5-5 only).
 Record IDs such as `review_id` contain the employee ID; one earlier run printed
 their range after it had loaded the skill, so the check covers the whole run.
 This sends the synthetic fixture to the model API and costs money: about $0.73
