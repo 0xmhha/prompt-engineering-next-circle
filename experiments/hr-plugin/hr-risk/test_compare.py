@@ -1,8 +1,9 @@
 """Tests for compare.py.
 
-The end-to-end tests build a perfect run from reference.json, check that it
-passes everything, then break one thing at a time and check that the break is
-caught. They are skipped when the reference has not been generated.
+The end-to-end tests build their own reference.json from the fixture with the
+current reference.py, build a perfect run from it, check that it passes
+everything, then break one thing at a time and check that the break is caught.
+They are skipped when the fixture is missing.
 """
 
 from __future__ import annotations
@@ -17,9 +18,9 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import compare as cmp
+import reference
 
-REFERENCE_JSON = cmp.DEFAULT_REFERENCE / "reference.json"
-HAS_REFERENCE = REFERENCE_JSON.exists() and cmp.DEFAULT_FIXTURE.exists()
+HAS_FIXTURE = cmp.DEFAULT_FIXTURE.exists()
 
 GOOD_SUMMARY = """[퇴직 위험 분석 결과] 기준일 2026-04-30, 대상 186명
 원본: /x/hr_fixture_2026-04-30.xlsx
@@ -248,17 +249,56 @@ class PureFunctionTest(unittest.TestCase):
             self.assertEqual(cmp.tool_output_leaks(path, {"9999999"}, {"가나다"}), {"ids": 1, "names": 1})
 
 
-@unittest.skipUnless(HAS_REFERENCE, "reference.json or fixture missing")
-class EndToEndTest(unittest.TestCase):
+class StaleReferenceTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.ref = json.loads(REFERENCE_JSON.read_text(encoding="utf-8"))
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp)
+
+    def write(self, ref: Mapping[str, object]) -> None:
+        (self.tmp / cmp.REFERENCE_FILE).write_text(json.dumps(ref, ensure_ascii=False), encoding="utf-8")
+
+    def test_current_stamp_loads(self) -> None:
+        self.write({reference.GENERATOR_KEY: reference.generator_digest(), "기준일": "2026-04-30"})
+        self.assertEqual(cmp.load_reference(self.tmp)["기준일"], "2026-04-30")
+
+    def test_missing_or_other_stamp_is_refused(self) -> None:
+        for ref in ({"기준일": "2026-04-30"}, {reference.GENERATOR_KEY: "0" * 64}):
+            with self.subTest(ref=ref):
+                self.write(ref)
+                with self.assertRaisesRegex(cmp.StaleReferenceError, "rebuild it"):
+                    cmp.load_reference(self.tmp)
+
+    def test_main_reports_a_stale_reference(self) -> None:
+        self.write({"기준일": "2026-04-30"})
+        with self.assertRaisesRegex(SystemExit, "rebuild it"):
+            cmp.main(["run", str(self.tmp), "--reference", str(self.tmp)])
+
+
+@unittest.skipUnless(HAS_FIXTURE, "fixture missing")
+class EndToEndTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        # Build the reference from the current reference.py so the tests never read a stale one.
+        cls.ref_tmp = Path(tempfile.mkdtemp())
+        cls.ref_dir = cls.ref_tmp / "reference"
+        result, mapping = reference.compute(reference.load_workbook(cmp.DEFAULT_FIXTURE))
+        reference.write_outputs(result, mapping, cls.ref_dir)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        shutil.rmtree(cls.ref_tmp)
+
+    def setUp(self) -> None:
+        self.ref = cmp.load_reference(self.ref_dir)
         self.tmp = Path(tempfile.mkdtemp())
         self.run_dir = self.tmp / "run-1"
         (self.run_dir / cmp.RESULT_DIR).mkdir(parents=True)
         (self.run_dir / cmp.PRIVATE_DIR).mkdir(parents=True)
         self.sheets = perfect_sheets(self.ref)
         self.summary = perfect_summary(self.ref)
-        shutil.copy(cmp.DEFAULT_REFERENCE / cmp.REFERENCE_MAPPING, self.run_dir / cmp.PRIVATE_DIR / "대응표_202604.csv")
+        shutil.copy(self.ref_dir / cmp.REFERENCE_MAPPING, self.run_dir / cmp.PRIVATE_DIR / "대응표_202604.csv")
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp)
@@ -266,7 +306,7 @@ class EndToEndTest(unittest.TestCase):
     def check(self) -> dict:
         write_xlsx(self.run_dir / cmp.RESULT_DIR / "퇴직위험_결과_202604.xlsx", self.sheets)
         (self.run_dir / cmp.SUMMARY_FILE).write_text(self.summary, encoding="utf-8")
-        return cmp.check_run(self.run_dir, cmp.DEFAULT_REFERENCE, cmp.DEFAULT_FIXTURE)
+        return cmp.check_run(self.run_dir, self.ref_dir, cmp.DEFAULT_FIXTURE)
 
     def test_perfect_run_passes_everything(self) -> None:
         report = self.check()
@@ -298,7 +338,7 @@ class EndToEndTest(unittest.TestCase):
         second = self.tmp / "run-2"
         shutil.copytree(self.run_dir, second)
         (second / cmp.CHECK_FILE).unlink()
-        report = cmp.check_set(self.tmp, cmp.DEFAULT_REFERENCE, cmp.DEFAULT_FIXTURE)
+        report = cmp.check_set(self.tmp, self.ref_dir, cmp.DEFAULT_FIXTURE)
         self.assertTrue(all(entry["pass"] for entry in report["kinds"].values()))
         self.assertTrue((self.tmp / "set_report.md").exists())
 

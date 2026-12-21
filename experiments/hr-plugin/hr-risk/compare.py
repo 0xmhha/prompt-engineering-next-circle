@@ -26,6 +26,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from reference import GENERATOR_KEY, generator_digest
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
 XLSX_READER_DIR = REPO_ROOT / "plugins" / "hr-plugin" / "make_dashboard" / "scripts"
@@ -41,6 +43,7 @@ CHECK_FILE = "check.json"
 TRANSCRIPT_FILE = "transcript.jsonl"
 COMMAND_FILE = "command.json"
 REFERENCE_MAPPING = Path("private/대응표.csv")
+REFERENCE_FILE = "reference.json"
 
 AXES: tuple[str, ...] = ("평가 하락", "자기평가 괴리", "교육 부족", "승진 정체", "결근")
 UNITS: Mapping[str, str] = {"평가 하락": "단계", "자기평가 괴리": "점", "교육 부족": "시간", "승진 정체": "년", "결근": "일"}
@@ -692,9 +695,26 @@ def find_files(run_dir: Path) -> RunFiles:
     return RunFiles(single(run_dir / RESULT_DIR, RESULT_GLOB), single(run_dir / PRIVATE_DIR, MAPPING_GLOB), summary if summary.exists() else None)
 
 
+class StaleReferenceError(RuntimeError):
+    """reference.json is missing its stamp or was written by another reference.py."""
+
+
+def load_reference(reference_dir: Path) -> dict[str, object]:
+    """Read reference.json, refusing one written by a different reference.py.
+
+    Raises:
+        StaleReferenceError: the stamp is missing or does not match this reference.py.
+    """
+    path = reference_dir / REFERENCE_FILE
+    ref: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
+    if ref.get(GENERATOR_KEY) != generator_digest():
+        raise StaleReferenceError(f"{path} was not written by the current reference.py; rebuild it: python3 reference.py <fixture> --out {reference_dir}")
+    return ref
+
+
 def check_run(run_dir: Path, reference_dir: Path, fixture: Path) -> dict[str, object]:
     """Check one run against the reference and return the report (also written to check.json)."""
-    ref = json.loads((reference_dir / "reference.json").read_text(encoding="utf-8"))
+    ref = load_reference(reference_dir)
     files = find_files(run_dir)
     workbook: Workbook = load_workbook(files.result) if files.result else {}
     text = files.summary.read_text(encoding="utf-8") if files.summary else ""
@@ -758,7 +778,7 @@ def check_set(set_dir: Path, reference_dir: Path, fixture: Path) -> dict[str, ob
     if not run_dirs:
         raise SystemExit(f"no run directories under {set_dir}")
     reports = [check_run(d, reference_dir, fixture) for d in run_dirs]
-    expected = expected_values(json.loads((reference_dir / "reference.json").read_text(encoding="utf-8")))
+    expected = expected_values(load_reference(reference_dir))
     kinds: dict[str, dict[str, object]] = {}
     for kind, items in expected.items():
         cells: Counter[str] = Counter()
@@ -856,11 +876,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE)
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     args = parser.parse_args(argv)
-    if args.command == "run":
-        print_run(check_run(args.path, args.reference, args.fixture))
-    else:
-        report = check_set(args.path, args.reference, args.fixture)
-        sys.stdout.write(render_markdown(report))
+    try:
+        if args.command == "run":
+            print_run(check_run(args.path, args.reference, args.fixture))
+        else:
+            report = check_set(args.path, args.reference, args.fixture)
+            sys.stdout.write(render_markdown(report))
+    except StaleReferenceError as err:
+        raise SystemExit(str(err)) from err
     return 0
 
 

@@ -4,6 +4,9 @@
 ## 00_masked_input.xlsx  (팀장이 가명 처리 스크립트로 만든다)
 원본에서 규격이 읽는 시트와 열만 옮기고 사번을 순번ID로 바꾼 가명 파일이다. 서브에이전트가 읽는 입력은 이 파일뿐이다. 순번ID와 사번의 대응표는 run 폴더가 아니라 `out/hr-plugin/hr-risk-private/<run 이름>/`에 있다.
 
+## 00_source_name.txt  (팀장이 쓴다)
+원본 파일 이름(경로 없이) 한 줄이다. hr-analyst 는 이 파일에서 이름을 읽어 `분석메모`와 요약에 적는다. 명령이나 작업 코드에 이름을 글자로 쓰지 않는다.
+
 ## 01_analyst.json  (hr-analyst 가 쓴다)
 ```json
 {"as_of": "YYYY-MM-DD", "total": 0, "high": 0, "mid": 0, "low": 0, "unclassified": 0,
