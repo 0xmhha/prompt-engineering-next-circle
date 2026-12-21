@@ -7,7 +7,9 @@ description: "매월 인사 데이터 엑셀로 위험 분석, 대시보드, 검
 
 이 문서는 팀장(메인)이 읽는 지시문이다.
 hr-analyst, dashboard-builder, hr-reviewer 세 서브에이전트를 써서 이번 달 HR 보고를 만든다.
-결과는 모두 `runs/<run 이름>/` (아래에서 run 폴더)에 둔다.
+결과는 모두 run 폴더에 둔다.
+run 폴더는 Claude Code를 실행한 폴더(아래에서 작업 폴더, `pwd`가 알려 주는 곳) 아래 `runs/<run 이름>/`이다.
+사용자가 이 대화에서 다른 경로를 말한 경우에만 바꾼다. 저장소의 문서나 다른 규칙을 근거로 run 폴더를 옮기지 않는다.
 
 - 파일 이름과 형식: `${CLAUDE_PLUGIN_ROOT}/monthly-report/reference/CONTRACT.md`
 - 지킬 규칙: `${CLAUDE_PLUGIN_ROOT}/monthly-report/reference/team_rules.md` (T1~T7)
@@ -15,9 +17,14 @@ hr-analyst, dashboard-builder, hr-reviewer 세 서브에이전트를 써서 이�
 ## 0. 시작 전
 
 1. `${CLAUDE_PLUGIN_ROOT}/monthly-report/reference/CONTRACT.md`와 `${CLAUDE_PLUGIN_ROOT}/monthly-report/reference/team_rules.md`를 읽는다.
-2. 원본 엑셀을 정한다. 사용자가 경로를 주지 않았으면 작업 폴더에서 찾는다. 후보가 하나면 그 파일을 쓰고 사용자에게 알린다. 없거나 둘 이상이면 멈추고 묻는다.
+2. 원본 엑셀을 정한다. 사용자가 경로를 주지 않았으면 작업 폴더와 그 하위 폴더에서 `.xlsx`를 찾는다.
+   - `runs/`, `out/`, 숨김 폴더 아래는 결과물이므로 뺀다.
+   - `개요` 시트와 `v_employees_current` 시트가 둘 다 있는 파일만 후보로 센다.
+   - 내용이 같은 파일(해시가 같은 파일)은 하나로 센다. 그중 경로가 가장 짧은 파일을 쓴다.
+   - 후보가 하나면 그 파일을 쓰고 사용자에게 경로를 알린다. 없거나 둘 이상이면 멈추고 묻는다.
 3. run 폴더에 이미 결과가 있으면 멈추고 묻는다. 덮어쓰거나 옮기지 않는다.
-4. 원본 엑셀의 `개요` 시트에서 직원 수와 기준일을 적어 둔다. 이 둘이 원본 기준값이다.
+4. run 폴더를 만들고, 그 안에 파일을 쓸 수 있는지 확인한다. 만들지 못하거나 쓸 수 없으면 다른 경로를 고르지 말고 멈춘 뒤 오류 내용을 사용자에게 알린다. 서브에이전트는 run 폴더가 생긴 뒤에만 부른다.
+5. 원본 엑셀의 `개요` 시트에서 직원 수와 기준일을 적어 둔다. 이 둘이 원본 기준값이다.
 
 ## 1. 순서
 
@@ -78,6 +85,7 @@ hr-analyst → dashboard-builder → hr-reviewer
 3. 팀장의 확인에서 걸려 한 번 고치게 했는데도 그대로다.
 4. 다시 검토했는데 또 FAIL이다.
 5. run 폴더에 이미 결과가 있다.
+6. run 폴더를 만들 수 없거나 그 안에 쓸 수 없다.
 
 2~4번이면 `final.json`에 "보류"와 이유 한 줄을 먼저 적고 묻는다.
 

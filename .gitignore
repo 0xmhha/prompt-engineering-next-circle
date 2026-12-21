@@ -34,6 +34,8 @@ data/
 
 # Generated reports and dashboards
 out/
+# monthly-report run folders, created under the folder Claude Code runs in
+runs/
 
 # Skill evaluation runs (skill-creator). Kept outside plugins/ so installs never copy them.
 .workspace/
