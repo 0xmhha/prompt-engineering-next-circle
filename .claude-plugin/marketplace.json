@@ -1,0 +1,13 @@
+{
+  "name": "0xmhha-hrteam",
+  "owner": {
+    "name": "0xmhha"
+  },
+  "description": "HR 퇴직 위험 분석, 대시보드, 월간 보고 플러그인",
+  "plugins": [
+    {
+      "name": "hr-plugin",
+      "source": "./plugins/hr-plugin"
+    }
+  ]
+}

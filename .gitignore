@@ -46,6 +46,7 @@ reports/
 .claude/
 .codex/
 .gemini/settings.local.json
+.impeccable/
 
 # ---------------------------------------------------------------------------
 # Python

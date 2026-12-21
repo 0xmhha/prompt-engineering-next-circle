@@ -23,9 +23,17 @@ HR 퇴직 위험 분석과 대시보드를 위한 Claude Code 플러그인입니
 
 ## 설치
 
-이 폴더를 마켓플레이스(`hr-team`)로 등록한 뒤 설치합니다.
+저장소 루트가 마켓플레이스(`0xmhha-hrteam`)입니다. 아래 명령 하나로 마켓플레이스 등록과 설치가 함께 됩니다.
 
 ```
-/plugin marketplace add <이 폴더 경로 또는 GitHub 저장소>
-/plugin install hr-plugin@hr-team
+/plugin install hr-plugin --marketplace 0xmhha/prompt-engineering-next-circle
 ```
+
+마켓플레이스를 먼저 등록하고 `/plugin`에서 골라 설치해도 됩니다.
+
+```
+/plugin marketplace add 0xmhha/prompt-engineering-next-circle
+/plugin install hr-plugin@0xmhha-hrteam
+```
+
+로컬 클론으로 시험할 때는 `0xmhha/...` 대신 저장소 루트 폴더 경로를 넣습니다.
