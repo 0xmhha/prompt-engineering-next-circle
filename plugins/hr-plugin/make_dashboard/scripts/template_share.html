@@ -61,7 +61,7 @@ b{font-weight:var(--w-bold)}.cap,small{font-size:var(--t-cap);line-height:1.5;co
   const title = strongest.length ? `회사 전체에서는 ${strongest.join(", ")} 신호가 가장 큽니다` : unknown ? "판단할 기록이 부족합니다" : "회사 전체에서 나타난 신호가 없습니다";
   const lead = [
     strongest.length && `${strongest.join(", ")}의 회사 평균은 ${top.toFixed(1)}점입니다. 신호마다 0~100점이고 높을수록 위험합니다.`,
-    "위험 점수는 퇴사 확률(%)이 아니라 HR이 먼저 확인할 순서입니다.",
+    "위험 점수는 퇴사 확률(%)이 아니라 위험 신호가 겹친 정도입니다.",
     "누구인지 추측하거나 불이익을 주는 근거로 쓰지 마세요.",
   ].filter(Boolean);
   const tiers = [["상", "hi"], ["중", "mi"], ["하", "lo"], [UNJUDGED, ""]].filter(([t]) => D.tier_counts[t])
