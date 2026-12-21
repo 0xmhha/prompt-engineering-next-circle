@@ -1,0 +1,6 @@
+runs/*
+!runs/.gitkeep
+runs_demo/
+
+# Review cases need their share pages (hidden by the plugin rule for dashboard_share.html)
+!fixtures/review_cases/*/dashboard_share.html

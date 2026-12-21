@@ -1,0 +1,12 @@
+{
+ "as_of": "2026-04-30",
+ "total": 186,
+ "high": 19,
+ "mid": 60,
+ "low": 100,
+ "unclassified": 7,
+ "files": {
+  "internal": "dashboard.html",
+  "share": "dashboard_share.html"
+ }
+}
