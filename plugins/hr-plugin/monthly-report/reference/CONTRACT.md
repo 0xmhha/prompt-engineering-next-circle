@@ -4,8 +4,13 @@
 ## 01_analyst.json  (hr-analyst 가 쓴다)
 ```json
 {"as_of": "YYYY-MM-DD", "total": 0, "high": 0, "mid": 0, "low": 0, "unclassified": 0,
- "result_file": "결과 엑셀 경로", "summary_file": "요약 3줄 파일 경로", "label_sheet_used": false}
+ "result_file": "결과 엑셀 경로", "summary_file": "요약 파일 경로", "label_sheet_used": false}
 ```
+- `result_file`, `summary_file`은 run 폴더 안 파일의 절대 경로다.
+- 숫자 다섯 개는 저장한 결과 엑셀 `직원별_위험` 시트의 `등급` 열을 다시 세어 적는다.
+
+## 01_summary.md  (hr-analyst 가 쓴다)
+요약 파일의 이름은 `01_summary.md`로 고정한다. 내용은 hr-risk 매뉴얼 "대화창 요약"의 틀을 그대로 따른다. 틀의 첫 줄에 기준일과 대상 인원이 있으므로 검토에서 이 파일의 기준일을 확인한다.
 
 ## 02_dashboard.json  (dashboard-builder 가 쓴다)
 ```json
