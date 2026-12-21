@@ -54,9 +54,9 @@ Pass it as the skill's output location; a plugin's own default (such as `out/<sk
 stays as it is for end users.
 
 Exception: when a user runs `hr-plugin`'s `monthly-report`, its run folder is
-`runs/<run name>/` under the folder Claude Code was started in, as the skill says.
-Do not move it to `../.workspace/`; the sandbox may not allow writes there, and
-`runs/` is gitignored.
+`out/hr-plugin/monthly-report/<run name>/` under the folder Claude Code was started
+in, as the skill says. Do not move it to `../.workspace/`; the sandbox may not allow
+writes there, and `out/` is gitignored.
 
 Before editing a skill, snapshot its plugin with `tools/skill-ab` (see its README).
 Before adopting the change, run the tests in `experiments/<plugin>/<skill>/`. When

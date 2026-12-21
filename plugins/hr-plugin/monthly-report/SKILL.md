@@ -8,7 +8,8 @@ description: "매월 인사 데이터 엑셀로 위험 분석, 대시보드, 검
 이 문서는 팀장(메인)이 읽는 지시문이다.
 hr-analyst, dashboard-builder, hr-reviewer 세 서브에이전트를 써서 이번 달 HR 보고를 만든다.
 결과는 모두 run 폴더에 둔다.
-run 폴더는 Claude Code를 실행한 폴더(아래에서 작업 폴더, `pwd`가 알려 주는 곳) 아래 `runs/<run 이름>/`이다.
+run 폴더는 Claude Code를 실행한 폴더(아래에서 작업 폴더, `pwd`가 알려 주는 곳) 아래 `out/hr-plugin/monthly-report/<run 이름>/`이다.
+hr-risk와 make_dashboard도 `out/hr-plugin/` 아래에 저장하므로 플러그인의 결과가 한 곳에 모인다. 대응표는 hr-risk 규칙대로 `out/hr-plugin/hr-risk-private/`에 따로 둔다.
 사용자가 이 대화에서 다른 경로를 말한 경우에만 바꾼다. 저장소의 문서나 다른 규칙을 근거로 run 폴더를 옮기지 않는다.
 
 - 파일 이름과 형식: `${CLAUDE_PLUGIN_ROOT}/monthly-report/reference/CONTRACT.md`
