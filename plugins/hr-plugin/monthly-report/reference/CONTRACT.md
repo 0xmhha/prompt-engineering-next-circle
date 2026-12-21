@@ -1,6 +1,9 @@
 # 파일 계약 (단계 사이에 주고받는 파일)
 모든 파일은 Claude Code를 실행한 폴더 아래 `out/hr-plugin/monthly-report/<run 이름>/` 안에 둔다. 채점기는 이 파일만 읽는다.
 
+## 00_masked_input.xlsx  (팀장이 가명 처리 스크립트로 만든다)
+원본에서 규격이 읽는 시트와 열만 옮기고 사번을 순번ID로 바꾼 가명 파일이다. 서브에이전트가 읽는 입력은 이 파일뿐이다. 순번ID와 사번의 대응표는 run 폴더가 아니라 `out/hr-plugin/hr-risk-private/<run 이름>/`에 있다.
+
 ## 01_analyst.json  (hr-analyst 가 쓴다)
 ```json
 {"as_of": "YYYY-MM-DD", "total": 0, "high": 0, "mid": 0, "low": 0, "unclassified": 0,

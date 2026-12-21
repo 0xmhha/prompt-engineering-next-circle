@@ -60,22 +60,25 @@ def column_index(ref: str) -> int:
     return index
 
 
+def book_parts(book: zipfile.ZipFile) -> tuple[list[str], list[tuple[str, str]]]:
+    """Return the shared strings, and each sheet's name with its part path, in workbook order."""
+    shared: list[str] = []
+    if "xl/sharedStrings.xml" in book.namelist():
+        shared = ["".join(t.text or "" for t in si.iter(MAIN + "t")) for si in ET.fromstring(book.read("xl/sharedStrings.xml"))]
+    targets = {r.get("Id"): r.get("Target", "").lstrip("/") for r in ET.fromstring(book.read("xl/_rels/workbook.xml.rels"))}
+    parts: list[tuple[str, str]] = []
+    for sheet in ET.fromstring(book.read("xl/workbook.xml")).iter(MAIN + "sheet"):
+        target = targets.get(sheet.get(REL_ID), "")
+        parts.append((sheet.get("name", ""), target if target.startswith("xl/") else f"xl/{target}"))
+    return shared, parts
+
+
 def read_workbook(path: Path, wanted: set[str]) -> tuple[list[str], dict[str, tuple[list[str], list[dict]]]]:
     """Return every sheet name, and headers with records for the wanted sheets only."""
     with zipfile.ZipFile(path) as book:
-        shared: list[str] = []
-        if "xl/sharedStrings.xml" in book.namelist():
-            shared = ["".join(t.text or "" for t in si.iter(MAIN + "t")) for si in ET.fromstring(book.read("xl/sharedStrings.xml"))]
-        targets = {r.get("Id"): r.get("Target", "").lstrip("/") for r in ET.fromstring(book.read("xl/_rels/workbook.xml.rels"))}
-        names: list[str] = []
-        sheets: dict[str, tuple[list[str], list[dict]]] = {}
-        for sheet in ET.fromstring(book.read("xl/workbook.xml")).iter(MAIN + "sheet"):
-            name = sheet.get("name", "")
-            names.append(name)
-            if name in wanted:
-                target = targets[sheet.get(REL_ID)]
-                sheets[name] = read_sheet(ET.fromstring(book.read(target if target.startswith("xl/") else f"xl/{target}")), shared)
-    return names, sheets
+        shared, parts = book_parts(book)
+        sheets = {name: read_sheet(ET.fromstring(book.read(part)), shared) for name, part in parts if name in wanted}
+    return [name for name, _ in parts], sheets
 
 
 def read_sheet(root: ET.Element, shared: list[str]) -> tuple[list[str], list[dict]]:

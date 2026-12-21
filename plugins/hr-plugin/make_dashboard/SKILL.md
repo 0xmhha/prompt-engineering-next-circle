@@ -11,7 +11,7 @@ hr-risk 결과 엑셀을 HR 담당자가 브라우저에서 바로 볼 수 있�
 
 - 점수와 등급을 다시 계산하거나 고치지 않는다. 점수를 매기는 일은 hr-risk가 맡고, 대시보드가 점수를 바꾸면 같은 달 결과가 두 개가 되기 때문이다. 결과 엑셀도 직접 고치지 않는다.
 - HR 밖에는 `dashboard_share.html`만 보낸다. `dashboard.html`과 결과 엑셀에는 직원별 점수와 휴직 여부가 있어 HR 안에서만 본다.
-- `대응표_YYYYMM.csv`는 열지 않는다. hr-risk가 `out/hr-plugin/hr-risk-private/<run 이름>/`(run 이름이 없으면 `out/hr-plugin/hr-risk-private/`)에 따로 저장하며, 사번이 들어 있고 대시보드에 필요하지 않다. 화면에는 누구인지 찾을 때 대응표를 보라는 안내만 나온다.
+- `대응표_YYYYMM.csv`는 열지 않는다. 가명 처리 스크립트가 `out/hr-plugin/hr-risk-private/<run 이름>/`(run 이름이 없으면 `out/hr-plugin/hr-risk-private/`)에 따로 저장하며, 사번이 들어 있고 대시보드에 필요하지 않다. 화면에는 누구인지 찾을 때 대응표를 보라는 안내만 나온다.
 - `판단 불가`는 0이나 빈칸으로 바꾸지 않고 그대로 전한다. 빈칸만 있으면 HR이 "문제가 없다"로 잘못 읽을 수 있다.
 - 휴직 사유는 묻거나 적지 않는다.
 
