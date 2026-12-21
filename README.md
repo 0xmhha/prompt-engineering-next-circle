@@ -20,6 +20,7 @@ The repository has two tracks that grow together:
 
 ```
 .
+├── .claude-plugin/   # marketplace manifest (0xmhha-hrteam) listing the plugins below
 ├── docs/
 │   ├── learning/     # study notes on prompt engineering
 │   └── references/   # summaries of official vendor guides, with source links
@@ -41,8 +42,24 @@ Each directory has its own `README.md` that states what belongs there.
 
 ## Using the plugins
 
-Each plugin folder holds its own marketplace manifest, so the folder itself can be
-added as a marketplace. See the plugin's README for the commands, for example
+The repository is a Claude Code marketplace named `0xmhha-hrteam`. Its manifest,
+[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json), lists the
+plugins under `plugins/`. Install a plugin in one step; this also adds the
+marketplace:
+
+```
+/plugin install hr-plugin --marketplace 0xmhha/prompt-engineering-next-circle
+```
+
+Or add the marketplace first, then pick plugins from `/plugin`:
+
+```
+/plugin marketplace add 0xmhha/prompt-engineering-next-circle
+/plugin install hr-plugin@0xmhha-hrteam
+```
+
+To try a local checkout, pass the repository folder instead of `0xmhha/...`.
+See each plugin's README for its usage, for example
 [plugins/hr-plugin](plugins/hr-plugin/README.md) (Korean).
 
 ## Language policy
