@@ -34,7 +34,7 @@ data/
 
 # Generated reports and dashboards
 out/
-# monthly-report run folders, created under the folder Claude Code runs in
+# monthly-report run folders from hr-plugin 0.2.1 (0.2.2 and later write under out/)
 runs/
 
 # Skill evaluation runs (skill-creator). Kept outside plugins/ so installs never copy them.
