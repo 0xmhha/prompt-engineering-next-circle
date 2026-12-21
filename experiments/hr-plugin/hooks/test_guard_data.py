@@ -43,6 +43,12 @@ class OtherWork(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn(".xlsx", decide(command) or "")
 
+    def test_commit_message_that_mentions_a_workbook_passes(self) -> None:
+        for command in ('git commit -q -m "fix: deny .xlsx paths" -m "a .xlsx name"', "git commit --message='skip .xlsx'"):
+            with self.subTest(command=command):
+                self.assertIsNone(decide(command))
+        self.assertIsNotNone(decide('git commit -m "msg" out/a.xlsx'))
+
     def test_git_in_another_part_of_the_command_is_not_a_commit(self) -> None:
         for command in ("grep -n git notes.md; ls a.xlsx", "git status; python3 read.py a.xlsx", "git log --stat -- '*.xlsx'"):
             with self.subTest(command=command):
@@ -62,38 +68,63 @@ class OtherWork(unittest.TestCase):
 
 
 class PluginAgents(unittest.TestCase):
+    """Paths are judged by the files they point to, so each test builds a small workspace."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.work = Path(self.tmp.name).resolve()
+        self.run_dir = self.work / "out" / "hr-plugin" / "monthly-report" / "r"
+        for path in (self.work / "assets" / "hr-plugin" / "src.xlsx", self.work / "b c" / "src.xlsx", self.run_dir / "00_masked_input.xlsx"):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"x")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def check(self, command: str) -> str | None:
+        return decide(command, AGENT, cwd=self.work)
+
     def test_private_folder_is_denied(self) -> None:
         for compact in (True, False):
             with self.subTest(compact=compact):
                 self.assertIn("hr-risk-private", decide("cat out/hr-plugin/hr-risk-private/r/대응표.csv", AGENT, compact=compact) or "")
 
-    def test_workbook_outside_out_is_denied(self) -> None:
-        for command in ("python3 x.py assets/hr-plugin/src.xlsx", "python3 x.py '/Users/a/b c/src.xlsx'", "cp ~/src.xlsx out/hr-plugin/r/"):
+    def test_existing_workbook_outside_out_is_denied(self) -> None:
+        for command in (
+            "python3 x.py assets/hr-plugin/src.xlsx",
+            f"python3 x.py {self.work}/assets/hr-plugin/src.xlsx",
+            f"python3 x.py '{self.work}/b c/src.xlsx'",
+            "python3 x.py assets/*/*.xlsx",
+            "cp assets/hr-plugin/src.xlsx out/hr-plugin/r/",
+        ):
             with self.subTest(command=command):
-                self.assertIsNotNone(decide(command, AGENT))
+                self.assertIsNotNone(self.check(command))
 
     def test_workbooks_under_out_pass(self) -> None:
-        command = "python3 x.py /w/out/hr-plugin/monthly-report/r/00_masked_input.xlsx /w/out/hr-plugin/monthly-report/r/결과.xlsx"
-        self.assertIsNone(decide(command, AGENT))
+        self.assertIsNone(self.check(f"python3 x.py {self.run_dir}/00_masked_input.xlsx {self.run_dir}/결과.xlsx"))
+
+    def test_a_name_that_is_not_a_file_passes(self) -> None:
+        # The source file name is quoted in the result's notes; it is not a path to open.
+        command = f"python3 calc.py {self.run_dir}/00_masked_input.xlsx --source-name hr_fixture_2026-04-30.xlsx"
+        self.assertIsNone(self.check(command))
+        self.assertIsNone(self.check("python3 - <<'EOF'\nmemo = '원본 hr_fixture_2026-04-30.xlsx'\nEOF"))
 
     def test_script_that_names_the_source_is_denied(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            (folder / "peek.py").write_text("SRC = '/data/hr_fixture.xlsx'\n", encoding="utf-8")
-            (folder / "fine.py").write_text("SRC = '/w/out/hr-plugin/r/00_masked_input.xlsx'\n", encoding="utf-8")
-            self.assertIsNotNone(decide("python3 peek.py", AGENT, cwd=folder))
-            self.assertIsNotNone(decide(f"python3 {folder / 'peek.py'}", AGENT))
-            self.assertIsNone(decide("python3 fine.py", AGENT, cwd=folder))
+        (self.work / "peek.py").write_text(f"SRC = '{self.work}/assets/hr-plugin/src.xlsx'\n", encoding="utf-8")
+        (self.work / "fine.py").write_text(f"SRC = '{self.run_dir}/00_masked_input.xlsx'\nNAME = 'src.xlsx'\n", encoding="utf-8")
+        self.assertIsNotNone(self.check("python3 peek.py"))
+        self.assertIsNotNone(decide(f"python3 {self.work / 'peek.py'}", AGENT))
+        self.assertIsNone(self.check("python3 fine.py"))
 
     def test_plugin_scripts_are_not_read(self) -> None:
         # The plugin's own scripts mention source workbooks in their help text.
         script = PLUGIN / "hr-risk" / "references" / "mask_input.py"
-        self.assertIsNone(decide(f"python3 -IB {script} --help", AGENT))
+        self.assertIsNone(self.check(f"python3 -IB {script} --help"))
 
     def test_other_agents_and_the_main_session_are_not_checked(self) -> None:
         for agent in (None, "general-purpose", "other-plugin:hr-plugin:x"):
             with self.subTest(agent=agent):
-                self.assertIsNone(decide("python3 x.py assets/src.xlsx", agent))
+                self.assertIsNone(decide("python3 x.py assets/hr-plugin/src.xlsx", agent, cwd=self.work))
 
 
 if __name__ == "__main__":
