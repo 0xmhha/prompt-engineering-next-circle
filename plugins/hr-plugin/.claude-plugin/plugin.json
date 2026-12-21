@@ -1,10 +1,10 @@
 {
   "name": "hr-plugin",
-  "version": "0.1.0",
-  "description": "HR 퇴직 위험 분석(/hr-risk)과 대시보드(/make_dashboard) 플러그인",
+  "version": "0.2.0",
+  "description": "HR 퇴직 위험 분석(/hr-risk)과 대시보드(/make_dashboard) 플러그인. 월간 보고(/monthly-report)와 서브에이전트 3개",
   "author": {
     "name": "0xmhha"
   },
   "license": "MIT",
-  "skills": ["./hr-risk", "./make_dashboard"]
+  "skills": ["./hr-risk", "./make_dashboard", "./monthly-report"]
 }

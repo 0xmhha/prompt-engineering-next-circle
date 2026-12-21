@@ -273,7 +273,7 @@ function panel(p) {
 // ---------------------------------------------------------------- pages
 const LIST_ROWS = 10; // people shown before "더 보기"
 const ui = { picked: (FIRST[0] ?? PEOPLE[0]).id, list: 0, all: false, sort: "score", view: 0, dim: SURVEY[0]?.name, org: "", filter: { q: "", division: "", org: "", tier: "", signal: "", performance: "", caution: "", status: "" } };
-const header = `<div class="bar"><a href="#/">퇴직 위험</a><span>${YEAR}년 ${MONTH}월 ${DAY}일 기준, 재직자 ${D.total}명</span><i></i><a class="nav" href="#/people">직원 전체</a><form class="find"><input list="names" aria-label="직원 번호나 조직 이름" placeholder="번호 또는 조직 이름"><datalist id="names">${ORGS.map(o => `<option value="${o.org}">`).join("")}${PEOPLE.map(p => `<option value="${p.id}">`).join("")}</datalist><button>찾기</button></form></div>`;
+const header = `<div class="bar"><a href="#/">퇴직 위험</a><span>${YEAR}년 ${MONTH}월 ${DAY}일 기준, 직원 ${D.total}명</span><i></i><a class="nav" href="#/people">직원 전체</a><form class="find"><input list="names" aria-label="직원 번호나 조직 이름" placeholder="번호 또는 조직 이름"><datalist id="names">${ORGS.map(o => `<option value="${o.org}">`).join("")}${PEOPLE.map(p => `<option value="${p.id}">`).join("")}</datalist><button>찾기</button></form></div>`;
 const NOTICE = `위험 점수는 결과 엑셀의 종합 점수입니다. ${D.notice}`;
 const page = (trail, body) => `<div class="field"><div class="w">${header}</div></div><main class="w"><p class="bc"><a href="#/">전체</a>${trail}</p>${body}<p class="cap foot">${NOTICE}</p></main>`;
 const title = (h1, list, big, none) => `<div class="top"><div><h1>${h1}</h1>${facts(list)}</div><span class="num${none ? " none" : ""}">${big}</span></div>`;
