@@ -194,6 +194,16 @@ class CheckResult(Masked):
         (self.dir / "run" / "note.md").write_text(f"번호 {PEOPLE[0]}5, 코드 A{PEOPLE[1]}", encoding="utf-8")
         self.assertIn("원본 사번과 이름: 통과", self.check("--source", self.source).stdout)
 
+    def test_scan_folder_with_no_readable_file_fails(self) -> None:
+        logs = self.dir / "logs"
+        logs.mkdir()
+        (logs / "agent.jsonl").write_text(f"{NAMES[1]}님 확인", encoding="utf-8")
+        done = self.check("--source", self.source, "--scan", logs)
+        self.assertIn("원본 사번과 이름: 실패", done.stdout)
+        self.assertIn("logs 폴더에서 읽은 파일 0개", done.stdout)
+        missing = self.check("--source", self.source, "--scan", self.dir / "no-such-folder")
+        self.assertIn("no-such-folder 폴더에서 읽은 파일 0개", missing.stdout)
+
     def test_private_folder_holds_only_the_mapping(self) -> None:
         (self.mapping.parent / "_names.json").write_text("[]", encoding="utf-8")
         self.assertIn("대응표 폴더: 실패", self.check("--private", self.mapping.parent).stdout)

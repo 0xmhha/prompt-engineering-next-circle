@@ -8,7 +8,8 @@ Usage:
 Without --source, only files without personal data are read: the result, the
 pseudonymized input and 01_analyst.json. With --source, the source workbook is read
 in memory and every file under the scanned folders (default: the result's folder)
-is searched for a source employee ID or name.
+is searched for a source employee ID or name. A scanned folder with no readable
+file (.html .json .md .csv .txt .xlsx) fails the check.
 
 Cell values are never printed, only sheet, column and file names and counts.
 Standard library only. Exit codes: 0 통과, 1 실패.
@@ -146,17 +147,22 @@ def check_leaks(source: Path, folders: Sequence[Path], skip: Iterable[Path]) -> 
     hits: list[str] = []
     scanned = 0
     for folder in folders:
+        in_folder = 0
         for path in sorted(folder.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_SUFFIXES | {".xlsx"}:
                 continue
             if any(path.resolve() == s or s in path.resolve().parents for s in skipped):
                 continue
+            in_folder += 1
             scanned += 1
             text = file_text(path)
             n_ids = len(id_re.findall(text)) if id_re else 0
             n_names = len(name_re.findall(text)) if name_re else 0
             if n_ids or n_names:
                 hits.append(f"{path.name} 사번 {n_ids}건 이름 {n_names}건")
+        # A wrong --scan path, or a folder of other file types, would otherwise pass unread.
+        if in_folder == 0:
+            hits.append(f"{folder.name} 폴더에서 읽은 파일 0개 (읽는 확장자: {' '.join(sorted(TEXT_SUFFIXES | {'.xlsx'}))})")
     ok = not hits
     return Check("원본 사번과 이름", ok, f"파일 {scanned}개, 0건" if ok else "; ".join(hits))
 
