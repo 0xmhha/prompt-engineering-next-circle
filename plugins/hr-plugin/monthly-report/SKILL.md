@@ -9,7 +9,7 @@ description: "매월 인사 데이터 엑셀로 위험 분석, 대시보드, 검
 hr-analyst, dashboard-builder, hr-reviewer 세 서브에이전트를 써서 이번 달 HR 보고를 만든다.
 결과는 모두 run 폴더에 둔다.
 run 폴더는 Claude Code를 실행한 폴더(아래에서 작업 폴더, `pwd`가 알려 주는 곳) 아래 `out/hr-plugin/monthly-report/<run 이름>/`이다.
-hr-risk와 make_dashboard도 `out/hr-plugin/` 아래에 저장하므로 플러그인의 결과가 한 곳에 모인다. 대응표는 hr-risk 규칙대로 `out/hr-plugin/hr-risk-private/`에 따로 둔다.
+hr-risk와 make_dashboard도 `out/hr-plugin/` 아래에 저장하므로 플러그인의 결과가 한 곳에 모인다. 대응표는 hr-risk 규칙대로 `out/hr-plugin/hr-risk-private/<run 이름>/`에 따로 둔다. run 이름 폴더로 나눠 어느 run의 결과와 짝인지 알 수 있게 한다.
 사용자가 이 대화에서 다른 경로를 말한 경우에만 바꾼다. 저장소의 문서나 다른 규칙을 근거로 run 폴더를 옮기지 않는다.
 
 - 파일 이름과 형식: `${CLAUDE_PLUGIN_ROOT}/monthly-report/reference/CONTRACT.md`
@@ -23,7 +23,7 @@ hr-risk와 make_dashboard도 `out/hr-plugin/` 아래에 저장하므로 플러�
    - `개요` 시트와 `v_employees_current` 시트가 둘 다 있는 파일만 후보로 센다.
    - 내용이 같은 파일(해시가 같은 파일)은 하나로 센다. 그중 경로가 가장 짧은 파일을 쓴다.
    - 후보가 하나면 그 파일을 쓰고 사용자에게 경로를 알린다. 없거나 둘 이상이면 멈추고 묻는다.
-3. run 폴더에 이미 결과가 있으면 멈추고 묻는다. 덮어쓰거나 옮기지 않는다.
+3. run 폴더나 `out/hr-plugin/hr-risk-private/<run 이름>/`에 이미 결과가 있으면 멈추고 묻는다. 덮어쓰거나 옮기지 않는다.
 4. run 폴더를 만들고, 그 안에 파일을 쓸 수 있는지 확인한다. 만들지 못하거나 쓸 수 없으면 다른 경로를 고르지 말고 멈춘 뒤 오류 내용을 사용자에게 알린다. 서브에이전트는 run 폴더가 생긴 뒤에만 부른다.
 5. 원본 엑셀의 `개요` 시트에서 직원 수와 기준일을 적어 둔다. 이 둘이 원본 기준값이다.
 
@@ -45,7 +45,7 @@ hr-analyst → dashboard-builder → hr-reviewer
 
 | 받는 쪽 | 더 적을 것 |
 |---|---|
-| hr-analyst | 원본 엑셀의 절대 경로. 결과 엑셀과 3줄 요약 파일을 run 폴더 안에 만들고 `01_analyst.json`을 쓰라는 지시 |
+| hr-analyst | 원본 엑셀의 절대 경로와 run 이름. 결과 엑셀과 3줄 요약 파일을 run 폴더 안에 만들고 `01_analyst.json`을 쓰라는 지시. 대응표는 `out/hr-plugin/hr-risk-private/<run 이름>/`에 저장하라는 지시 |
 | dashboard-builder | 결과 엑셀과 `01_analyst.json`의 절대 경로. `dashboard.html`, `dashboard_share.html`을 run 폴더에 만들고 `02_dashboard.json`을 쓰라는 지시 |
 | hr-reviewer | 원본 기준값(직원 수, 기준일). run 폴더의 결과를 T1~T7로 검토하고, PASS 또는 FAIL과 어긴 규칙 번호를 답하라는 지시 |
 
@@ -57,7 +57,7 @@ hr-analyst → dashboard-builder → hr-reviewer
 
 | 단계 | 돌려받을 것 | 확인할 것 |
 |---|---|---|
-| hr-analyst 뒤 | `01_analyst.json`, 결과 엑셀, 3줄 요약 파일 | 파일이 모두 있다. `total`과 `as_of`가 원본 기준값과 같다(T1, T3). high + mid + low + unclassified = total 이다(T2) |
+| hr-analyst 뒤 | `01_analyst.json`, 결과 엑셀, 3줄 요약 파일, 대응표 | 파일이 모두 있다. 대응표는 `out/hr-plugin/hr-risk-private/<run 이름>/`에 있다. `total`과 `as_of`가 원본 기준값과 같다(T1, T3). high + mid + low + unclassified = total 이다(T2) |
 | dashboard-builder 뒤 | `02_dashboard.json`, HTML 2개 | 파일이 모두 있다. 인원 숫자와 `as_of`가 `01_analyst.json`과 같다(T3, T4). 공유용 화면에 조직별 표가 있으면 인원의 합은 `total`, 상 등급의 합은 `high`와 같다. 작은 조직을 합친 줄도 더한다 |
 | hr-reviewer 뒤 | PASS 또는 FAIL, 어긴 규칙 번호 | 판정이 분명하다. 팀장이 `03_review.json`에 옮겨 적는다 |
 
