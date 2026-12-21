@@ -109,6 +109,17 @@ class PluginAgents(unittest.TestCase):
         self.assertIsNone(self.check(command))
         self.assertIsNone(self.check("python3 - <<'EOF'\nmemo = '원본 hr_fixture_2026-04-30.xlsx'\nEOF"))
 
+    def test_source_in_the_working_folder_is_passed_through_the_name_file(self) -> None:
+        # With the source right under the working folder, its bare name is a real path,
+        # so a command that quotes the name is denied. The name file keeps it out of the command.
+        (self.work / "hr_fixture_2026-04-30.xlsx").write_bytes(b"x")
+        name_file = self.run_dir / "00_source_name.txt"
+        name_file.write_text("hr_fixture_2026-04-30.xlsx\n", encoding="utf-8")
+        self.assertIsNotNone(self.check("python3 - <<'EOF'\nmemo = '원본 hr_fixture_2026-04-30.xlsx'\nEOF"))
+        self.assertIsNotNone(self.check("python3 x.py hr_fixture_2026-04-30.xlsx"))
+        self.assertIsNone(self.check(f"python3 calc.py {self.run_dir}/00_masked_input.xlsx --source-name-file {name_file}"))
+        self.assertIsNone(self.check(f"cat {name_file}"))
+
     def test_script_that_names_the_source_is_denied(self) -> None:
         (self.work / "peek.py").write_text(f"SRC = '{self.work}/assets/hr-plugin/src.xlsx'\n", encoding="utf-8")
         (self.work / "fine.py").write_text(f"SRC = '{self.run_dir}/00_masked_input.xlsx'\nNAME = 'src.xlsx'\n", encoding="utf-8")
