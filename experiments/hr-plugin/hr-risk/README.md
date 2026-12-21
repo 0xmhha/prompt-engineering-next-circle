@@ -42,6 +42,13 @@ repository:
 
 The script prints only aggregates. Use synthetic fixtures only.
 
+`reference.json` records the SHA-256 of the `reference.py` that wrote it
+(`생성기_해시`). `compare.py` refuses a key whose hash differs from the current
+`reference.py` and prints the command to rebuild it, so a key built before the
+rules changed cannot be compared against silently. The end-to-end tests in
+`test_compare.py` build their own key from the fixture in a temporary folder
+and do not read the one above.
+
 ## Running the skill
 
 `run.py` starts the skill with its slash command, `/hr-plugin:hr-risk <path>`,

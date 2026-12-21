@@ -57,6 +57,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 import math
 import statistics
@@ -69,6 +70,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 XLSX_READER_DIR = REPO_ROOT / "plugins" / "hr-plugin" / "make_dashboard" / "scripts"
 DEFAULT_OUT = REPO_ROOT.parent / ".workspace" / "hr-plugin" / "hr-risk" / "reference"
+# reference.json records the hash of the reference.py that wrote it, so a key
+# built by an older version of this file can be told apart and rebuilt.
+GENERATOR_KEY = "생성기_해시"
 
 EXCEL_EPOCH = dt.date(1899, 12, 30)
 DAYS_PER_YEAR = 365.25
@@ -472,6 +476,7 @@ def compute(workbook: Mapping[str, Sequence[Row]]) -> tuple[dict[str, object], d
     company_means = {a: mean_or_none([p.scores[a] for p in people if p.scores[a] is not None]) for a in AXES}
     surveys = survey_by_org(workbook, cutoff, org_of)
     return {
+        GENERATOR_KEY: generator_digest(),
         "기준일": cutoff.isoformat(),
         "대상": len(people),
         "정의값": {
@@ -488,6 +493,11 @@ def compute(workbook: Mapping[str, Sequence[Row]]) -> tuple[dict[str, object], d
         "조직": [asdict(o) for o in organizations(people, company_means, surveys)],
         "직원": [asdict(p) for p in people],
     }, {seq[e]: e for e in ids}
+
+
+def generator_digest() -> str:
+    """Return the SHA-256 of this file, the version stamp written into reference.json."""
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 def matrix(people: Sequence[Employee]) -> dict[str, dict[str, int]]:
